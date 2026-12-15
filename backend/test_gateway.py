@@ -34,7 +34,11 @@ def main():
                 if e.code!=expected: raise
         try:
             call("state",role=None,expected=401)
-            call("state",role="viewer")
+            state=call("state",role="viewer")
+            call("assets",{},role="viewer",expected=403)
+            call("assets",{},role="operator",expected=403)
+            call("assets",{"revision":state["assetBook"]["revision"],"csv":"id,inverter,mppt,module\nA03-S11,INV-07,MPPT02,M-018"})
+            call("webhooks/scada-alarm",{"scenario":"fuse","deviceCode":"PVB-A03-INV07-MPPT03-S11"},signed=True,expected=400)
             call("sim/reset",{},role="operator",expected=403)
             call("work-orders",{},role="viewer",expected=403)
             wo=call("work-orders",{},role="operator")

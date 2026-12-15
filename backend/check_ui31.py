@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
    p.set_viewport_size({"width":width,"height":height})
    for mode in ["standard","show","large","night"]:
     js("m=>App.display(m)",mode)
-    for view in 'overview lab pilot gis monitor missions ai orders mobile integrations report console'.split():
+    for view in 'overview assets lab pilot gis monitor missions ai orders mobile integrations report console'.split():
      js("v=>App.setView(v)",view)
      result=js("""()=>{let m=document.querySelector('main');return [m.scrollWidth-m.clientWidth,document.documentElement.scrollWidth-innerWidth,document.querySelector('header').scrollWidth-innerWidth,m.innerText.length]}""")
      if max(result[:3])>2 or result[3]<30: layouts.append((width,mode,view,result))

@@ -1,5 +1,5 @@
-const files=["/","/app.js","/lab.js","/pilot.js","/styles.css"];
-self.addEventListener("install",e=>e.waitUntil(caches.open("pvom-shell-v3").then(c=>c.addAll(files))));
+const files=["/","/app.js","/assets.js","/lab.js","/pilot.js","/styles.css"];
+self.addEventListener("install",e=>e.waitUntil(caches.open("pvom-shell-v32").then(c=>c.addAll(files))));
 self.addEventListener("fetch",e=>{
  const u=new URL(e.request.url);
  if(u.origin===location.origin&&files.includes(u.pathname)&&e.request.method==="GET")

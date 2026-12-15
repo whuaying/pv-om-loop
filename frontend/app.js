@@ -41,6 +41,7 @@ const App = {
   },
 
   setView(view) {
+    if(view==="assets")Assets.start();
     this.bigMap=false;this.view = view;
     this.render();
   },
@@ -78,7 +79,7 @@ const App = {
           comparison.innerHTML=Lab.results();
         }
       }
-      else if(!["lab","pilot"].includes(this.view)){
+      else if(!["lab","pilot","assets"].includes(this.view)){
         const main=document.querySelector("main");
         const fresh=this.renderView();
         if(this.previousHTML!==fresh){
@@ -143,7 +144,7 @@ const App = {
 
   arrayCode(target) {
     const m = String(target || "").match(/A\d{2}/);
-    return m ? m[0] : "A03";
+    return m ? m[0] : Assets.target()?.arrayId;
   },
 
   median(values) {
@@ -194,7 +195,7 @@ const App = {
       ["巡检作业",{gis:"GIS 孪生",monitor:"组串监测",missions:"巡检任务"}],
       ["诊断与工单",{ai:"AI 诊断",orders:"工单中心",mobile:"移动运维"}],
       ["分析决策",{lab:"调度测算",report:"分析报告"}],
-      ["系统管理",{pilot:"数据接入",integrations:"系统集成",console:"演示控制台"}]
+      ["系统管理",{assets:"设备台账",pilot:"数据接入",integrations:"系统集成",console:"演示控制台"}]
     ];
     const links=items=>Object.entries(items).map(([id,label])=>`<button data-view="${id}" class="${this.view===id?"active":""}">${label}</button>`).join("");
     const current=groups.find(([,items])=>items[this.view]);
@@ -210,6 +211,7 @@ const App = {
 
   renderView() {
     switch (this.view) {
+      case "assets": return Assets.view();
       case "lab": return Lab.view();
       case "pilot": return Pilot.view();
       case "gis": return this.gisView();
@@ -243,7 +245,7 @@ const App = {
       ["估算日损失",this.fmt(k.estimatedLossKwh),"kWh",`预计日恢复 ${this.fmt(k.recoveredKwh)} kWh`,"M3 5l7 7 4-4 7 8M15 16h6v-6"],
       ["今日发电",this.fmt(k.todayGenerationMwh),"MWh",`当前性能比 ${this.fmt(k.pr)}%`,"M14 2 4 14h7l-1 8 10-13h-7Z"]
     ];
-    return `<div class="page-head"><div><h2>基地运行总览</h2><p>光伏装机 ${k.capacityMw} MW　·　${arrays.length} 个方阵　·　${strings.length} 路组串　·　目标巡检周期 ${k.targetCycleDays} 天</p></div>
+    return `<div class="page-head"><div><h2>基地运行总览 <button class="flat asset-notice" data-view="assets">${this.esc(this.state.assetBook?.notice||"模拟台账，现场映射待确认")} ↗</button></h2><p>光伏装机 ${k.capacityMw} MW　·　${arrays.length} 个方阵　·　${strings.length} 路组串　·　目标巡检周期 ${k.targetCycleDays} 天</p></div>
       <div class="actions"><details class="menu"><summary class="btn">演示工具</summary><div>
       <button onclick="App.trigger('fuse')">注入组串故障</button><button onclick="App.trigger('dust')">注入沙尘积灰</button><button data-view="console">自动巡演</button></div></details>
       <button class="btn primary" data-view="orders" onclick="App.orderFilter='';App.selectedWO=App.state.workOrders.find(o=>o.status!=='已关闭')?.id">${open.length?"查看待办工单":"进入工单中心"}　→</button></div></div>
@@ -278,25 +280,25 @@ const App = {
   },
 
   monitorView() {
-    const arrayId = this.zone || "A03";
+    const arrayId = this.zone || Assets.target()?.arrayId || this.state.arrays[0].id;
     const strings = this.state.strings.filter(s => s.arrayId === arrayId);
-    const target = strings.find(s=>s.status==="fault")||strings.find(s=>s.id===arrayId+"-S11")||strings[0];
+    const target = strings.find(s=>s.status==="fault")||strings.find(s=>s.id===this.state.assetBook?.target)||strings[0];
     if(!target)return '<div class="empty">当前方阵暂无数据</div>';
-    const group = strings.filter(s=>s.mppt===target.mppt);
+    const group = strings.filter(s=>s.inverter===target.inverter&&s.mppt===target.mppt);
     const med = this.median(group.map(s=>s.current));
     const cv = this.cv(group);
     return `
       <div class="page-head">
-        <div><h2>组串级发电监测 · ${arrayId}</h2><p>同 MPPT 横向对比、电流离散率、辐照归一化与异常定位</p></div>
+        <div><h2>组串级发电监测 · ${arrayId}</h2><p>${this.esc(target.deviceCode)} · ${this.esc(this.state.assetBook?.notice)}</p></div>
         <div class="actions">
           <select aria-label="选择方阵" onchange="App.openZone(this.value)">${this.state.arrays.map(a=>`<option ${a.id===arrayId?"selected":""}>${a.id}</option>`).join("")}</select>
-          <button class="btn" onclick="App.zone='A03';App.trigger('fuse')">注入 A03-S11 故障</button>
+          <button class="btn" onclick="App.zone=Assets.target()?.arrayId;App.trigger('fuse')">注入 ${this.state.assetBook?.target||'组串'} 故障</button>
           <button class="btn primary" onclick="App.createMission('inspect','${arrayId}')">派无人机复核</button>
         </div>
       </div>
       <div class="grid kpi-grid">
-        ${this.kpiCard("同类电流中位数", this.fmt(med, 2), "A", target.mppt+" 可比组串")}
-        ${this.kpiCard("电流离散率", this.fmt(cv, 1), "%", cv > 20 ? "超过20%，需排查" : cv > 10 ? "处于关注区间" : "一致性正常", cv > 10 ? "down" : "up")}
+        ${this.kpiCard("同类电流中位数", group.length>1?this.fmt(med,2):"—", "A", target.inverter+" · "+target.mppt+" · "+group.length+" 路")}
+        ${this.kpiCard("电流离散率", group.length>1?this.fmt(cv, 1):"—", "%", group.length<2?"无同组对照":cv > 20 ? "超过20%，需排查" : cv > 10 ? "处于关注区间" : "一致性正常", cv > 10 ? "down" : "up")}
         ${this.kpiCard(target.code+" 电流", this.fmt(target?.current, 2), "A", `电压 ${this.fmt(target?.voltage, 0)} V`, target?.status === "fault" ? "down" : "")}
         ${this.kpiCard(target.code+" 温度", this.fmt(target?.temperature, 1), "℃", "异常时伴随热斑风险", target?.status === "fault" ? "warn-text" : "")}
         ${this.kpiCard("估算日损失", this.fmt(this.state.kpi.estimatedLossKwh), "kWh", "场景预设 · 全站合计")}
@@ -309,7 +311,7 @@ const App = {
         </div>
         <div class="card">
           <h3>${target.code} 电流趋势</h3>
-          ${target.id==="A03-S11"?this.trendChart(target):'<div class="empty">该组串暂无历史采样</div>'}
+          ${target.id===this.state.assetBook?.target?this.trendChart(target):'<div class="empty">该组串暂无历史采样</div>'}
         </div>
       </div>
       <div class="card mt12">
@@ -357,7 +359,7 @@ const App = {
       <div class="page-head">
         <div><h2>无人机 / 机器人任务中心</h2><p>自动机巢、航线规划、巡检进度、复飞验证</p></div>
         <div class="actions">
-          <button class="btn primary" onclick="App.createMission('inspect','A03')">A03 故障复核飞行</button>
+          <button class="btn primary" onclick="App.createMission('inspect',Assets.target()?.arrayId)">${Assets.target()?.arrayId} 故障复核飞行</button>
           <button class="btn" onclick="App.createMission('inspect','A05-A06')">积灰普查飞行</button>
         </div>
       </div>
@@ -422,6 +424,7 @@ const App = {
               </div>
               <div class="kv mt12">
                 <div class="k">定位</div><div>${this.esc(d.location)}</div>
+                ${d.deviceCode?`<div class="k">设备编码</div><div>${this.esc(d.deviceCode)}</div>`:""}
                 <div class="k">日损失</div><div class="warn-text">约 ${d.lossKwhPerDay} kWh/日</div>
                 <div class="k">建议</div><div>${this.esc(d.recommendation)}</div>
               </div>
@@ -443,7 +446,7 @@ const App = {
         </div>
       </div>` : `<div class="card"><div class="empty">暂无 AI 缺陷。请先注入故障并执行无人机复核。<br><br>
         <button class="btn warn" onclick="App.trigger('fuse')">注入组串故障</button>
-        <button class="btn primary" onclick="App.createMission('inspect','A03')">执行复核飞行</button>
+        <button class="btn primary" onclick="App.createMission('inspect',Assets.target()?.arrayId)">执行复核飞行</button>
       </div></div>`}
     `;
   },
@@ -503,6 +506,7 @@ const App = {
         <h3>${o.code} · ${this.esc(o.title)} ${this.statusBadge(o.status)}</h3>
         <div class="kv">
           <div class="k">位置</div><div>${this.esc(o.location)}</div>
+          ${o.deviceCode?`<div class="k">设备编码</div><div>${this.esc(o.deviceCode)}</div>`:""}
           <div class="k">责任人</div><div>${this.esc(o.assignee || "待派发")}</div>
           <div class="k">优先级</div><div>${this.esc(o.priority)}</div>
           <div class="k">损失估算</div><div>${o.lossKwhPerDay ? o.lossKwhPerDay + " kWh/日" : "—"}</div>
@@ -606,9 +610,10 @@ const App = {
   gisView() {
     const g = this.state.gis || {};
 
-    const defect = findId(this.state.defects,this.selectedDefect)||this.state.defects[0];
+    const open=this.state.defects.filter(d=>d.status!=="已关闭");
+    const defect = findId(open,this.selectedDefect)||open[0];
     const isDust = defect ? defect.thermalKind==="dust" : this.state.scenario.dust&&!this.state.scenario.fuse;
-    const deviceCode = isDust ? "A05-A06 清洁通道 / 组串区" : "PVB-A03-INV07-MPPT03-S11";
+    const deviceCode = isDust ? "A05-A06 清洁通道 / 组串区" : Assets.target()?.deviceCode||"未映射";
     const nav=Lab.route(isDust);
     const routeText=nav.route;
     const layerNames = {
@@ -620,7 +625,7 @@ const App = {
         <div><h2>GIS 数字孪生与移动导航</h2><p>方阵边界、缺陷坐标、机巢航线、道路软基区和现场导航一张图；当前为离线示意坐标，可替换天地图/Cesium。</p></div>
         <div class="actions">
           <button class="btn warn" onclick="App.trigger('fuse')">注入故障并上图</button>
-          <button class="btn primary" onclick="App.createMission('inspect','${isDust?'A05-A06':'A03'}')">派发复核航线</button>
+          <button class="btn primary" onclick="App.createMission('inspect','${isDust?'A05-A06':Assets.target()?.arrayId}')">派发复核航线</button>
         </div>
       </div>
       <div class="grid gis-layout">
@@ -637,7 +642,7 @@ const App = {
         </div>
         <div class="grid gis-side">
           <div class="card">
-            <h3>移动导航终点</h3>
+            <h3>移动导航终点</h3><div class="asset-notice">${this.esc(this.state.assetBook?.notice)}</div>
             <div class="nav-route">
               <div class="nav-distance">${nav.distanceM || 1260}<small>m</small></div>
               <div class="note">预计 ${nav.etaMin || 18} 分钟 · 车辆+步行</div>
@@ -673,18 +678,19 @@ const App = {
   gisMap() {
     const L = this.gisLayers;
     const arrays = this.state.arrays;
-    const defect = findId(this.state.defects,this.selectedDefect)||this.state.defects[0];
+    const open=this.state.defects.filter(d=>d.status!=="已关闭");
+    const defect = findId(open,this.selectedDefect)||open[0];
     const faultString = this.state.strings.find(s => s.status === "fault");
     const warningString = this.state.strings.find(s => s.status === "warning");
     const defectArrayMatch = String(defect?.arrayId || "").match(/A\d{2}/);
-    const targetId = defectArrayMatch?.[0] || faultString?.arrayId || warningString?.arrayId || "A03";
+    const targetId = defectArrayMatch?.[0] || faultString?.arrayId || warningString?.arrayId || Assets.target()?.arrayId;
     const target = arrays.find(a => a.id === targetId) || arrays[2];
     const isDust = defect ? defect.thermalKind === "dust" : this.state.scenario?.dust&&!this.state.scenario?.fuse;
     const activeMission = this.state.missions.find(m => ["飞行中", "执行中"].includes(m.status)&&this.arrayCode(m.target)===targetId);
     const p = activeMission ? Math.min(1, activeMission.progress / 100) : 1;
     const sx = 690, sy = 365, tx = target.x + target.w / 2, ty = target.y + target.h / 2;
     const dx = sx + (tx - sx) * p, dy = sy + (ty - sy) * p;
-    const heatLabel = defect?.location || (isDust?"A05 / A06 积灰":"A03 / INV-07 / MPPT03 / S11 / M-018");
+    const heatLabel = isDust?"A05 / A06 积灰":Assets.target()?.moduleLocation||"未映射";
     const labelTextWidth = [...heatLabel].reduce((width, ch) => width + (ch.charCodeAt(0) > 255 ? 11 : 6.4), 0);
     const labelW = Math.min(360, labelTextWidth * 1.32 + 20);
     const labelX = Math.max(10, Math.min(820 - labelW - 10, tx + 72 - labelW / 2));
@@ -992,7 +998,7 @@ const App = {
   consoleView() {
     const sectionViews=["overview","monitor","missions","ai","ai","orders","missions","report"];
     const steps = [
-      "重置为干净演示数据", "注入 A03-S11 组串断路故障", "自动创建无人机复核任务",
+      "重置为干净演示数据", `注入 ${this.state.assetBook?.target||""} 组串断路故障`, "自动创建无人机复核任务",
       "等待 AI 生成缺陷与组件定位", "确认缺陷并生成工单", "完成派发、接单、到达、处理",
       "自动复飞验证并恢复电流", "关闭工单并输出报告",
     ];
@@ -1018,7 +1024,7 @@ const App = {
           <div class="flex" style="flex-direction:column;align-items:stretch">
             <button class="btn warn" onclick="App.trigger('fuse')">组串熔断器/连接器故障</button>
             <button class="btn" onclick="App.trigger('dust')">沙尘暴后大面积积灰</button>
-            <button class="btn primary" onclick="App.createMission('inspect','A03')">手动创建巡检任务</button>
+            <button class="btn primary" onclick="App.createMission('inspect',Assets.target()?.arrayId)">手动创建巡检任务</button>
           </div>
           <p class="note mt12">所有异常、影像、IV 曲线、人员和工单均为模拟数据；接口按真实设备接入设计。</p>
         </div>
@@ -1036,9 +1042,9 @@ const App = {
   },
 
   exportWorkOrdersCsv() {
-    const headers = ["工单号", "标题", "位置", "状态", "责任人", "损失kWh/日", "外部EAM单号", "外部PMS单号", "创建时间", "关闭时间"];
+    const headers = ["工单号", "标题", "位置", "设备编码", "状态", "责任人", "损失kWh/日", "外部EAM单号", "外部PMS单号", "创建时间", "关闭时间"];
     const rows = this.state.workOrders.map(w => [
-      w.code, w.title, w.location, w.status, w.assignee, w.lossKwhPerDay || 0,
+      w.code, w.title, w.location, w.deviceCode||"", w.status, w.assignee, w.lossKwhPerDay || 0,
       w.externalIds?.eam || "", w.externalIds?.pms || "", w.ts, w.closedAt || "",
     ]);
     const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
@@ -1065,7 +1071,7 @@ const App = {
   async resetDemo() {
     this.stopAuto();
     this.runId++;
-    this.orderFilter="";this.zone="A03";this.selectedWO = null;
+    this.orderFilter="";this.zone=Assets.target()?.arrayId;this.selectedWO = null;
     this.selectedDefect = null;
     await this.api("/api/sim/reset");
     this.toast("演示数据已重置");
@@ -1170,7 +1176,7 @@ const App = {
       await this.api("/api/sim/reset");
       await this.sleep(1,runId);
       this.orderFilter="";this.selectedWO = null; this.selectedDefect = null;
-      this.zone="A03";this.setView("monitor");
+      this.zone=Assets.target()?.arrayId;this.setView("monitor");
       await this.sleep(800,runId);
 
       this.autoStep = "注入组串电流异常";
@@ -1182,7 +1188,7 @@ const App = {
       this.setView("missions");
       this.autoStep = "无人机复核与 AI 诊断";
       this.toast("无人机自动起飞复核");
-      const task=await this.api("/api/missions", { body: { type: "inspect", target: "A03" } });
+      const task=await this.api("/api/missions", { body: { type: "inspect", target: Assets.target()?.arrayId } });
       await this.waitFor(s => s.defects.some(d=>d.alarmId===task.alarmId), 45000,700,runId);
       await this.sleep(1200,runId);
 

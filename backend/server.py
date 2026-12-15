@@ -9,6 +9,9 @@ from __future__ import annotations
 import base64
 import secrets
 import pilot
+import asset_book
+import copy
+from statistics import median
 import hashlib
 import hmac
 import json
@@ -180,7 +183,7 @@ def integration_catalog():
         "navigation": {
             "distanceM": 1260,
             "etaMin": 18,
-            "route": "运维一班营地 → 砂石主路 → A03 检修通道 → M-018 箱变",
+            "route": "运维一班营地 → 砂石主路",
         },
     }
     return connectors, mappings, logs, gis
@@ -255,8 +258,8 @@ DB = Database(DB_PATH)
 # =========================
 # 种子数据与模拟计算
 # =========================
-TARGET_ARRAY = "A03"
 TARGET_STRING = "A03-S11"
+TARGET_ARRAY = TARGET_STRING.split("-")[0]
 
 
 def iv_curve(kind: str = "normal"):
@@ -419,6 +422,8 @@ def load_state():
             ("workOrders", "work_orders"),
         ]:
             rows = DB.list_json(table)
+            if not rows and key in ("arrays","strings"):
+                raise ValueError("已初始化数据库缺少方阵或组串台账，停止加载以保留原数据")
             if rows:
                 if key == "station":
                     state[key] = rows[0]
@@ -439,6 +444,9 @@ def load_state():
             w["kind"]=defect["thermalKind"] if defect else "manual"
             if w["status"]=="待复核" and not w.get("verifyPassed"):
                 w["verifyId"]=next((m["id"] for m in state["missions"] if m.get("workOrderId")==w["id"] and m["type"]=="verify" and m["status"]!="completed"),None)
+    fixed=asset_book.reconcile(state,TARGET_STRING,migrate=not DB.get_meta("assetSchema"))
+    if fixed:
+        DB.audit("asset_repair",json.dumps(fixed))
     return state
 
 
@@ -447,6 +455,7 @@ STATE = load_state()
 
 def save_state():
     with LOCK, DB.conn:
+        DB.set_meta("assetSchema",1)
         DB.set_meta("history", STATE.get("history", []))
         DB.replace_json("station", [STATE["station"]])
         DB.replace_json("arrays", STATE["arrays"])
@@ -647,6 +656,39 @@ def save_geojson(payload: dict):
     return gis_state
 
 
+def configure_assets(payload, actor="local"):
+    global STATE
+    with LOCK:
+        if payload.get("revision")!=STATE["assetBook"]["revision"]:
+            raise ValueError("台账版本已变化，请重新加载再编辑")
+        candidate=copy.deepcopy(STATE)
+        asset_book.apply_rows(candidate["strings"],asset_book.read_rows(payload))
+        asset_book.reconcile(candidate,TARGET_STRING)
+        old={x["id"]:x for x in STATE["strings"]}
+        changes=[{"id":x["id"],"before":old[x["id"]]["moduleLocation"],"after":x["moduleLocation"]}
+                 for x in candidate["strings"] if x["moduleLocation"]!=old[x["id"]]["moduleLocation"]]
+        if "preview" in payload and type(payload["preview"]) is not bool:
+            raise ValueError("预览标志必须为布尔值")
+        if not changes or payload.get("preview") is True:
+            return {"changes":changes,"book":candidate["assetBook"]}
+        previous=STATE
+        STATE=candidate
+        try:
+            add_event(f"设备台账已更新 {len(changes)} 路组串，未关闭记录已核对。","system")
+            DB.conn.execute("INSERT INTO audit(ts,action,detail) VALUES(?,?,?)",
+                            (ts(),"asset_change",json.dumps({"actor":actor,"changes":changes},ensure_ascii=False)))
+            if any(x["id"]==TARGET_STRING for x in changes):
+                target=target_string()
+                integration_event("pms","模拟台账变更",target["moduleLocation"]+" · "+target["deviceCode"],
+                                  direction="内部",external_id=target["deviceCode"])
+            save_state()
+        except Exception:
+            DB.conn.rollback()
+            STATE=previous
+            raise
+        return {"changes":changes,"book":STATE["assetBook"]}
+
+
 def target_string():
     return find(STATE["strings"], TARGET_STRING)
 
@@ -655,7 +697,7 @@ def same_mppt_strings(s: dict):
     return [
         x
         for x in STATE["strings"]
-        if x["arrayId"] == s["arrayId"] and x["mppt"] == s["mppt"]
+        if x["arrayId"] == s["arrayId"] and x["inverter"] == s["inverter"] and x["mppt"] == s["mppt"]
     ]
 
 
@@ -756,6 +798,7 @@ def trigger_scenario(kind: str, event_id: str = ""):
             return STATE, True
 
         if kind == "fuse":
+            asset=target_string()
             STATE["scenario"]["fuse"] = True
             STATE["scenario"]["active"] = "fuse"
             alarm = {
@@ -765,16 +808,16 @@ def trigger_scenario(kind: str, event_id: str = ""):
                 "source": "组串电流诊断",
                 "scenario": "fuse",
                 "externalEventId": event_id,
-                "title": "A03-S11 组串电流异常偏低，疑似熔断器熔断/连接器断路",
-                "location": "A03 / INV-07 / MPPT03 / S11",
+                "title": f"{asset['id']} 组串电流异常偏低，疑似熔断器熔断/连接器断路",
+                "location": asset["location"], "stringId":asset["id"], "deviceCode":asset["deviceCode"],
                 "status": "活动",
-                "detail": "同 MPPT 组串电流中位数约 8.1A，异常组串低于中位数 95%，持续多个采样周期。",
+                "detail": "模拟低电流告警，复核时按当前逆变器和 MPPT 选择对照组。",
             }
             STATE["alarms"].insert(0, alarm)
             STATE.setdefault("scenarioEvents", {})["fuse"] = alarm["id"]
-            add_event("注入故障：A03-S11 组串电流异常，等待无人机复核。", "alarm")
+            add_event(f"注入故障：{asset['id']} 组串电流异常，等待无人机复核。", "alarm")
             integration_event("scada", "电气告警接入", "IEC 104/Modbus 模拟收到组串电流越限告警。", direction="入站", external_id=alarm["id"])
-            integration_event("pms", "KKS 台账匹配", "A03 / INV-07 / MPPT03 / S11 已匹配设备编码 PVB-A03-INV07-MPPT03-S11。", external_id="PVB-A03-INV07-MPPT03-S11")
+            integration_event("pms","KKS 台账匹配",asset["location"]+" 已匹配设备编码 "+asset["deviceCode"],external_id=asset["deviceCode"])
         else:
             STATE["scenario"]["dust"] = True
             STATE["scenario"]["active"] = "dust"
@@ -812,13 +855,16 @@ def reset_state():
                 DB.conn.backup(backup)
             backup.close()
         DB.conn.execute("DELETE FROM meta WHERE k!='feed'")
+        mappings=[{k:x[k] for k in asset_book.FIELDS} for x in STATE["strings"]]
         STATE = seed_state()
+        asset_book.apply_rows(STATE["strings"],mappings)
         integration_seed = seed_integrations()
         STATE["connectors"] = integration_seed["connectors"]
         STATE["mappings"] = integration_seed["mappings"]
         STATE["integrationLogs"] = integration_seed["logs"]
         STATE["outbox"] = integration_seed["outbox"]
         STATE["gis"] = integration_seed["gis"]
+        asset_book.reconcile(STATE,TARGET_STRING)
         recalc_electrical()
         save_state()
         add_event("系统已重置为初始演示状态。")
@@ -832,7 +878,7 @@ def infer_mission_scenario(payload: dict, target: str):
         return explicit
     if target in ("A05","A06","A05-A06","A05/A06"):
         return "dust"
-    if target in ("A03",TARGET_STRING):
+    if target in (TARGET_ARRAY,TARGET_STRING):
         return "fuse"
     return None
 
@@ -929,7 +975,8 @@ def create_defect_from_mission(mission: dict):
             d.setdefault("reviews",[]).append(mission["id"])
             mission["result"]="追加复查记录，无重复缺陷"
             return
-    if scenario=="fuse" and target_string()["current"] >= .2*sorted(x["current"] for x in same_mppt_strings(target_string()))[2]:
+    group=same_mppt_strings(target_string())
+    if scenario=="fuse" and (len(group)<2 or target_string()["current"] >= .2*median(x["current"] for x in group)):
         mission["result"]="电流证据不足，等待人工复核"
         return
     if scenario=="dust" and not all(x["current"]<.8*x["baseCurrent"] for x in STATE["strings"] if x["arrayId"] in ("A05","A06")):
@@ -944,11 +991,11 @@ def create_defect_from_mission(mission: dict):
             "confidence": 96.8,
             "arrayId": TARGET_ARRAY,
             "stringId": TARGET_STRING,
-            "location": "A03 / INV-07 / MPPT03 / S11 / M-018",
+            "location": s["moduleLocation"], "deviceCode":s["deviceCode"],
             "status": "待确认",
             "sourceMissionId": mission["id"], "alarmId":alarm["id"],
             "summary": "红外局部高温、可见光连接器异常，结合电流近零与 IV 曲线低电流台阶，疑似熔断器熔断或 MC4 接触失效。",
-            "recommendation": "断电验电后检查 MPPT03 对应熔断器、MC4 连接器和线缆绝缘，更换损坏器件并复测。",
+            "recommendation": asset_book.recommendation(s),
             "lossKwhPerDay": 23.6,
             "thermalKind": "fuse",
             "ivCurve": iv_curve("fault"),
@@ -956,11 +1003,11 @@ def create_defect_from_mission(mission: dict):
         }
         STATE["defects"].insert(0, defect)
         for a in STATE["alarms"]:
-            if a["status"] == "活动" and TARGET_STRING in a.get("title", ""):
+            if a["status"] == "活动" and a["id"]==alarm["id"]:
                 a["status"] = "处理中"
         add_event("无人机复核完成，AI 生成组串断路缺陷与定位结果。", "defect")
         integration_event("pms", "AI 缺陷归档", "缺陷类型、置信度、IV 曲线和影像附件已映射至 PMS 缺陷记录。", external_id=f"PMS-{defect['id']}")
-        integration_event("gis", "缺陷坐标上图", "A03-S11 缺陷点、巡检轨迹和导航终点已发布到 GIS 数字孪生。", external_id=f"GIS-{defect['id']}")
+        integration_event("gis", "缺陷坐标上图", s["deviceCode"]+" 缺陷点、巡检轨迹和导航终点已发布到 GIS 数字孪生。", external_id=f"GIS-{defect['id']}")
     elif scenario == "dust":
         if any(d.get("type") == "大面积积灰" and d["status"] != "已关闭" for d in STATE["defects"]):
             return
@@ -1063,6 +1110,11 @@ def create_work_order(payload: dict):
         },
         "events": [{"ts": ts(), "action": "创建工单", "note": "AI 缺陷确认后自动生成。"}],
     }
+    asset=find(STATE["strings"],wo.get("stringId"))
+    if asset:
+        wo.update(location=asset["moduleLocation"],deviceCode=asset["deviceCode"])
+        if defect and defect["thermalKind"]=="fuse":
+            wo["recommendation"]=asset_book.recommendation(asset)
     STATE["workOrders"].insert(0, wo)
     if defect:
         defect["status"] = "已转工单"
@@ -1277,7 +1329,7 @@ class Handler(BaseHTTPRequestHandler):
             expected="Basic "+base64.b64encode(f"{role}:{password}".encode()).decode()
             if password and secrets.compare_digest(self.headers.get("Authorization",""),expected):
                 self.role=role
-                if write and (role=="viewer" or (role!="admin" and (path.startswith("/api/sim/") or path.endswith("/failure")))):
+                if write and (role=="viewer" or (role!="admin" and (path.startswith("/api/sim/") or path=="/api/assets" or path.endswith("/failure")))):
                     self._json({"code":403,"message":"此操作需要更高权限"},403)
                     return False
                 return True
@@ -1286,7 +1338,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         return False
 
-    server_version = "PVOMDemo/3.0"
+    server_version = "PVOMDemo/3.2"
 
     def log_message(self, fmt, *args):
         return
@@ -1323,7 +1375,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"code":0,"data":batch})
             if path=="/api/instance":
                 return self._json({"code":0,"data":{"product":"pv-om-demo","instance":INSTANCE,"role":self.role}})
-            if path in ("/lab.js","/pilot.js","/sw.js"):
+            if path in ("/lab.js","/assets.js","/pilot.js","/sw.js"):
                 return self._file(FRONTEND_DIR/path[1:],"application/javascript; charset=utf-8")
             if path=="/api/feed":
                 with LOCK: feed=DB.get_meta("feed")
@@ -1367,16 +1419,18 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         try:
-            if not self.allowed(path,True): return
             if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc!=self.headers.get("Host"):
                 return self._json({"code":403,"message":"来源不匹配"},403)
             length = int(self.headers.get("Content-Length", "0") or 0)
             if not 0<=length<=5_000_000: raise ValueError("请求大小超限")
             raw = self.rfile.read(length) if length else b"{}"
+            if not self.allowed(path,True): return
             payload = json.loads(raw.decode("utf-8") or "{}")
             if not isinstance(payload,dict): raise ValueError("需要 JSON 对象")
             with LOCK:
                 DB.audit("request",self.role+" "+path)
+                if path=="/api/assets":
+                    return self._json({"code":0,"data":configure_assets(payload,self.role)})
                 if path=="/api/gateway/ack":
                     verify_webhook_signature(self,raw)
                     msg=find(STATE["outbox"],payload.get("id"))
@@ -1497,6 +1551,8 @@ class Handler(BaseHTTPRequestHandler):
                     scenario = payload.get("scenario") or payload.get("alarmType")
                     if scenario not in ("fuse", "dust"):
                         raise ValueError("未映射的告警类型")
+                    if scenario=="fuse" and payload.get("deviceCode") and payload["deviceCode"]!=target_string()["deviceCode"]:
+                        raise ValueError("告警设备编码与当前台账不一致")
                     event_id = payload.get("eventId", "")
                     data, duplicated = trigger_scenario(scenario, event_id)
                     integration_event(
@@ -1537,6 +1593,7 @@ if __name__ == "__main__":
     recalc_electrical()
     save_state()
     threading.Thread(target=simulation_loop, daemon=True).start()
+    print("台账检查通过", STATE["assetBook"]["count"],"路",target_string()["deviceCode"],asset_book.NOTICE)
     host = os.environ.get("PVOM_HOST", "127.0.0.1")
     if host!="127.0.0.1" and not ADMIN:
         ADMIN=ROLES["admin"]=secrets.token_urlsafe(12)
