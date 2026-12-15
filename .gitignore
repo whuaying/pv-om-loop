@@ -23,3 +23,5 @@ data/home.png
 .env
 .env.local
 data/*.before-reset
+data/*.log
+data/*.err

@@ -59,12 +59,12 @@ const Pilot={
       <button class="btn primary" onclick="Pilot.run('sample')">加载示例</button>
       <label class="btn">导入 JSON<input type="file" hidden accept=".json" onchange="Pilot.run(this.files[0])"></label>
       <button class="btn" onclick="Pilot.run('feed')">读取网关</button></div></div>
-      <div class="card"><h3>${d?App.esc(this.source+" · "+d.asset)+" · "+d.count+" 个采样点":"等待数据"}</h3>
+      <div class="card"><h3>${d?App.esc(this.source+" · "+d.asset)+" · "+d.count+" 个采样点":"第一步 · 加载示例、导入数据或读取网关"}</h3>
       <p class="note">低于同组中位数 20% 提示断路。同组和目标电流均低于清洁参考的 80% 提示积灰。连续三点才输出判断，缺测或间隔超过一分钟重新累计。阈值仅供演示。</p>
-      ${d?`<p>外部模型输出　${App.esc(d.model)}</p><input type="range" style="width:100%" min="0" max="${rows.length-1}" value="${i}" onchange="Pilot.index=+this.value;App.render()">
+      ${d?`<div class="quality"><b>回放 ${i+1} / ${rows.length}</b><span>数据不足 ${rows.filter(x=>x.label==="数据不足").length} 点</span><span class="badge ${rows[i].decision==="正常"?"green":"yellow"}">${App.esc(rows[i].decision)}</span></div><p>外部模型输出　${App.esc(d.model)}</p><input aria-label="回放采样点" type="range" style="width:100%" min="0" max="${rows.length-1}" value="${i}" onchange="Pilot.index=+this.value;App.render()">
       <div class="table-wrap"><table class="table"><thead><tr><th>采样时刻</th><th>电流 A</th><th>同组中位数 A</th><th>规则</th><th>连续点数</th><th>结论</th></tr></thead><tbody>
       ${rows.slice(Math.max(0,i-9),i+1).reverse().map(r=>`<tr><td>${App.esc(r.ts)}</td><td>${r.current??"—"}</td><td>${r.baseline??"—"}</td><td>${r.label}</td><td>${r.run}</td><td>${r.decision}</td></tr>`).join("")}</tbody></table></div>`:""}
-      </div><div class="card mt12"><h3>网关输入格式</h3><p class="note">POST /api/webhooks/telemetry　·　modelResult 可携带外部模型结论。仅保存最近一批，需另行归档。</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${App.esc(JSON.stringify({...this.sample(),samples:this.sample().samples.slice(0,1)},null,2))}</pre></div>`;
+      </div><div class="card mt12"><h3>数据格式与接口</h3><p class="note">POST /api/webhooks/telemetry　·　modelResult 可携带外部模型结论。仅保存最近一批，需另行归档。</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${App.esc(JSON.stringify({...this.sample(),samples:this.sample().samples.slice(0,1)},null,2))}</pre></div>`;
   }
 };
 window.addEventListener("online",()=>Pilot.flush());

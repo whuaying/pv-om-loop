@@ -1,8 +1,8 @@
-# 沙戈荒光伏智能巡检闭环演示系统 V3.0
+# 沙戈荒光伏智能巡检闭环演示系统 V3.1
 
 **首次体验新版请双击 [start-v3.bat](start-v3.bat)**，使用独立的 `data/v3-demo.db`，原演示库不变。已有旧服务时，请使用新窗口打印的地址。
 
-新增 [升级说明与验收方法](docs/V3.md)。从顶部“调度测算”切换道路与机巢状态，在“数据接入”加载示例或导入 JSON。主流程继续使用模拟设备和模拟影像。
+新增 [升级说明与验收方法](docs/V3.md)。从“分析决策 → 调度测算”切换道路与机巢状态，在“数据接入”加载示例或导入 JSON。主流程继续使用模拟设备和模拟影像。
 
 面向中国西北沙戈荒地区复杂地形、沙漠软基地、光伏场区面积大、人工巡检周期长等场景的**可运行模拟 Demo**。当前版本不连接真实逆变器、无人机或机器人，主流程中的遥测、AI 结果、设备任务和工单均由内置模拟器生成；场站名称、KKS 编码与接口地址均为脱敏占位。
 
@@ -13,19 +13,15 @@
 → 缺陷确认 → PMS/EAM 工单 → 移动端处置与导航 → 复飞验证 → 关闭报告 → 外部系统同步
 ```
 
-## 界面预览
+## V3.1 界面预览
 
-以下截图由 `backend/capture_screens.mjs` 在 1440×900、2 倍像素密度下自动生成，数据来自一次完整的模拟闭环。
+![运行总览](docs/preview-v31/overview1440standard.png)
 
-| 集控大屏 | 调度测算与经济性 |
-|---|---|
-| ![集控大屏](docs/screenshots/01-overview.png) | ![调度测算](docs/screenshots/02-schedule-lab.png) |
-| **数据接入与诊断回放** | **GIS 数字孪生** |
-| ![数据接入](docs/screenshots/03-data-feed.png) | ![GIS 数字孪生](docs/screenshots/04-gis-twin.png) |
-| **AI 缺陷诊断** | **系统集成中心** |
-| ![AI 缺陷诊断](docs/screenshots/05-ai-diagnosis.png) | ![系统集成](docs/screenshots/06-integration-hub.png) |
-| **移动端处置** | **闭环分析报告** |
-| ![移动端运维](docs/screenshots/07-mobile-ops.png) | ![分析报告](docs/screenshots/08-report.png) |
+[夜间总览](docs/preview-v31/overview1440night.png) · [移动工单](docs/preview-v31/mobile390standard.png) · [调度测算](docs/preview-v31/lab1440standard.png) · [GIS](docs/preview-v31/gis1440standard.png)
+
+总览通过 /api/state 获取站点参数、方阵和组串、告警、工单、损失及事件时间。截图来自临时库的双告警演示。新实例没有活动告警时显示空状态。调度测算初始容量取自站点，可单独修改测算假设。
+
+右上角可切换标准、大字、路演和夜间模式。路演模式隐藏最近动态。进入“系统管理 → 演示控制台”启动自动巡演。窄屏、大字和路演模式使用菜单按钮。工单处理中如需模拟复飞失败，打开“更多”。复查 UI 可运行 python backend/check_ui31.py，需要 Chrome 和 Python Playwright。脚本使用独立数据库，重新生成本节截图并检验页面宽度、导航、打印和数据更新。
 
 ## 一、启动方式
 
