@@ -4,7 +4,7 @@ cd /d "%~dp0"
 echo 正在重置演示数据（自动探测 8000-8029 端口）...
 python backend\reset_client.py
 if errorlevel 1 (
-    echo 重置失败，请核对运行服务和数据库。V3 请使用 reset-v3.bat
+    echo 重置失败，请核对运行服务和数据库。请使用对应版本的重置入口
     pause
     exit /b 1
 )

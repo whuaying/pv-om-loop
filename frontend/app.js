@@ -41,6 +41,7 @@ const App = {
   },
 
   setView(view) {
+    if(view==="decision")Decision.load();
     if(view==="assets")Assets.start();
     this.bigMap=false;this.view = view;
     this.render();
@@ -70,6 +71,8 @@ const App = {
         this.selectedDefect = this.state.defects[0].id;
       }
       if(!silent||!document.querySelector("main"))this.render();
+      else if(this.view==="cleaning")ValueLab.update();
+      else if(this.view==="value")return;
       else if(this.view==="lab" && !document.activeElement.matches("input,select")){
         const mw=document.querySelector('input[name="mw"]');
         if(mw&&Lab.values.mw==null)mw.value=this.state.kpi.capacityMw;
@@ -194,7 +197,7 @@ const App = {
       ["运行总览",{overview:"运行总览"}],
       ["巡检作业",{gis:"GIS 孪生",monitor:"组串监测",missions:"巡检任务"}],
       ["诊断与工单",{ai:"AI 诊断",orders:"工单中心",mobile:"移动运维"}],
-      ["分析决策",{lab:"调度测算",report:"分析报告"}],
+      ["分析决策",{decision:"智能巡检决策",cleaning:"积灰清洗决策",value:"降本增效驾驶舱",lab:"调度测算",report:"分析报告"}],
       ["系统管理",{assets:"设备台账",pilot:"数据接入",integrations:"系统集成",console:"演示控制台"}]
     ];
     const links=items=>Object.entries(items).map(([id,label])=>`<button data-view="${id}" class="${this.view===id?"active":""}">${label}</button>`).join("");
@@ -212,6 +215,8 @@ const App = {
   renderView() {
     switch (this.view) {
       case "assets": return Assets.view();
+      case "decision": return Decision.view();
+      case "cleaning": case "value": return ValueLab.view();
       case "lab": return Lab.view();
       case "pilot": return Pilot.view();
       case "gis": return this.gisView();
@@ -246,7 +251,7 @@ const App = {
       ["今日发电",this.fmt(k.todayGenerationMwh),"MWh",`当前性能比 ${this.fmt(k.pr)}%`,"M14 2 4 14h7l-1 8 10-13h-7Z"]
     ];
     return `<div class="page-head"><div><h2>基地运行总览 <button class="flat asset-notice" data-view="assets">${this.esc(this.state.assetBook?.notice||"模拟台账，现场映射待确认")} ↗</button></h2><p>光伏装机 ${k.capacityMw} MW　·　${arrays.length} 个方阵　·　${strings.length} 路组串　·　目标巡检周期 ${k.targetCycleDays} 天</p></div>
-      <div class="actions"><details class="menu"><summary class="btn">演示工具</summary><div>
+      <div class="actions"><button class="btn" data-view="decision">智能巡检决策</button><details class="menu"><summary class="btn">演示工具</summary><div>
       <button onclick="App.trigger('fuse')">注入组串故障</button><button onclick="App.trigger('dust')">注入沙尘积灰</button><button data-view="console">自动巡演</button></div></details>
       <button class="btn primary" data-view="orders" onclick="App.orderFilter='';App.selectedWO=App.state.workOrders.find(o=>o.status!=='已关闭')?.id">${open.length?"查看待办工单":"进入工单中心"}　→</button></div></div>
       <div class="grid summary">${stats.map(([name,value,unit,sub,path],i)=>`<div class="card kpi"><span class="symbol"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span><div class="label">${name}</div><div class="value ${!i&&urgent?"down":""}">${value}<span class="unit">${unit}</span></div><div class="sub">${sub}</div></div>`).join("")}</div>

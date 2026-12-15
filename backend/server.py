@@ -17,6 +17,7 @@ import hashlib
 import hmac
 import json
 import math
+import decision
 import os
 import random
 import socket
@@ -917,6 +918,7 @@ def reset_state():
             backup.close()
         DB.conn.execute("DELETE FROM meta WHERE k!='feed'")
         mappings=[{k:x[k] for k in asset_book.FIELDS} for x in STATE["strings"]]
+        PREVIEWS.clear()
         STATE = seed_state()
         asset_book.apply_rows(STATE["strings"],mappings)
         integration_seed = seed_integrations()
@@ -944,6 +946,65 @@ def infer_mission_scenario(payload: dict, target: str):
     return None
 
 
+PREVIEWS = {}
+
+
+class PlanConflict(ValueError):
+    pass
+
+
+def preview_plan(payload):
+    context=decision.context(STATE)
+    result=decision.preview(STATE,context,payload)
+    if "jobs" in payload:
+        return result
+    key=uid("PV")
+    result["previewId"]=key
+    if len(PREVIEWS)>=100:
+        PREVIEWS.pop(next(iter(PREVIEWS)))
+    PREVIEWS[key]=(time.monotonic()+300,copy.deepcopy(result))
+    return result
+
+
+def commit_plan(payload):
+    global STATE
+    token=payload.get("previewId")
+    key=payload.get("idempotencyKey")
+    if not all(isinstance(x,str) and 0<len(x)<=128 for x in (key,token)):
+        raise ValueError("缺少预演编号或幂等键")
+    prior=DB.get_meta("commit:"+key)
+    if prior:
+        if prior["previewId"]!=token or prior["inputRevision"]!=payload.get("inputRevision"):
+            raise PlanConflict("幂等键冲突")
+        return prior
+    expires,plan=PREVIEWS.get(token,(0,None))
+    if (not plan or expires<time.monotonic() or plan["inputRevision"]!=payload.get("inputRevision")
+            or plan["inputRevision"]!=decision.version(STATE,decision.context(STATE))):
+        raise PlanConflict("计划已过期或输入已变化，请重新预演")
+    if plan["pending"] or not plan["routes"]:
+        raise ValueError("任务未全部覆盖，无法确认")
+    plan=copy.deepcopy(plan)
+    plan.update(planId=uid("PLAN"),previewOnly=False,missionIds=[])
+    previous=STATE
+    STATE=copy.deepcopy(STATE)
+    try:
+        for index,route in enumerate(plan["routes"]):
+            m=create_mission(dict(target=route["arrayId"],drone=decision.FLEET[route["droneId"]]),internal=True)
+            m.update(planId=plan["planId"],jobId=route["jobId"],droneId=route["droneId"],
+                     routeIndex=index,duration=math.ceil((route["endSec"]-route["startSec"])/10))
+            plan["missionIds"].append(m["id"])
+        STATE["kpi"]["activeMissions"]=sum(m["status"]!="completed" for m in STATE["missions"])
+        DB.set_meta("plan:"+plan["planId"],plan)
+        DB.set_meta("commit:"+key,plan)
+        save_state()
+    except Exception:
+        DB.conn.rollback()
+        STATE=previous
+        raise
+    PREVIEWS.pop(token,None)
+    return plan
+
+
 def create_mission(payload: dict, internal=False):
     mtype = payload.get("type", "inspect")
     target = payload.get("target", TARGET_ARRAY)
@@ -953,6 +1014,8 @@ def create_mission(payload: dict, internal=False):
     if not isinstance(target,str) or not isinstance(payload.get("drone",""),str): raise ValueError("无效任务参数")
     scenario=infer_mission_scenario({},target)
     alarm=find_open_scenario_alarm(scenario) if scenario else None
+    if not internal and alarm and any(m.get("planId") and m.get("alarmId")==alarm["id"] and m["status"]!="completed" for m in STATE["missions"]):
+        raise ValueError("该告警已在协同巡检中")
     duration = 9 if mtype == "verify" else 13
     fleet=["2号机巢 / 自动巡检无人机","1号机巢 / 大疆机场"] if mtype in ("inspect","verify") else ["地面作业组"]
     def load(device):
@@ -1027,6 +1090,11 @@ def create_defect_from_mission(mission: dict):
         return
 
     scenario = mission.get("scenario")
+    if scenario=="dust" and mission.get("planId") and any(
+            m.get("planId")==mission["planId"] and m.get("scenario")=="dust" and m["status"]!="completed"
+            for m in STATE["missions"]):
+        mission["result"]="本区普查完成，按整批汇总"
+        return
     alarm=find_open_scenario_alarm(scenario) if scenario else None
     if not alarm or mission.get("alarmId") != alarm["id"] or not STATE["scenario"].get(scenario):
         mission["result"]="巡检完成，未发现新增缺陷。"
@@ -1107,11 +1175,16 @@ def advance_missions():
     changed = False
     busy=set()
     for m in reversed(STATE["missions"]):
+        if m.get("planId") and any(other.get("planId")==m["planId"] and other["drone"]==m["drone"]
+                and other["routeIndex"]<m["routeIndex"] and other["status"]!="completed" for other in STATE["missions"]):
+            continue
         if m["status"] in ("排队中", "飞行中", "执行中"):
             if m["drone"] in busy: continue
             busy.add(m["drone"])
             m["status"] = "飞行中" if m["type"] != "robot" else "执行中"
             m["progress"] = min(100, m["progress"] + 100 / max(1, m["duration"]))
+            if m["progress"]>99.999999:
+                m["progress"]=100
             changed = True
             if m["progress"] >= 100:
                 m["progress"] = 100
@@ -1401,7 +1474,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         return False
 
-    server_version = "PVOMDemo/3.2"
+    server_version = "PVOMDemo/4.0"
 
     def log_message(self, fmt, *args):
         return
@@ -1432,13 +1505,23 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         try:
             if not self.allowed(path): return
+            if path=="/api/v1/context":
+                with LOCK:
+                    ctx=decision.context(STATE)
+                return self._json({"code":0,"data":ctx})
+            if path.startswith("/api/v1/plans/"):
+                with LOCK:
+                    plan=DB.get_meta("plan:"+path.split("/")[-1])
+                if not plan:
+                    return self._json({"code":404,"message":"计划不存在"},404)
+                return self._json({"code":0,"data":plan})
             if path=="/api/gateway/events":
                 with LOCK:
                     batch=[m for m in reversed(STATE["outbox"]) if m.get("gatewayPending")][:50]
                 return self._json({"code":0,"data":batch})
             if path=="/api/instance":
                 return self._json({"code":0,"data":{"product":"pv-om-demo","instance":INSTANCE,"role":self.role}})
-            if path in ("/lab.js","/assets.js","/pilot.js","/sw.js"):
+            if path in ("/decision.js","/lab.js","/assets.js","/pilot.js","/sw.js"):
                 return self._file(FRONTEND_DIR/path[1:],"application/javascript; charset=utf-8")
             if path=="/api/feed":
                 with LOCK: feed=DB.get_meta("feed")
@@ -1492,6 +1575,13 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload,dict): raise ValueError("需要 JSON 对象")
             with LOCK:
                 DB.audit("request",self.role+" "+path)
+                if path=="/api/v1/plans/preview":
+                    return self._json({"code":0,"data":preview_plan(payload)})
+                if path=="/api/v1/plans/commit":
+                    try:
+                        return self._json({"code":0,"data":commit_plan(payload)})
+                    except PlanConflict as exc:
+                        return self._json({"code":409,"message":str(exc)},409)
                 if path=="/api/assets":
                     return self._json({"code":0,"data":configure_assets(payload,self.role)})
                 if path=="/api/gateway/ack":

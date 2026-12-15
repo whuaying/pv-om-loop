@@ -36,3 +36,52 @@ def preview(ctx, request):
         free[drone] = end
     return dict(requestId=request["requestId"], previewOnly=True, source="mock",
                 weatherRevision=forecast["revision"], routes=routes, pending=pending)
+
+
+def schedule(ctx, jobs, devices, as_of):
+    """Main station replay. Fixed demo assumptions, no flight control."""
+    from math import ceil, isfinite
+    now=instant(as_of)
+    weather=ctx["forecast"]
+    windows=[w for w in weather["windows"] if instant(w["start"])<=now<instant(w["end"])]
+    slot=windows[0] if len(windows)==1 else None
+    valid=(slot and slot["advisory"]=="normal" and instant(weather["issuedAt"])<=instant(weather["fetchedAt"])<=now
+           and all(type(slot.get(k)) in (float,int) and isfinite(slot[k]) and slot[k]>=0 for k in ("wind10mMs","rainMm")))
+    docks={d["id"]:d["dock"] for d in ctx["site"]["fleet"]}
+    centers={a["id"]:a["center"] for a in ctx["site"]["arrays"]}
+    free={d:0 for d in devices}
+    routes,pending=[],[]
+    height=max(max(row) for row in ctx["terrain"]["heightsM"])+30
+    for job in jobs:
+        candidates=[]
+        reason="NO_DEVICE" if not free else "WEATHER_REVIEW"
+        if valid and free:
+            reason="BATTERY"
+            x,y,_=centers[job["arrayId"]]
+            for d,start in free.items():
+                dock=docks[d]
+                leg=ceil(dist(dock[:2],[x,y])/8)
+                hold=45 if job["scenario"]=="fuse" else 75
+                duration=20+2*leg+hold
+                if duration>1200*0.8:
+                    continue
+                end=start+duration
+                if end>(instant(slot["end"])-now).total_seconds():
+                    reason="WINDOW_END"
+                    continue
+                candidates.append((end,start,d,leg,hold))
+        if not candidates:
+            pending.append(dict(jobId=job["id"],reason=reason))
+            continue
+        end,start,d,leg,hold=min(candidates)
+        dock=docks[d]
+        up=[dock[0],dock[1],height]
+        at=[x,y,height]
+        points=[dock,up,at,at,up,dock]
+        times=[0,10,10+leg,10+leg+hold,end-start-10,end-start]
+        routes.append(dict(jobId=job["id"],arrayId=job["arrayId"],droneId=d,startSec=start,endSec=end,
+                           lengthM=round(sum(map(dist,points,points[1:])),2),
+                           points=[dict(tSec=t,enu=p) for t,p in zip(times,points)]))
+        free[d]=end
+    return dict(routes=routes,pending=pending,weatherRevision=weather["revision"],
+                makespanSec=max(free.values(),default=0))
