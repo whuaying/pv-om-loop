@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory() as td:
             p.on("pageerror",lambda exc:errors.append(str(exc)))
             p.set_default_timeout(5500)
             p.goto("http://127.0.0.1:"+str(h.server_port))
+            assert "巡检复核" in p.locator(".current-proof").inner_text()
             p.locator(".asset-notice").click()
             assert p.locator('[name=mppt]').input_value()=="MPPT03"
             p.screenshot(path=root/"docs/preview-v31/asset-book.png")
@@ -44,6 +45,10 @@ with tempfile.TemporaryDirectory() as td:
             for view in ("overview","monitor","gis","ai","orders","mobile","report"):
                 p.evaluate("v=>App.setView(v)",view)
                 body=p.inner_text("main")
+                if view in ("overview", "monitor"):
+                    proof = p.locator(".current-proof").inner_text()
+                    assert "同组 5 路" in proof and "中位数 × 20%" in proof and "MPPT02" in proof, proof
+                    assert ("台账变更后重算" if view=="overview" else "实时采样") in proof
                 assert "MPPT02" in body,view
                 if view not in ("monitor",):
                     assert "MPPT03" not in body,view
@@ -62,6 +67,19 @@ with tempfile.TemporaryDirectory() as td:
             p.get_by_text("确认保存",exact=True).click()
             p.wait_for_selector("[role=status]")
             assert len(s.same_mppt_strings(s.target_string()))==5
+            p.get_by_text("预览恢复全部样例",exact=True).click()
+            p.wait_for_selector(".changes")
+            p.get_by_text("取消",exact=True).click()
+            assert s.target_string()["mppt"]=="MPPT02"
+            p.get_by_text("仅恢复本串样例",exact=True).click()
+            p.wait_for_selector(".changes")
+            p.get_by_text("确认保存",exact=True).click()
+            p.wait_for_selector("[role=status]")
+            assert s.target_string()["mppt"]=="MPPT03"
+            p.locator('[name=mppt]').fill("MPPT02")
+            p.get_by_text("预览修改",exact=True).click()
+            p.get_by_text("确认保存",exact=True).click()
+            p.wait_for_selector("[role=status]")
             for width in (390,1280,1920):
                 p.set_viewport_size({"width":width,"height":844})
                 assert p.evaluate("document.querySelector('main').scrollWidth<=document.querySelector('main').clientWidth")

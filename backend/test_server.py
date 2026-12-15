@@ -35,6 +35,41 @@ class PvOmStateMachineTest(unittest.TestCase):
                 return verify
         self.fail("复飞任务未在预期次数内完成")
 
+    def test_current_rule_and_sample_restore(self):
+        def change(**kwargs):
+            return server.configure_assets(dict(revision=server.STATE["assetBook"]["revision"], **kwargs))
+
+        self.addCleanup(lambda: change(restoreSample=True))
+        change(restoreSample=True)
+        target = server.target_string()
+        for row in server.same_mppt_strings(target):
+            row["current"] = 8
+        target["current"] = 1.6
+        self.assertFalse(server.current_evidence()["matched"])
+        target["current"] = 1.59
+        self.assertTrue(server.current_evidence()["matched"])
+        server.trigger_scenario("fuse")
+        snapshot = server.STATE["alarms"][0]["detail"]
+        server.recalc_electrical()
+        self.assertEqual(snapshot, server.STATE["alarms"][0]["detail"])
+        rows = [dict(server.asset_book.sample_mapping("A03", code), mppt=mppt)
+                for code, mppt in [("S11","MPPT99"),("S01","MPPT02")]]
+        change(rows=rows)
+        self.assertIsNone(server.STATE["currentEvidence"]["matched"])
+        self.assertIn("无同组对照", server.STATE["alarms"][0]["detail"])
+        server.create_mission({"target":"A03"})
+        for _ in range(16):
+            server.advance_missions()
+        self.assertFalse(server.STATE["defects"])
+        server.reset_state()
+        self.assertEqual(server.target_string()["mppt"], "MPPT99")
+        self.assertEqual(len(change(restoreSample=True, preview=True)["changes"]), 2)
+        self.assertEqual(server.target_string()["mppt"], "MPPT99")
+        change(restoreSample=True, sampleId=server.TARGET_STRING)
+        self.assertEqual(server.target_string()["mppt"], "MPPT03")
+        self.assertEqual(len(change(restoreSample=True)["changes"]), 1)
+        self.assertEqual(change(restoreSample=True)["changes"], [])
+
     def test_reset_loads_integration_catalog(self):
         self.assertEqual(len(server.STATE["connectors"]), 7)
         self.assertEqual(len(server.STATE["mappings"]), 7)

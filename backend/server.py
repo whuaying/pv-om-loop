@@ -12,6 +12,7 @@ import pilot
 import asset_book
 import copy
 from statistics import median
+from decimal import Decimal
 import hashlib
 import hmac
 import json
@@ -304,14 +305,12 @@ def seed_state():
                 }
             )
             for j in range(12):
-                sid = f"{code}-S{j+1:02d}"
                 base = round(8.05 + RNG.random() * 0.45, 2)
                 strings.append(
                     {
-                        "id": sid,
                         "arrayId": code,
                         "code": f"S{j+1:02d}",
-                        "mppt": f"MPPT{(j // 4) + 1:02d}",
+                        **asset_book.sample_mapping(code, f"S{j+1:02d}"),
                         "baseCurrent": base,
                         "current": base,
                         "voltage": round(612 + RNG.random() * 14, 1),
@@ -662,7 +661,16 @@ def configure_assets(payload, actor="local"):
         if payload.get("revision")!=STATE["assetBook"]["revision"]:
             raise ValueError("台账版本已变化，请重新加载再编辑")
         candidate=copy.deepcopy(STATE)
-        asset_book.apply_rows(candidate["strings"],asset_book.read_rows(payload))
+        if payload.get("restoreSample") is True:
+            if "rows" in payload or "csv" in payload:
+                raise ValueError("恢复样例不能同时导入台账")
+            rows = [asset_book.sample_mapping(x["arrayId"], x["code"]) for x in candidate["strings"]
+                    if "sampleId" not in payload or x["id"] == payload["sampleId"]]
+            if not rows:
+                raise ValueError("待恢复的组串不存在")
+        else:
+            rows = asset_book.read_rows(payload)
+        asset_book.apply_rows(candidate["strings"], rows)
         asset_book.reconcile(candidate,TARGET_STRING)
         old={x["id"]:x for x in STATE["strings"]}
         changes=[{"id":x["id"],"before":old[x["id"]]["moduleLocation"],"after":x["moduleLocation"]}
@@ -674,6 +682,7 @@ def configure_assets(payload, actor="local"):
         previous=STATE
         STATE=candidate
         try:
+            refresh_current_evidence("台账变更后重算")
             add_event(f"设备台账已更新 {len(changes)} 路组串，未关闭记录已核对。","system")
             DB.conn.execute("INSERT INTO audit(ts,action,detail) VALUES(?,?,?)",
                             (ts(),"asset_change",json.dumps({"actor":actor,"changes":changes},ensure_ascii=False)))
@@ -701,7 +710,59 @@ def same_mppt_strings(s: dict):
     ]
 
 
-def recalc_electrical():
+LOW_CURRENT_PERCENT = 20
+
+
+def current_evidence():
+    target = target_string()
+    group = same_mppt_strings(target)
+    values = [x.get("current") for x in group]
+    rule = f"疑似断路判据为组串电流 < 同组中位数 × {LOW_CURRENT_PERCENT}%"
+    prefix = f"{target['inverter']} / {target['mppt']} 同组 {len(group)} 路（含本串）"
+    result = dict(ts=ts(), deviceCode=target["deviceCode"], members=[x["id"] for x in group],
+                  thresholdPct=LOW_CURRENT_PERCENT, matched=None)
+    reason = ""
+    if len(group) < 2:
+        reason = "无同组对照"
+    elif any(type(v) not in (float, int) or not math.isfinite(v) or v < 0 for v in values):
+        reason = "采样无效"
+    else:
+        med = median(Decimal(str(v)) for v in values)
+        if med <= 0:
+            reason = "中位数为零"
+    if reason:
+        result["detail"] = f"{prefix}，{reason}，需人工复核。{rule}。"
+        return result
+    current = Decimal(str(target["current"]))
+    cutoff = med * LOW_CURRENT_PERCENT / 100
+    drop = (1 - current / med) * 100
+    verdict = "满足电流判据" if current < cutoff else "未满足电流判据"
+    delta = f"低 {drop:.1f}%" if drop >= 0 else f"高 {-drop:.1f}%"
+    result.update(current=float(current), median=float(med), cutoff=float(cutoff),
+                  dropPct=float(drop), matched=current < cutoff,
+                  detail=f"{prefix}，中位数 {med:f} A，{target['code']} 电流 {current:f} A，比中位数{delta}。"
+                         f"{rule}（{cutoff:f} A），{verdict}。")
+    return result
+
+
+def refresh_current_evidence(stage=None):
+    sample = STATE["currentEvidence"] = current_evidence()
+    alarm = find_open_scenario_alarm("fuse")
+    if alarm and STATE["scenario"]["fuse"]:
+        previous = alarm.get("evidence")
+        if not previous:
+            stage = stage or "启动后补采"
+        elif stage == "台账变更后重算" and all(previous[k] == sample[k] for k in ("deviceCode", "members")):
+            return sample
+        if stage:
+            if stage == "告警采样":
+                alarm["triggerEvidence"] = sample
+            alarm["evidence"] = dict(sample, stage=stage)
+            alarm["detail"] = f"{stage} · {sample['ts']} · {sample['detail']}"
+    return sample
+
+
+def recalc_electrical(stage=None):
     w = STATE["station"]["weather"]
     g_factor = clamp(w["irradiance"] / 850.0, 0.25, 1.15)
     dust_arrays = {"A05", "A06"} if STATE["scenario"]["dust"] else set()
@@ -725,6 +786,7 @@ def recalc_electrical():
             s["temperature"] = round(43 + RNG.random() * 5, 1)
         s["power"] = round(s["current"] * s["voltage"] / 1000, 2)
 
+    refresh_current_evidence(stage)
     # 方阵状态
     for a in STATE["arrays"]:
         ss = [x for x in STATE["strings"] if x["arrayId"] == a["id"]]
@@ -811,7 +873,6 @@ def trigger_scenario(kind: str, event_id: str = ""):
                 "title": f"{asset['id']} 组串电流异常偏低，疑似熔断器熔断/连接器断路",
                 "location": asset["location"], "stringId":asset["id"], "deviceCode":asset["deviceCode"],
                 "status": "活动",
-                "detail": "模拟低电流告警，复核时按当前逆变器和 MPPT 选择对照组。",
             }
             STATE["alarms"].insert(0, alarm)
             STATE.setdefault("scenarioEvents", {})["fuse"] = alarm["id"]
@@ -839,7 +900,7 @@ def trigger_scenario(kind: str, event_id: str = ""):
             integration_event("scada", "PR/气象数据接入", "模拟收到辐照、组串电流和 PR 异常下降信号。", direction="入站", external_id=alarm["id"])
             integration_event("gis", "积灰区域上图", "A05、A06 方阵积灰热力区已同步至 GIS 图层。", external_id="GIS-DUST-A05-A06")
 
-        recalc_electrical()
+        recalc_electrical("告警采样" if kind == "fuse" else None)
         save_state()
         STATE["lastTrigger"] = {"idempotent": False, "alarmId": alarm["id"]}
         return STATE, False
@@ -975,10 +1036,12 @@ def create_defect_from_mission(mission: dict):
             d.setdefault("reviews",[]).append(mission["id"])
             mission["result"]="追加复查记录，无重复缺陷"
             return
-    group=same_mppt_strings(target_string())
-    if scenario=="fuse" and (len(group)<2 or target_string()["current"] >= .2*median(x["current"] for x in group)):
-        mission["result"]="电流证据不足，等待人工复核"
-        return
+    if scenario == "fuse":
+        evidence = refresh_current_evidence("巡检复核")
+        mission["currentEvidence"] = evidence
+        if not evidence["matched"]:
+            mission["result"]="电流证据不足，等待人工复核"
+            return
     if scenario=="dust" and not all(x["current"]<.8*x["baseCurrent"] for x in STATE["strings"] if x["arrayId"] in ("A05","A06")):
         mission["result"]="积灰证据不足，等待人工复核"
         return

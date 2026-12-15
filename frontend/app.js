@@ -258,6 +258,7 @@ const App = {
         const w=open.find(o=>o.alarmId===a.id),d=this.state.defects.find(x=>x.alarmId===a.id);
         return `<div class="alert"><div class="spread"><span class="badge ${a.level==="紧急"?"red":"yellow"}">${this.esc(a.level)} · ${this.esc(w?.status||a.status)}</span><time>${this.esc(a.ts)}</time></div>
         <b>${this.esc(a.title)}</b><p>${this.esc(a.location)}</p>
+        ${a.scenario==="fuse"&&a.detail?`<div class="current-proof">${this.esc(a.detail)}</div>`:""}
         ${w?`<div class="list-meta">工单 ${this.esc(w.code)} · 创建于 <time class="created">${this.esc(w.ts)}</time></div>`:""}
         <button class="btn sm" onclick="App.followAlarm('${a.id}')">${w?"查看处理进度":d?"查看诊断":"查看巡检任务"}　→</button></div>`
       }).join("")||'<div class="empty">当前无活动告警</div>'}</section></div>
@@ -302,8 +303,9 @@ const App = {
         ${this.kpiCard(target.code+" 电流", this.fmt(target?.current, 2), "A", `电压 ${this.fmt(target?.voltage, 0)} V`, target?.status === "fault" ? "down" : "")}
         ${this.kpiCard(target.code+" 温度", this.fmt(target?.temperature, 1), "℃", "异常时伴随热斑风险", target?.status === "fault" ? "warn-text" : "")}
         ${this.kpiCard("估算日损失", this.fmt(this.state.kpi.estimatedLossKwh), "kWh", "场景预设 · 全站合计")}
-        ${this.kpiCard("诊断状态", target.status==="fault"?"异常":target.status==="warning"?"预警":"正常", "", "规则引擎每3秒计算")}
+        ${this.kpiCard("模拟状态", target.status==="fault"?"异常":target.status==="warning"?"预警":"正常", "", "规则引擎每3秒计算")}
       </div>
+      ${this.state.currentEvidence?.deviceCode===target.deviceCode&&this.state.currentEvidence?`<div class="current-proof">实时采样 · ${this.esc(this.state.currentEvidence.detail)}</div>`:""}
       <div class="grid two-col mt12">
         <div class="card">
           <h3>${strings.length} 路组串实时电流 <span class="tag">单位 A</span></h3>
@@ -1017,7 +1019,7 @@ const App = {
             <button class="btn danger mt12" onclick="App.stopAuto()" ${this.auto ? "" : "disabled"}>终止</button>
           </div>
           ${this.autoStep ? `<div class="auto-step mt12">当前步骤：${this.esc(this.autoStep)}</div>` : ""}
-          <button class="btn danger mt12" onclick="if(confirm('重置当前服务的共享演示数据？'))App.resetDemo()">重置数据</button>
+          <button class="btn danger mt12" onclick="if(confirm('重置共享演示数据？设备台账将保留。如需恢复样例，请进入设备台账。'))App.resetDemo()">重置数据</button>
         </div>
         <div class="card">
           <h3>手动异常注入</h3>
@@ -1074,7 +1076,7 @@ const App = {
     this.orderFilter="";this.zone=Assets.target()?.arrayId;this.selectedWO = null;
     this.selectedDefect = null;
     await this.api("/api/sim/reset");
-    this.toast("演示数据已重置");
+    this.toast("演示数据已重置，设备台账已保留");
     this.setView("overview");
   },
 

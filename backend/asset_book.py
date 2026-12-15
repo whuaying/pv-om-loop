@@ -10,6 +10,14 @@ PATTERNS = {"mppt":r"MPPT[0-9]{2,3}", "inverter":r"INV-[0-9]{2,4}", "module":r"M
 NOTICE = "模拟台账，现场映射待确认"
 
 
+def sample_mapping(array_id, code):
+    number = int(code[1:])
+    return {"id": array_id + "-" + code,
+            "inverter": f"INV-{int(array_id[1:])+4:02d}",
+            "mppt": f"MPPT{(number-1)//4+1:02d}",
+            "module": f"M-{number+7:03d}"}
+
+
 def read_rows(payload):
     if "csv" in payload:
         raw = payload["csv"]
@@ -69,8 +77,9 @@ def reconcile(state, target, *, migrate=False):
         if s["id"]!=s["arrayId"]+"-"+s["code"]:
             raise ValueError("组串与方阵标识不一致："+s["id"])
         if migrate:
-            s.setdefault("inverter",f"INV-{int(s['arrayId'][1:])+4:02d}")
-            s.setdefault("module",f"M-{int(s['code'][1:])+7:03d}")
+            sample = sample_mapping(s["arrayId"], s["code"])
+            for field in ("inverter", "module"):
+                s.setdefault(field, sample[field])
         before=s.get("deviceCode")
         derive(s)
         if before and before!=s["deviceCode"]:
