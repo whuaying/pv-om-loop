@@ -79,7 +79,28 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(result)
 
 
+def bind(start):
+    """默认 8765 起顺延，避免被输入法、网盘等本机程序占用后直接起不来。"""
+    for port in range(start, start+15):
+        try:
+            return ThreadingHTTPServer(("127.0.0.1",port),Handler)
+        except OSError:
+            print("端口 %d 被占用，试下一个" % port,flush=True)
+    return None
+
+
 if __name__=="__main__":
-    with ThreadingHTTPServer(("127.0.0.1",8765),Handler) as server:
-        print("离线样例 http://127.0.0.1:8765/api/v1/context",flush=True)
+    import os
+    start = os.environ.get("TEAMKIT_PORT") or "8765"
+    if not (start.isdigit() and 0 < int(start) < 65536):
+        print("TEAMKIT_PORT 需为 1—65535 的整数，当前为 "+start,flush=True)
+        raise SystemExit(1)
+    server = bind(int(start))
+    if server is None:
+        print("8765 起连续 15 个端口都被占用，请用 TEAMKIT_PORT 指定空闲端口",flush=True)
+        raise SystemExit(1)
+    base = "http://127.0.0.1:%d/api/v1/" % server.server_address[1]
+    print("离线样例 "+base+"context",flush=True)
+    print("默认排程 "+base+"example",flush=True)
+    with server:
         server.serve_forever()

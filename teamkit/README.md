@@ -14,7 +14,7 @@ node check-ui.mjs
 python -B mock.py
 ~~~
 
-浏览器打开 [场地上下文](http://127.0.0.1:8765/api/v1/context) 或 [默认排程](http://127.0.0.1:8765/api/v1/example)。结束按 Ctrl+C。另开同目录终端，试一次单机回放。
+浏览器打开 [场地上下文](http://127.0.0.1:8765/api/v1/context) 或 [默认排程](http://127.0.0.1:8765/api/v1/example)。结束按 Ctrl+C。另开同目录终端，试一次单机回放。启动窗口会打印实际地址，端口被占用时会自动顺延，以窗口为准。
 
 ~~~powershell
 $request = Get-Content -Raw -Encoding UTF8 shared/request.json | ConvertFrom-Json
@@ -24,9 +24,9 @@ $result = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8765/api/v1/plans
 $result.data.routes | Format-Table jobId,droneId,arrayId,startSec,endSec
 ~~~
 
-期望单机依次从第 0、60、120 秒开始。默认双机从 0、0、60 秒开始。这里只检查并行关系，固定时长不能用于计算企业降本。若启动端口被占用，请先检查已运行的样例服务。主程序的 8000 系列端口无需更改。
+期望单机依次从第 0、60、120 秒开始。默认双机从 0、0、60 秒开始。这里只检查并行关系，固定时长不能用于计算企业降本。端口默认 8765，被占用时自动顺延到 8766—8779 并打印实际地址，也可用环境变量 `TEAMKIT_PORT` 指定；地址与窗口打印不一致时以窗口为准。主程序的 8000 系列端口无需更改。
 
-**不想起服务也可开工。** [场地与气象应答](examples/context.json) 和 [排程应答](examples/plan.json) 可直接导入本地工程，读取最外层 data。浏览器独立前端开发时用同源开发代理转发 /api/v1/ 至本机 8765，或把两个 JSON 放进自己工程的静态资源目录。不要从 file:// 跨域读取。样例服务只绑定本机，不用于公网和手机直连。
+**不想起服务也可开工。** [场地与气象应答](examples/context.json) 和 [排程应答](examples/plan.json) 可直接导入本地工程，读取最外层 data。浏览器独立前端开发时用同源开发代理转发 /api/v1/ 至本机 8765（被占用则为窗口打印的端口），或把两个 JSON 放进自己工程的静态资源目录。不要从 file:// 跨域读取。样例服务只绑定本机，不用于公网和手机直连。
 
 | 负责人 | 独占目录与首个入口 | 第一个可交付结果 |
 |---|---|---|
