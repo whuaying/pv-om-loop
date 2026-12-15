@@ -1,6 +1,6 @@
 // 生成 README / 路演材料用的界面截图。
 // 前置：演示服务已在运行，Chrome 以 --remote-debugging-port=9222 启动并打开演示地址。
-// 用法：node backend/capture_screens.mjs http://127.0.0.1:8000
+// 旧版原生前端（/legacy/）的 README 截图。用法：node backend/capture_screens.mjs http://127.0.0.1:8000
 import fs from "node:fs";
 import path from "node:path";
 
@@ -84,7 +84,7 @@ await send("Emulation.setDeviceMetricsOverride", {
   deviceScaleFactor: 2,
   mobile: false,
 });
-await send("Page.navigate", { url: base });
+await send("Page.navigate", { url: (base.endsWith("/") ? base + "legacy/" : base + "/legacy/") });
 await sleep(3000);
 
 // 先跑一遍完整闭环，让报告页有真实数据

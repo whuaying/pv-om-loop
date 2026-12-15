@@ -9,7 +9,7 @@ with tempfile.TemporaryDirectory() as td:
  import server as s
  s.reset_state()
  http=s.ThreadingHTTPServer(("127.0.0.1",0),s.Handler)
- url="http://127.0.0.1:"+str(http.server_port)
+ url="http://127.0.0.1:"+str(http.server_port)+"/legacy/"
  threading.Thread(target=http.serve_forever,daemon=True).start()
  threading.Thread(target=s.simulation_loop,daemon=True).start()
  try:

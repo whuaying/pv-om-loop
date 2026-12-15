@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
  with sync_playwright() as pw:
   b=pw.chromium.launch(channel="chrome")
   p=b.new_page(service_workers="block")
-  p.goto("http://127.0.0.1:"+str(h.server_port))
+  p.goto("http://127.0.0.1:"+str(h.server_port)+"/legacy/")
   p.wait_for_selector("main")
   errors=[]
   layouts=[]

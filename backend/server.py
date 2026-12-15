@@ -10,6 +10,7 @@ import base64
 import secrets
 import pilot
 import asset_book
+import admin
 import copy
 from statistics import median
 from decimal import Decimal
@@ -29,7 +30,7 @@ import webbrowser
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -255,6 +256,7 @@ class Database:
 
 
 DB = Database(DB_PATH)
+admin.init(DB)
 
 
 # =========================
@@ -712,17 +714,20 @@ def same_mppt_strings(s: dict):
     ]
 
 
-LOW_CURRENT_PERCENT = 20
+def low_current_percent():
+    """断路电流判据阈值（%），可在平台“参数设置”中修改。"""
+    return int(admin.setting("rule.lowCurrentPercent"))
 
 
 def current_evidence():
     target = target_string()
     group = same_mppt_strings(target)
     values = [x.get("current") for x in group]
-    rule = f"疑似断路判据为组串电流 < 同组中位数 × {LOW_CURRENT_PERCENT}%"
+    percent = low_current_percent()
+    rule = f"疑似断路判据为组串电流 < 同组中位数 × {percent}%"
     prefix = f"{target['inverter']} / {target['mppt']} 同组 {len(group)} 路（含本串）"
     result = dict(ts=ts(), deviceCode=target["deviceCode"], members=[x["id"] for x in group],
-                  thresholdPct=LOW_CURRENT_PERCENT, matched=None)
+                  thresholdPct=percent, matched=None)
     reason = ""
     if len(group) < 2:
         reason = "无同组对照"
@@ -736,7 +741,7 @@ def current_evidence():
         result["detail"] = f"{prefix}，{reason}，需人工复核。{rule}。"
         return result
     current = Decimal(str(target["current"]))
-    cutoff = med * LOW_CURRENT_PERCENT / 100
+    cutoff = med * percent / 100
     drop = (1 - current / med) * 100
     verdict = "满足电流判据" if current < cutoff else "未满足电流判据"
     delta = f"低 {drop:.1f}%" if drop >= 0 else f"高 {-drop:.1f}%"
@@ -917,7 +922,8 @@ def reset_state():
             with sqlite3.connect(str(DB_PATH)+".before-reset") as backup:
                 DB.conn.backup(backup)
             backup.close()
-        DB.conn.execute("DELETE FROM meta WHERE k!='feed'")
+        # 账号、公告、参数属于平台配置，演示重置时保留
+        DB.conn.execute("DELETE FROM meta WHERE k!='feed' AND k NOT LIKE 'platform:%'")
         mappings=[{k:x[k] for k in asset_book.FIELDS} for x in STATE["strings"]]
         PREVIEWS.clear()
         STATE = seed_state()
@@ -1017,7 +1023,8 @@ def create_mission(payload: dict, internal=False):
     alarm=find_open_scenario_alarm(scenario) if scenario else None
     if not internal and alarm and any(m.get("planId") and m.get("alarmId")==alarm["id"] and m["status"]!="completed" for m in STATE["missions"]):
         raise ValueError("该告警已在协同巡检中")
-    duration = 9 if mtype == "verify" else 13
+    # 任务时长可在平台“参数设置”中调整，只影响演示节奏
+    duration = int(admin.setting("sim.verifyDuration") if mtype == "verify" else admin.setting("sim.inspectDuration"))
     fleet=["2号机巢 / 自动巡检无人机","1号机巢 / 大疆机场"] if mtype in ("inspect","verify") else ["地面作业组"]
     def load(device):
         return sum(m["duration"]*(100-m["progress"]) for m in STATE["missions"] if m["drone"]==device and m["status"]!="completed")
@@ -1475,30 +1482,82 @@ def simulation_loop():
 INSTANCE = hashlib.sha256(str(DB_PATH.resolve()).lower().encode()).hexdigest()
 ADMIN=os.getenv("PVOM_ADMIN","")
 ROLES={"admin":ADMIN,"operator":os.getenv("PVOM_OPERATOR",""),"viewer":os.getenv("PVOM_VIEWER","")}
+admin.sync_env_accounts(ROLES)
+
+# 新前端（web/ 构建产物）挂在 /，旧版原生前端（frontend/）保留在 /legacy/ 及其根路径静态文件
+WEB_DIST = BASE_DIR / "web" / "dist"
+LEGACY_FILES = {name: "application/javascript; charset=utf-8" for name in
+                ("/app.js", "/cleaning.js", "/decision.js", "/lab.js", "/assets.js", "/pilot.js", "/sw.js")}
+LEGACY_FILES["/styles.css"] = "text/css; charset=utf-8"
+WEB_MIME = {
+    ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8", ".map": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".gif": "image/gif", ".webp": "image/webp", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
+    ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf",
+}
+
+
+def web_asset(path: str):
+    """在构建产物目录内解析静态文件，拒绝越界路径。"""
+    try:
+        target = (WEB_DIST / path.lstrip("/")).resolve()
+        target.relative_to(WEB_DIST.resolve())
+    except (ValueError, OSError):
+        return None
+    return target if target.is_file() else None
 
 
 class Handler(BaseHTTPRequestHandler):
-    def allowed(self,path,write=False):
-        self.role="local"
-        if not ADMIN and self.client_address[0]=="127.0.0.1":
+    def resolve(self):
+        """识别请求身份但不拒绝匿名：Bearer 会话 → 环境变量 Basic → 本机回环免登录（未设置 PVOM_ADMIN 时）。"""
+        self.role = "local"
+        self.session = None
+        self.identity = {**admin.basic_identity("local"), "ip": self.client_address[0]}
+        header = self.headers.get("Authorization", "")
+        if not ADMIN:
+            # 本机回环免登录：以本机演示身份（等同管理员）返回登录态；其他来源一律拒绝
+            self.session = admin.local_identity() if self.client_address[0] == "127.0.0.1" else None
+            return self.session is not None
+        if header.startswith("Bearer "):
+            session = admin.session_get(header[7:])
+            if not session:
+                return False
+            self.role = session["role"]
+            self.session = session
+            self.identity = admin.identity(session)
             return True
-        for role,password in ROLES.items():
-            expected="Basic "+base64.b64encode(f"{role}:{password}".encode()).decode()
-            if password and secrets.compare_digest(self.headers.get("Authorization",""),expected):
-                self.role=role
-                if write and (role=="viewer" or (role!="admin" and (path.startswith("/api/sim/") or path=="/api/assets" or path.endswith("/failure")))):
-                    self._json({"code":403,"message":"此操作需要更高权限"},403)
-                    return False
+        for role, password in ROLES.items():
+            expected = "Basic " + base64.b64encode(f"{role}:{password}".encode()).decode()
+            if password and secrets.compare_digest(header, expected):
+                self.role = role
+                self.identity = {**admin.basic_identity(role), "ip": self.client_address[0]}
                 return True
-        self.send_response(401)
-        self.send_header("WWW-Authenticate",'Basic realm="PVOM"')
-        self.end_headers()
         return False
 
-    server_version = "PVOMDemo/4.1"
+    def allowed(self,path,write=False):
+        if not self.resolve():
+            self.send_response(401)
+            # 仅旧版前端（依赖浏览器 Basic 弹窗登录）发起质询；新前端收到 401 后自行跳转登录页。
+            # 对新前端的请求若带 WWW-Authenticate: Basic，浏览器会弹出认证框并阻塞后续请求。
+            if urlparse(self.headers.get("Referer","")).path.startswith("/legacy") or not (WEB_DIST/"index.html").is_file():
+                self.send_header("WWW-Authenticate",'Basic realm="PVOM"')
+            self.end_headers()
+            return False
+        if write and not admin.can_write(self.role,path):
+            self._json({"code":403,"message":"此操作需要更高权限"},403)
+            return False
+        return True
+
+    server_version = "PVOMDemo/4.2"
 
     def log_message(self, fmt, *args):
         return
+
+    def audit(self, action: str, detail: str = ""):
+        # 业务操作日志附带操作者，操作日志页面才能显示“是谁做的”
+        DB.audit(action, json.dumps({**self.identity, "method": "POST", "path": "", "detail": detail}, ensure_ascii=False))
 
     def _json(self, obj, status=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -1509,7 +1568,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _file(self, path: Path, content_type: str):
+    def _file(self, path: Path, content_type: str, cache_control: str = "no-cache"):
         if not path.exists() or not path.is_file():
             self.send_error(404)
             return
@@ -1517,15 +1576,44 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", cache_control)
         self.end_headers()
         self.wfile.write(body)
+
+    def _web_file(self, path: Path, content_type: str):
+        # 带哈希的构建资源可长期缓存；入口页与 Service Worker 每次校验
+        hashed = "/static/" in path.as_posix()
+        self._file(path, content_type, "public, max-age=31536000, immutable" if hashed else "no-cache")
 
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
         try:
-            if not self.allowed(path): return
+            # 页面与静态资源公开访问（登录页本身不能被登录拦住），仅 /api/ 需要身份
+            if path.startswith("/api/"):
+                if path in admin.PUBLIC_GET:
+                    self.resolve()
+                elif not self.allowed(path): return
+            if path=="/api/auth/info":
+                return self._json({"code":0,"data":admin.info(self.session,bool(ADMIN))})
+            if path=="/api/auth/captcha":
+                with LOCK:
+                    captcha=admin.captcha_issue()
+                return self._json({"code":0,"data":captcha})
+            if path in admin.MANAGED_GET:
+                if self.role not in admin.MANAGE_ROLES:
+                    return self._json({"code":403,"message":"此操作需要管理员权限"},403)
+                query={k:v[0] for k,v in parse_qs(parsed.query).items()}
+                with LOCK:
+                    if path=="/api/system/users": data=admin.list_users(query)
+                    elif path=="/api/system/roles": data=admin.list_roles()
+                    elif path=="/api/system/logs": data=admin.list_logs(query)
+                    else: data=admin.configs()
+                return self._json({"code":0,"data":data})
+            if path=="/api/system/notices":
+                with LOCK:
+                    notices=admin.list_notices(self.role)
+                return self._json({"code":0,"data":notices})
             if path=="/api/v1/context":
                 with LOCK:
                     ctx=decision.context(STATE)
@@ -1542,8 +1630,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"code":0,"data":batch})
             if path=="/api/instance":
                 return self._json({"code":0,"data":{"product":"pv-om-demo","instance":INSTANCE,"role":self.role}})
-            if path in ("/cleaning.js","/decision.js","/lab.js","/assets.js","/pilot.js","/sw.js"):
-                return self._file(FRONTEND_DIR/path[1:],"application/javascript; charset=utf-8")
             if path=="/api/feed":
                 with LOCK: feed=DB.get_meta("feed")
                 return self._json({"code":0,"data":feed})
@@ -1569,15 +1655,36 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     self._json({"code": 0, "data": report_data()})
                 return
-            if path in ("/", "/index.html"):
+            if path.startswith("/api/"):
+                # 未知接口返回 JSON 404，不能落到页面兜底
+                return self._json({"code":404,"message":"接口不存在"},404)
+            # ---- 静态资源：/ 为新前端（未构建时回退旧版），/legacy/ 为旧版原生前端 ----
+            if path == "/legacy":
+                self.send_response(302)
+                self.send_header("Location", "/legacy/")
+                self.end_headers()
+                return
+            if path in ("/legacy/", "/legacy/index.html"):
                 self._file(FRONTEND_DIR / "index.html", "text/html; charset=utf-8")
                 return
-            if path == "/app.js":
-                self._file(FRONTEND_DIR / "app.js", "application/javascript; charset=utf-8")
+            if path in LEGACY_FILES:
+                self._file(FRONTEND_DIR / path[1:], LEGACY_FILES[path])
                 return
-            if path == "/styles.css":
-                self._file(FRONTEND_DIR / "styles.css", "text/css; charset=utf-8")
+            if path in ("/", "/index.html"):
+                if (WEB_DIST / "index.html").is_file():
+                    self._web_file(WEB_DIST / "index.html", "text/html; charset=utf-8")
+                else:
+                    self._file(FRONTEND_DIR / "index.html", "text/html; charset=utf-8")
                 return
+            if WEB_DIST.is_dir():
+                target = web_asset(path)
+                if target:
+                    self._web_file(target, WEB_MIME.get(target.suffix.lower(), "application/octet-stream"))
+                    return
+                # history 路由：无扩展名的路径回退到入口页
+                if not os.path.splitext(path)[1]:
+                    self._web_file(WEB_DIST / "index.html", "text/html; charset=utf-8")
+                    return
             self.send_error(404)
         except Exception as exc:
             self._json({"code": 500, "message": repr(exc)}, 500)
@@ -1591,11 +1698,33 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0") or 0)
             if not 0<=length<=5_000_000: raise ValueError("请求大小超限")
             raw = self.rfile.read(length) if length else b"{}"
-            if not self.allowed(path,True): return
+            if path in admin.PUBLIC_POST:
+                self.resolve()
+            elif not self.allowed(path,True): return
             payload = json.loads(raw.decode("utf-8") or "{}")
             if not isinstance(payload,dict): raise ValueError("需要 JSON 对象")
             with LOCK:
-                DB.audit("request",self.role+" "+path)
+                if path not in admin.PUBLIC_POST:
+                    admin.audit("request","",{**self.identity,"method":"POST","path":path})
+                if path=="/api/auth/login":
+                    return self._json({"code":0,"data":admin.login(payload,self.client_address[0])})
+                if path=="/api/auth/logout":
+                    if self.session:
+                        admin.session_destroy(self.headers.get("Authorization","")[7:])
+                        admin.audit("logout","退出登录",self.identity)
+                    return self._json({"code":0,"data":True})
+                if path=="/api/auth/password":
+                    return self._json({"code":0,"data":admin.change_password(self.session,payload.get("oldPassword"),payload.get("newPassword"))})
+                if path=="/api/system/users":
+                    return self._json({"code":0,"data":admin.save_user(payload,self.identity)})
+                if path=="/api/system/logs/clear":
+                    admin.clear_logs()
+                    admin.audit("log_clear","清空操作日志",self.identity)
+                    return self._json({"code":0,"data":True})
+                if path=="/api/system/configs":
+                    return self._json({"code":0,"data":admin.save_configs(payload.get("items"),self.identity)})
+                if path=="/api/system/notices":
+                    return self._json({"code":0,"data":admin.save_notice(payload,self.identity)})
                 if path=="/api/v1/plans/preview":
                     return self._json({"code":0,"data":preview_plan(payload)})
                 if path=="/api/v1/plans/commit":
@@ -1639,17 +1768,17 @@ class Handler(BaseHTTPRequestHandler):
                         payload.get("scenario", "fuse"),
                         payload.get("eventId", ""),
                     )
-                    DB.audit("trigger", f"{payload.get('scenario', 'fuse')} duplicate={duplicated}")
+                    self.audit("trigger", f"{payload.get('scenario', 'fuse')} duplicate={duplicated}")
                     self._json({"code": 0, "data": data, "idempotent": duplicated})
                     return
                 if path == "/api/sim/reset":
                     data = reset_state()
-                    DB.audit("reset", "demo state")
+                    self.audit("reset", "demo state")
                     self._json({"code": 0, "data": data})
                     return
                 if path == "/api/missions":
                     data = create_mission(payload)
-                    DB.audit("mission", data["id"])
+                    self.audit("mission", data["id"])
                     self._json({"code": 0, "data": data})
                     return
                 if path.startswith("/api/defects/") and path.endswith("/confirm"):
@@ -1663,7 +1792,7 @@ class Handler(BaseHTTPRequestHandler):
                     else:
                         defect["status"] = "已确认"
                         wo = create_work_order({"defectId": defect_id})
-                    DB.audit("defect_confirm", f"{defect_id} wo={wo['id']}")
+                    self.audit("defect_confirm", f"{defect_id} wo={wo['id']}")
                     self._json({"code": 0, "data": wo})
                     return
                 if path == "/api/work-orders":
@@ -1686,12 +1815,12 @@ class Handler(BaseHTTPRequestHandler):
                         payload.get("note", ""),
                         payload,
                     )
-                    DB.audit("work_order_transition", f"{wo_id}:{action}")
+                    self.audit("work_order_transition", f"{wo_id}:{action}")
                     self._json({"code": 0, "data": wo})
                     return
                 if path == "/api/integrations/sync-all":
                     data = sync_connector("all")
-                    DB.audit("integration_sync_all", "manual")
+                    self.audit("integration_sync_all", "manual")
                     self._json({"code": 0, "data": data})
                     return
                 if path.startswith("/api/integrations/outbox/") and path.endswith("/retry"):
@@ -1707,12 +1836,12 @@ class Handler(BaseHTTPRequestHandler):
                 if path.startswith("/api/integrations/") and path.endswith("/sync"):
                     connector_id = path.strip("/").split("/")[2]
                     data = sync_connector(connector_id)
-                    DB.audit("integration_sync", connector_id)
+                    self.audit("integration_sync", connector_id)
                     self._json({"code": 0, "data": data})
                     return
                 if path == "/api/gis/geojson":
                     data = save_geojson(payload)
-                    DB.audit("gis_geojson_import", data.get("geoJsonName", ""))
+                    self.audit("gis_geojson_import", data.get("geoJsonName", ""))
                     self._json({"code": 0, "data": data})
                     return
                 if path == "/api/webhooks/eam-callback":
@@ -1772,6 +1901,7 @@ if __name__ == "__main__":
     if host!="127.0.0.1" and not ADMIN:
         ADMIN=ROLES["admin"]=secrets.token_urlsafe(12)
         print("局域网临时账号 admin，密码",ADMIN)
+    admin.sync_env_accounts(ROLES)
     port = find_port(host)
     display_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
     url = f"http://{display_host}:{port}"

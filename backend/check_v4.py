@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
             errors=[]
             page.on("pageerror",lambda exc:errors.append(str(exc)))
             page.set_default_timeout(4000)
-            page.goto("http://127.0.0.1:"+str(h.server_port))
+            page.goto("http://127.0.0.1:"+str(h.server_port)+"/legacy/")
             def click(label):
                 page.get_by_text(label,exact=True).filter(visible=True).first.click()
             page.locator("main [data-view=decision]").click()

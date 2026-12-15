@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as td:
             errors=[]
             p.on("pageerror",lambda exc:errors.append(str(exc)))
             p.set_default_timeout(5500)
-            p.goto("http://127.0.0.1:"+str(h.server_port))
+            p.goto("http://127.0.0.1:"+str(h.server_port)+"/legacy/")
             assert "巡检复核" in p.locator(".current-proof").inner_text()
             p.locator(".asset-notice").click()
             assert p.locator('[name=mppt]').input_value()=="MPPT03"

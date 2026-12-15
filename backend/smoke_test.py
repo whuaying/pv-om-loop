@@ -69,7 +69,8 @@ def main():
     assert report["closedCount"] >= 1
     assert report["kpi"]["recoveredKwh"] > 0
 
-    for path in ["/", "/app.js", "/styles.css"]:
+    # 旧版原生前端挂在 /legacy/；/ 为新版前端入口（未构建时回退旧版）
+    for path in ["/", "/legacy/", "/app.js", "/styles.css"]:
         with urllib.request.urlopen(BASE + path, timeout=10) as resp:
             assert resp.status == 200 and len(resp.read()) > 100
 

@@ -1,5 +1,5 @@
 // 前端闭环冒烟测试：通过 Chrome DevTools Protocol 驱动真实页面。
-// 用法：node backend/ui_smoke.mjs http://127.0.0.1:8000
+// 旧版原生前端（/legacy/）的 CDP 自检。用法：node backend/ui_smoke.mjs http://127.0.0.1:8000
 import fs from "node:fs";
 import path from "node:path";
 
@@ -81,7 +81,7 @@ async function shot(name) {
 await send("Runtime.enable");
 await send("Log.enable");
 await send("Page.enable");
-await send("Page.navigate", { url: base });
+await send("Page.navigate", { url: (base.endsWith("/") ? base + "legacy/" : base + "/legacy/") });
 await sleep(2500);
 
 for (const view of ["overview", "gis", "monitor", "missions", "ai", "orders", "mobile", "integrations", "report", "console"]) {
