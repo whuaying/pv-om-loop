@@ -229,6 +229,34 @@ class PlatformAdminTest(unittest.TestCase):
         self.login("reader_one", "Reader5678")
         self.call("/api/system/users", {"action": "delete", "userId": created["id"]}, auth=admin)
 
+    def test_session_follows_password_and_role_changes(self):
+        admin = "Bearer " + self.login("admin", "test-admin")["data"]["token"]
+        created = self.call("/api/system/users", {"action": "create", "user": {
+            "username": "sess_user", "name": "会话测试", "role": "operator", "status": "0", "password": "Sess12345"}}, auth=admin)["data"]
+        uid = created["id"]
+        token_a = self.login("sess_user", "Sess12345")["data"]["token"]
+        token_b = self.login("sess_user", "Sess12345")["data"]["token"]
+        a, b = "Bearer " + token_a, "Bearer " + token_b
+
+        # 本人改密：当前会话继续可用，其余设备上的旧会话立即失效
+        self.call("/api/auth/password", {"oldPassword": "Sess12345", "newPassword": "Sess67890"}, auth=a)
+        self.assertEqual(self.call("/api/auth/info", auth=a)["data"]["user"]["username"], "sess_user")
+        self.call("/api/state", auth=b, expected=401)
+        self.login("sess_user", "Sess12345", expected=400)
+
+        # 管理员调低角色：已有会话立即按新角色鉴权，不必等过期或重新登录
+        self.call("/api/system/users", {"action": "update", "userId": uid, "user": {
+            "username": "sess_user", "name": "会话测试", "role": "viewer", "status": "0"}}, auth=admin)
+        self.assertEqual(self.call("/api/auth/info", auth=a)["data"]["user"]["role"], "viewer")
+        self.call("/api/missions", {"type": "inspect", "target": "A01"}, auth=a, expected=403)
+
+        # 管理员重置密码：该账号所有会话失效
+        self.call("/api/system/users", {"action": "resetPassword", "userId": uid, "password": "Reset12345"}, auth=admin)
+        self.call("/api/state", auth=a, expected=401)
+        token_c = "Bearer " + self.login("sess_user", "Reset12345")["data"]["token"]
+        self.call("/api/system/users", {"action": "delete", "userId": uid}, auth=admin)
+        self.call("/api/state", auth=token_c, expected=401)
+
     def test_configs_drive_simulation_and_rule(self):
         admin = self.basic("admin")
         defaults = self.call("/api/system/configs", auth=admin)["data"]

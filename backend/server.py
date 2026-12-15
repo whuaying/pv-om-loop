@@ -1714,7 +1714,8 @@ class Handler(BaseHTTPRequestHandler):
                         admin.audit("logout","退出登录",self.identity)
                     return self._json({"code":0,"data":True})
                 if path=="/api/auth/password":
-                    return self._json({"code":0,"data":admin.change_password(self.session,payload.get("oldPassword"),payload.get("newPassword"))})
+                    token=self.headers.get("Authorization","")[7:]
+                    return self._json({"code":0,"data":admin.change_password(self.session,payload.get("oldPassword"),payload.get("newPassword"),token)})
                 if path=="/api/system/users":
                     return self._json({"code":0,"data":admin.save_user(payload,self.identity)})
                 if path=="/api/system/logs/clear":

@@ -16,6 +16,13 @@ npm run check -- src/views/xxx.vue   # 单文件语法与 import 检查；不带
 
 构建产物由 `backend/server.py` 同源托管：`/` 为新版入口，history 路由回退到入口页，`/legacy/` 为旧版前端，`/api/` 始终需要登录态。整体冒烟在项目根目录运行 `python -B backend/check_web.py`（临时数据库，不碰演示数据）。生产模式下注册 `public/pv-sw.js` 作为离线外壳：页面网络优先、断网回退缓存，带哈希的构建资源缓存优先，接口永不缓存。
 
+发版前检查（改过 `web/` 或 `backend/admin.py` 都要过一遍）：
+
+1. `npm run build`，把更新后的 `dist/` 一起提交（演示机不装 Node）。
+2. 只要改了前端产物或离线策略，就把 `public/pv-sw.js` 的 `CACHE` 版本加一（`pvom-web-v42` → `pvom-web-v421`），并保证 `public/pv-sw.js` 与 `dist/pv-sw.js` 一致，否则评委的浏览器会继续吃旧缓存。
+3. `npm test`：含 `test/cleaning-parity.test.mjs`，校验 `src/utils/cleaning.js` 与旧版 `frontend/cleaning.js` 数值逐位一致；只改了一边就会红。
+4. 项目根目录 `python -B backend/check_web.py`（需 Python Playwright + Chrome）与 `python -B -m unittest discover -s backend`。
+
 ## 目录
 
 ```text

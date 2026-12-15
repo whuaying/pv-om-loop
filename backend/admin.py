@@ -293,6 +293,7 @@ def save_user(payload, actor):
             raise ValueError("密码需为 8—32 位且同时包含字母和数字")
         item.update(password=hash_password(payload["password"]), updatedAt=now_text())
         _set_meta(USERS_KEY, items)
+        session_drop_user(item["id"])   # 管理员重置密码后，该账号已登录的会话立即失效
         audit("user", "重置 %s 的密码" % item["username"], actor)
         return True
     if action == "changeStatus":
@@ -330,6 +331,14 @@ def session_get(token):
     if time.monotonic() - session["lastSeen"] > SESSION_TTL:
         _SESSIONS.pop(token, None)
         return None
+    if session.get("source") == "db":
+        # 每次请求按库里的账号刷新角色与姓名：改角色、停用或删除后立即生效，不必等会话过期
+        user = _find_user(users(), session["userId"])
+        if not user or user.get("status") == "1":
+            _SESSIONS.pop(token, None)
+            return None
+        session["role"] = user["role"]
+        session["name"] = user["name"]
     session["lastSeen"] = time.monotonic()
     return session
 
@@ -338,8 +347,9 @@ def session_destroy(token):
     _SESSIONS.pop(token, None)
 
 
-def session_drop_user(user_id):
-    for token in [t for t, s in _SESSIONS.items() if s["userId"] == user_id]:
+def session_drop_user(user_id, keep=None):
+    """清掉该用户的全部会话；keep 传入当前令牌时保留当前会话。"""
+    for token in [t for t, s in _SESSIONS.items() if s["userId"] == user_id and t != keep]:
         _SESSIONS.pop(token, None)
 
 
@@ -445,7 +455,7 @@ def login(payload, ip):
     return {"token": session_create(user, ip), "user": public_user(user)}
 
 
-def change_password(session, old_password, new_password):
+def change_password(session, old_password, new_password, token=None):
     user = _find_user(users(), session.get("userId"))
     if not user or user.get("source") != "db":
         raise ValueError("当前账号的密码由启动环境管理，请在环境中修改后重启服务")
@@ -459,6 +469,8 @@ def change_password(session, old_password, new_password):
     _find_user(items, user["id"])["password"] = hash_password(new_password)
     _set_meta(USERS_KEY, items)
     audit("password", "修改本人密码", identity(session))
+    # 改密后其他设备上的旧会话立即失效，当前会话保留
+    session_drop_user(user["id"], keep=token)
     return True
 
 

@@ -225,19 +225,30 @@ def check_pages(base):
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.goto(base + "/index")
         page.wait_for_selector(".pv-page", timeout=8000)
+        push = "path => document.querySelector('#app').__vue_app__.config.globalProperties.$router.push(path)"
         for route, title in ROUTES.items():
-            page.evaluate("path => document.querySelector('#app').__vue_app__.config.globalProperties.$router.push(path)", route)
-            page.wait_for_timeout(500)
+            page.evaluate(push, route)
+            # 等路由与首屏标题真正出现再断言，不用固定 sleep（懒加载 + 数据请求的耗时随机器浮动）
+            try:
+                page.wait_for_function(
+                    "t => { const r = document.querySelector('#app').__vue_app__.config.globalProperties.$route;"
+                    " const el = document.querySelector('.app-main');"
+                    " return r.fullPath === t.path && el && el.innerText.slice(0, 160).includes(t.title); }",
+                    arg={"path": route, "title": title}, timeout=8000)
+            except Exception:
+                pass  # 超时交给下面的断言报告实际内容与当前路由
             text = page.inner_text(".app-main")
-            assert title in text[:120], f"{route} 应显示“{title}”，实际：{text[:60]!r}"
+            current = page.evaluate("() => document.querySelector('#app').__vue_app__.config.globalProperties.$route.fullPath")
+            assert title in text[:120], f"{route} 应显示“{title}”，实际路由 {current}，内容：{text[:60]!r}"
             assert "页面迁移中" not in text, f"{route} 仍是占位页"
         # 暗色主题与窄屏下入口页可用
-        page.evaluate("path => document.querySelector('#app').__vue_app__.config.globalProperties.$router.push(path)", "/index")
+        page.evaluate(push, "/index")
+        page.wait_for_function("() => { const el = document.querySelector('.app-main'); return el && el.innerText.includes('光伏基地运行总览'); }", timeout=8000)
         page.evaluate("() => document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('settings').toggleTheme()")
-        page.wait_for_timeout(300)
+        page.wait_for_function("() => document.documentElement.className.includes('dark')", timeout=4000)
         assert "dark" in page.evaluate("() => document.documentElement.className")
         page.set_viewport_size({"width": 390, "height": 844})
-        page.wait_for_timeout(300)
+        page.wait_for_function("() => document.documentElement.scrollWidth <= window.innerWidth + 1", timeout=4000)
         assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), "窄屏不应出现横向滚动"
         browser.close()
     assert not errors, f"页面报错：{errors}"
