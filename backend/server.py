@@ -6,6 +6,9 @@
 """
 from __future__ import annotations
 
+import base64
+import secrets
+import pilot
 import hashlib
 import hmac
 import json
@@ -215,14 +218,16 @@ class Database:
             )
 
     def list_json(self, table: str):
-        rows = self.conn.execute(f"SELECT payload FROM {table} ORDER BY id").fetchall()
+        rows = self.conn.execute(f"SELECT payload FROM {table} ORDER BY rowid").fetchall()
         return [json.loads(r["payload"]) for r in rows]
 
     def replace_json(self, table: str, items):
-        self.conn.execute(f"DELETE FROM {table}")
+        rows = {r[0]:r[1] for r in self.conn.execute(f"SELECT id,payload FROM {table}")}
+        fresh = {str(x["id"]):json.dumps(x,ensure_ascii=False) for x in items}
+        self.conn.executemany(f"DELETE FROM {table} WHERE id=?", [(i,) for i in rows.keys()-fresh.keys()])
         self.conn.executemany(
-            f"INSERT INTO {table}(id, payload) VALUES(?, ?)",
-            [(str(x["id"]), json.dumps(x, ensure_ascii=False)) for x in items],
+            f"INSERT INTO {table}(id, payload) VALUES(?, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
+            [(i,v) for i,v in fresh.items() if rows.get(i)!=v],
         )
 
     def get_meta(self, key: str, default=None):
@@ -230,7 +235,7 @@ class Database:
         return json.loads(row["v"]) if row else default
 
     def set_meta(self, key: str, value):
-        with self.conn:
+        if self.get_meta(key) != value:
             self.conn.execute(
                 "INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
                 (key, json.dumps(value, ensure_ascii=False)),
@@ -402,6 +407,7 @@ def seed_integrations():
 
 def load_state():
     state = seed_state()
+    state["history"]=DB.get_meta("history",[])
     if DB.get_meta("initialized"):
         for key, table in [
             ("station", "station"),
@@ -417,7 +423,7 @@ def load_state():
                 if key == "station":
                     state[key] = rows[0]
                 else:
-                    state[key] = rows
+                    state[key] = rows if key in ("arrays","strings") else sorted(rows,key=lambda r:r.get("ts",""),reverse=True)
         state["scenario"] = DB.get_meta("scenario", state["scenario"])
         state["scenarioEvents"] = DB.get_meta("scenarioEvents", state.get("scenarioEvents", {}))
         state["kpi"] = DB.get_meta("kpi", state["kpi"])
@@ -427,6 +433,12 @@ def load_state():
         meta_key = "integrationLogs" if key == "integrationLogs" else key
         default_key = "logs" if key == "integrationLogs" else key
         state[key] = DB.get_meta(meta_key, integration_seed[default_key])
+    for w in state["workOrders"]:
+        if "kind" not in w:
+            defect=next((d for d in state["defects"] if d["id"]==w.get("defectId")),None)
+            w["kind"]=defect["thermalKind"] if defect else "manual"
+            if w["status"]=="待复核" and not w.get("verifyPassed"):
+                w["verifyId"]=next((m["id"] for m in state["missions"] if m.get("workOrderId")==w["id"] and m["type"]=="verify" and m["status"]!="completed"),None)
     return state
 
 
@@ -434,7 +446,8 @@ STATE = load_state()
 
 
 def save_state():
-    with LOCK:
+    with LOCK, DB.conn:
+        DB.set_meta("history", STATE.get("history", []))
         DB.replace_json("station", [STATE["station"]])
         DB.replace_json("arrays", STATE["arrays"])
         DB.replace_json("strings", STATE["strings"])
@@ -448,8 +461,8 @@ def save_state():
         DB.set_meta("events", STATE["events"][-200:])
         DB.set_meta("connectors", STATE.get("connectors", []))
         DB.set_meta("mappings", STATE.get("mappings", []))
-        DB.set_meta("integrationLogs", STATE.get("integrationLogs", [])[-200:])
-        DB.set_meta("outbox", STATE.get("outbox", [])[-100:])
+        DB.set_meta("integrationLogs", STATE.get("integrationLogs", [])[:200])
+        DB.set_meta("outbox", STATE.get("outbox", []))
         DB.set_meta("gis", STATE.get("gis", {}))
         DB.set_meta("initialized", True)
 
@@ -486,12 +499,12 @@ def integration_event(connector_id: str, action: str, summary: str, *,
         "externalId": external_id,
         "status": effective_status,
         "latencyMs": latency,
-        "idempotencyKey": external_id or f"{connector_id}:{action}:{ts()}",
+        "idempotencyKey": uid("EVENT"),
     }
     STATE.setdefault("integrationLogs", []).insert(0, log)
-    STATE["integrationLogs"] = STATE["integrationLogs"][-200:]
+    STATE["integrationLogs"] = STATE["integrationLogs"][:200]
 
-    if direction != "入站" and status not in ("待接入", "未配置"):
+    if direction == "出站" and status not in ("待接入", "未配置"):
         message = {
             "id": uid("OUT"),
             "logId": log["id"],
@@ -501,12 +514,17 @@ def integration_event(connector_id: str, action: str, summary: str, *,
             "summary": summary,
             "externalId": external_id,
             "idempotencyKey": log["idempotencyKey"],
+            "gatewayPending": connector_id in os.getenv("PVOM_GATEWAY_CHANNELS","").split(","),
             "attempts": 1,
             "status": "待重试" if simulated_failure else "已送达",
             "updatedAt": ts(),
         }
+        if message["gatewayPending"]:
+            message["status"]="待网关确认"
+            connector["lastStatus"]=log["status"]="待网关确认"
         STATE.setdefault("outbox", []).insert(0, message)
-        STATE["outbox"] = STATE["outbox"][-100:]
+        sent = [m for m in STATE["outbox"] if m["status"]=="已送达"][:100]
+        STATE["outbox"] = [m for m in STATE["outbox"] if m["status"]!="已送达"] + sent
     return log
 
 
@@ -561,6 +579,7 @@ def retry_outbox_message(message_id: str):
     message = find(STATE.get("outbox", []), message_id)
     if not message:
         raise ValueError("集成消息不存在")
+    if message["status"]!="待重试": return message
     connector = find(STATE.get("connectors", []), message["connector"])
     message["attempts"] = int(message.get("attempts", 1)) + 1
     if connector and connector.get("simulateOutage"):
@@ -574,7 +593,7 @@ def retry_outbox_message(message_id: str):
         message["connector"],
         "Outbox 重试成功",
         f"消息 {message['idempotencyKey']} 第 {message['attempts']} 次重试成功。",
-        external_id=message.get("externalId", ""),
+        external_id=message.get("externalId", ""), direction="内部",
     )
     save_state()
     return message
@@ -590,6 +609,7 @@ def receive_eam_callback(payload: dict):
     )
     if not wo:
         raise ValueError("未找到对应工单")
+    if event_id and any(e["eventId"]==event_id for e in wo.get("externalCallbacks",[])): return wo
     callback_status = payload.get("status") or payload.get("eventType") or "UNKNOWN"
     wo.setdefault("externalCallbacks", []).append({
         "ts": ts(),
@@ -673,6 +693,17 @@ def recalc_electrical():
         else:
             a["status"] = "normal"
 
+    target = target_string()
+    STATE["history"] = (STATE.get("history", []) + [{"ts":ts(),"current":target["current"]}])[-60:]
+    orders=STATE["workOrders"]
+    closed=[o for o in orders if o["status"]=="已关闭"]
+    durations=[]
+    for d in STATE["defects"]:
+        alarm=find(STATE["alarms"],d.get("alarmId"))
+        if alarm:
+            durations.append((datetime.fromisoformat(d["ts"])-datetime.fromisoformat(alarm["ts"])).total_seconds()/60)
+    STATE["kpi"].update(closedOrderRate=round(100*len(closed)/len(orders),1) if orders else None,
+                        avgLocateMin=round(sum(durations)/len(durations),2) if durations else None)
     # KPI 动态估算
     loss = 0.0
     if STATE["scenario"]["fuse"]:
@@ -709,7 +740,7 @@ def trigger_scenario(kind: str, event_id: str = ""):
 
         if event_id:
             duplicated_event = next(
-                (a for a in STATE["alarms"] if a.get("externalEventId") == event_id),
+                (a for a in STATE["alarms"] if a.get("externalEventId") == event_id or event_id in a.get("mergedEventIds",[])),
                 None,
             )
             if duplicated_event:
@@ -718,6 +749,9 @@ def trigger_scenario(kind: str, event_id: str = ""):
 
         existing = find_open_scenario_alarm(kind)
         if existing:
+            if event_id:
+                existing.setdefault("mergedEventIds",[]).append(event_id)
+                save_state()
             STATE["lastTrigger"] = {"idempotent": True, "alarmId": existing["id"]}
             return STATE, True
 
@@ -732,7 +766,7 @@ def trigger_scenario(kind: str, event_id: str = ""):
                 "scenario": "fuse",
                 "externalEventId": event_id,
                 "title": "A03-S11 组串电流异常偏低，疑似熔断器熔断/连接器断路",
-                "location": "A03 / INV-07 / MPPT02 / S11",
+                "location": "A03 / INV-07 / MPPT03 / S11",
                 "status": "活动",
                 "detail": "同 MPPT 组串电流中位数约 8.1A，异常组串低于中位数 95%，持续多个采样周期。",
             }
@@ -740,7 +774,7 @@ def trigger_scenario(kind: str, event_id: str = ""):
             STATE.setdefault("scenarioEvents", {})["fuse"] = alarm["id"]
             add_event("注入故障：A03-S11 组串电流异常，等待无人机复核。", "alarm")
             integration_event("scada", "电气告警接入", "IEC 104/Modbus 模拟收到组串电流越限告警。", direction="入站", external_id=alarm["id"])
-            integration_event("pms", "KKS 台账匹配", "A03 / INV-07 / MPPT02 / S11 已匹配设备编码 PVB-A03-INV07-MPPT02-S11。", external_id="PVB-A03-INV07-MPPT02-S11")
+            integration_event("pms", "KKS 台账匹配", "A03 / INV-07 / MPPT03 / S11 已匹配设备编码 PVB-A03-INV07-MPPT03-S11。", external_id="PVB-A03-INV07-MPPT03-S11")
         else:
             STATE["scenario"]["dust"] = True
             STATE["scenario"]["active"] = "dust"
@@ -771,10 +805,13 @@ def trigger_scenario(kind: str, event_id: str = ""):
 def reset_state():
     global STATE
     with LOCK:
-        if DB_PATH.exists():
-            DB.conn.close()
-            DB_PATH.unlink()
-        DB.__init__(DB_PATH)  # type: ignore
+        if any(m.get("gatewayPending") for m in STATE.get("outbox",[])):
+            raise ValueError("存在未确认网关消息，请完成同步后再重置")
+        if DB.get_meta("initialized"):
+            with sqlite3.connect(str(DB_PATH)+".before-reset") as backup:
+                DB.conn.backup(backup)
+            backup.close()
+        DB.conn.execute("DELETE FROM meta WHERE k!='feed'")
         STATE = seed_state()
         integration_seed = seed_integrations()
         STATE["connectors"] = integration_seed["connectors"]
@@ -793,28 +830,36 @@ def infer_mission_scenario(payload: dict, target: str):
     explicit = payload.get("scenario")
     if explicit in ("fuse", "dust"):
         return explicit
-    text = f"{target} {payload.get('workOrderId', '')} {payload.get('title', '')}".upper()
-    if "A05" in text or "A06" in text or "DUST" in text or "积灰" in text:
+    if target in ("A05","A06","A05-A06","A05/A06"):
         return "dust"
-    if "A03" in text or "S11" in text or "FUSE" in text or "熔断" in text:
+    if target in ("A03",TARGET_STRING):
         return "fuse"
-    active = [k for k in ("fuse", "dust") if STATE["scenario"].get(k)]
-    return active[0] if len(active) == 1 else None
+    return None
 
 
-def create_mission(payload: dict):
+def create_mission(payload: dict, internal=False):
     mtype = payload.get("type", "inspect")
     target = payload.get("target", TARGET_ARRAY)
     work_order_id = payload.get("workOrderId")
+    if mtype=="verify" and not internal: raise ValueError("复飞由工单处理完成触发")
+    if mtype not in ("inspect","verify","clean","robot"): raise ValueError("未知任务类型")
+    if not isinstance(target,str) or not isinstance(payload.get("drone",""),str): raise ValueError("无效任务参数")
+    scenario=infer_mission_scenario({},target)
+    alarm=find_open_scenario_alarm(scenario) if scenario else None
     duration = 9 if mtype == "verify" else 13
+    fleet=["2号机巢 / 自动巡检无人机","1号机巢 / 大疆机场"] if mtype in ("inspect","verify") else ["地面作业组"]
+    def load(device):
+        return sum(m["duration"]*(100-m["progress"]) for m in STATE["missions"] if m["drone"]==device and m["status"]!="completed")
+    device=payload.get("drone") or min(fleet,key=load)
     mission = {
         "id": uid("MSN"),
         "ts": ts(),
         "type": mtype,
         "target": target,
-        "scenario": infer_mission_scenario(payload, target) if mtype != "verify" else None,
+        "scenario": scenario if mtype=="inspect" else None,
+        "alarmId":alarm["id"] if alarm else None,
         "simulateResult": payload.get("verifyOutcome", "pass"),
-        "drone": payload.get("drone", "2号机巢 / 自动巡检无人机"),
+        "drone": device,
         "status": "排队中",
         "progress": 0,
         "duration": duration,
@@ -829,7 +874,9 @@ def create_mission(payload: dict):
         f"{mission['drone']} 已创建{ '复飞验证' if mtype == 'verify' else '巡检'}任务，目标 {target}。",
         external_id=mission["id"],
     )
-    save_state()
+    if not internal:
+        STATE["kpi"]["activeMissions"]=sum(m["status"]!="completed" for m in STATE["missions"])
+        save_state()
     return mission
 
 
@@ -837,9 +884,25 @@ def create_defect_from_mission(mission: dict):
     if mission["type"] == "verify":
         wo_id = mission.get("workOrderId")
         wo = find(STATE["workOrders"], wo_id) if wo_id else None
+        if not wo or wo.get("verifyId") != mission["id"] or wo["status"]!="待复核":
+            mission["result"]="过期复飞，已忽略"
+            return
         if wo:
             external_eam = (wo.get("externalIds") or {}).get("eam", "")
-            if mission.get("simulateResult") == "fail":
+            target=target_string()
+            if wo.get("kind")=="fuse":
+                observed=target["current"]
+                wo["recoveryMetrics"].update(currentAfter=observed,temperatureAfter=target["temperature"])
+                passed=observed>0.8*target["baseCurrent"] and target["temperature"]<50
+            elif wo.get("kind")=="dust":
+                observed=min(x["current"]/x["baseCurrent"] for x in STATE["strings"] if x["arrayId"] in ("A05","A06"))
+                wo["recoveryMetrics"]["normalizedCurrentAfter"]=round(observed,3)
+                passed=observed>.85
+            else:
+                passed=True
+            if not passed or mission.get("simulateResult") == "fail":
+                mission["result"]="复飞指标未恢复，退回返工。"
+                wo["recoveryMetrics"]["recoveredKwhPerDay"]=0
                 wo["verifyPassed"] = False
                 wo["status"] = "处理中"
                 wo["events"].append({"ts": ts(), "action": "复飞验证不通过，退回返工", "note": mission["result"]})
@@ -857,17 +920,22 @@ def create_defect_from_mission(mission: dict):
         return
 
     scenario = mission.get("scenario")
-    if scenario not in ("fuse", "dust"):
-        if STATE["scenario"]["fuse"] and not STATE["scenario"]["dust"]:
-            scenario = "fuse"
-        elif STATE["scenario"]["dust"] and not STATE["scenario"]["fuse"]:
-            scenario = "dust"
-        elif STATE["scenario"]["fuse"]:
-            scenario = "fuse"
-
-    if scenario == "fuse":
-        if any(d.get("stringId") == TARGET_STRING and d["status"] != "已关闭" for d in STATE["defects"]):
+    alarm=find_open_scenario_alarm(scenario) if scenario else None
+    if not alarm or mission.get("alarmId") != alarm["id"] or not STATE["scenario"].get(scenario):
+        mission["result"]="巡检完成，未发现新增缺陷。"
+        return
+    for d in STATE["defects"]:
+        if d.get("alarmId")==alarm["id"] or (d["status"]!="已关闭" and d["thermalKind"]==scenario):
+            d.setdefault("reviews",[]).append(mission["id"])
+            mission["result"]="追加复查记录，无重复缺陷"
             return
+    if scenario=="fuse" and target_string()["current"] >= .2*sorted(x["current"] for x in same_mppt_strings(target_string()))[2]:
+        mission["result"]="电流证据不足，等待人工复核"
+        return
+    if scenario=="dust" and not all(x["current"]<.8*x["baseCurrent"] for x in STATE["strings"] if x["arrayId"] in ("A05","A06")):
+        mission["result"]="积灰证据不足，等待人工复核"
+        return
+    if scenario == "fuse":
         s = target_string()
         defect = {
             "id": uid("DEF"),
@@ -876,11 +944,11 @@ def create_defect_from_mission(mission: dict):
             "confidence": 96.8,
             "arrayId": TARGET_ARRAY,
             "stringId": TARGET_STRING,
-            "location": "A03 / INV-07 / MPPT02 / S11 / M-018",
+            "location": "A03 / INV-07 / MPPT03 / S11 / M-018",
             "status": "待确认",
-            "sourceMissionId": mission["id"],
+            "sourceMissionId": mission["id"], "alarmId":alarm["id"],
             "summary": "红外局部高温、可见光连接器异常，结合电流近零与 IV 曲线低电流台阶，疑似熔断器熔断或 MC4 接触失效。",
-            "recommendation": "断电验电后检查 MPPT02 对应熔断器、MC4 连接器和线缆绝缘，更换损坏器件并复测。",
+            "recommendation": "断电验电后检查 MPPT03 对应熔断器、MC4 连接器和线缆绝缘，更换损坏器件并复测。",
             "lossKwhPerDay": 23.6,
             "thermalKind": "fuse",
             "ivCurve": iv_curve("fault"),
@@ -905,7 +973,7 @@ def create_defect_from_mission(mission: dict):
             "stringId": "A05/A06",
             "location": "A05、A06 方阵组件表面",
             "status": "待确认",
-            "sourceMissionId": mission["id"],
+            "sourceMissionId": mission["id"], "alarmId":alarm["id"],
             "summary": "可见光识别组件表面沙尘覆盖，红外温差与 PR 下降一致，建议干式清扫并复查。",
             "recommendation": "安排干式清扫机器人/清洁班组按方阵清扫，优先处理损失高的组串，清扫后复飞对比。",
             "lossKwhPerDay": 178.0,
@@ -927,8 +995,11 @@ def create_defect_from_mission(mission: dict):
 
 def advance_missions():
     changed = False
-    for m in STATE["missions"]:
+    busy=set()
+    for m in reversed(STATE["missions"]):
         if m["status"] in ("排队中", "飞行中", "执行中"):
+            if m["drone"] in busy: continue
+            busy.add(m["drone"])
             m["status"] = "飞行中" if m["type"] != "robot" else "执行中"
             m["progress"] = min(100, m["progress"] + 100 / max(1, m["duration"]))
             changed = True
@@ -948,12 +1019,14 @@ def advance_missions():
                 add_event(f"任务 {m['id']} 完成：{m['result']}", "mission")
                 changed = True
     if changed:
+        STATE["kpi"]["activeMissions"]=sum(m["status"]!="completed" for m in STATE["missions"])
         save_state()
 
 
 def create_work_order(payload: dict):
     defect_id = payload.get("defectId")
     defect = find(STATE["defects"], defect_id) if defect_id else None
+    if defect_id and not defect: raise ValueError("缺陷不存在")
     if defect:
         linked = find(STATE["workOrders"], defect.get("workOrderId")) if defect.get("workOrderId") else None
         if linked:
@@ -977,7 +1050,7 @@ def create_work_order(payload: dict):
         "assignee": payload.get("assignee", ""),
         "spareParts": [],
         "cleaningEffect": None,
-        "defectId": defect["id"] if defect else None,
+        "defectId": defect["id"] if defect else None, "alarmId":defect.get("alarmId") if defect else None, "kind":defect["thermalKind"] if defect else "manual",
         "stringId": defect.get("stringId") if defect else payload.get("stringId"),
         "description": payload.get("description") or (defect["summary"] if defect else ""),
         "recommendation": payload.get("recommendation") or (defect["recommendation"] if defect else ""),
@@ -997,6 +1070,8 @@ def create_work_order(payload: dict):
     add_event(f"生成工单 {wo['code']}：{wo['title']}", "order")
     integration_event("eam", "工单创建", f"工单主数据、位置、优先级、缺陷附件和处理建议已同步至 EAM。", external_id=wo["externalIds"]["eam"])
     integration_event("message", "待派单提醒", f"已向值班长推送 {wo['code']} 待派单提醒（模拟）。", external_id=f"MSG-{wo['id']}")
+    STATE["kpi"]["pendingOrders"]=sum(o["status"]!="已关闭" for o in STATE["workOrders"])
+    STATE["kpi"]["closedOrderRate"]=round(100*(1-STATE["kpi"]["pendingOrders"]/len(STATE["workOrders"])),1)
     save_state()
     return wo
 
@@ -1024,15 +1099,22 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
     if action == "close" and not wo.get("verifyPassed"):
         raise ValueError("复飞验证尚未通过，不能关闭工单")
 
+    if action in ("complete","rework"):
+        if options.get("verifyOutcome","pass") not in ("fail","pass"): raise ValueError("验证结果无效")
+        wo.update(verifyPassed=False,verifyId=None)
+        if action=="rework" and wo.get("kind") in ("dust","fuse"):
+            STATE["scenario"][wo["kind"]]=True
     if assignee:
         wo["assignee"] = assignee
     if action == "dispatch":
-        is_clean_dispatch = "积灰" in wo["title"] or "清洁" in wo["title"]
+        is_clean_dispatch = wo.get("kind")=="dust"
         wo["spareParts"] = (
             ["干式清扫刷", "清洁机器人耗材包", "安全绳/测温仪"]
             if is_clean_dispatch
             else ["光伏熔断器 15A ×2", "MC4 连接器 ×1套", "绝缘胶带", "测温枪"]
         )
+    if options.get("requestId"):
+        wo.setdefault("processed",[]).append(options["requestId"])
     wo["status"] = to_status
     action_names = {
         "dispatch": "派发工单",
@@ -1056,7 +1138,7 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         integration_event("gis", "导航任务下发", f"GIS 导航终点和场内路线已推送至移动端：{wo['location']}。", external_id=f"NAV-{wo['id']}")
 
     if action == "complete":
-        is_clean = "积灰" in wo["title"] or "清洁" in wo["title"]
+        is_clean = wo.get("kind")=="dust"
         verify_outcome = options.get("verifyOutcome", "pass")
         recovery_metrics = None
         if is_clean:
@@ -1082,11 +1164,11 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         wo["result"] = {
             "type": "cleaning" if is_clean else "fuse-replacement",
             "note": note or ("已更换熔断器并复测连接器，等待复飞确认。" if not is_clean else "已完成干式清扫，等待复飞对比清洁效果。"),
-            "photo": "after",
+            "photo": "uploaded" if wo.get("hasPhoto") else "simulated",
             "metrics": recovery_metrics,
         }
         # 只有复飞预期通过时才恢复电气模拟；失败分支保留异常并由复飞任务退回返工。
-        if verify_outcome == "pass":
+        if verify_outcome == "pass" and wo.get("defectId"):
             if is_clean:
                 STATE["scenario"]["dust"] = False
                 if "dust" not in STATE["scenario"].get("recovered", []):
@@ -1105,8 +1187,9 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
                 "target": wo.get("stringId") or wo["location"],
                 "workOrderId": wo["id"],
                 "verifyOutcome": verify_outcome,
-            }
+            }, internal=True
         )
+        wo["verifyId"]=mission["id"]
         wo["events"].append({"ts": ts(), "action": "发起复飞验证", "note": f"{mission['id']} / 模拟结果={verify_outcome}"})
         integration_event("eam", "处理完成回写", f"现场处理结果、处理后照片和复飞申请已同步至工单 {wo['code']}。", external_id=external_eam)
 
@@ -1116,12 +1199,14 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         if defect:
             defect["status"] = "已关闭"
         for a in STATE["alarms"]:
-            if a["status"] in ("活动", "处理中") and (
+            if a["status"] in ("活动", "处理中") and wo.get("defectId") and (a["id"]==wo.get("alarmId") or (not wo.get("alarmId") and (
                 wo.get("stringId") and wo["stringId"] in a.get("title", "")
                 or ("积灰" in wo["title"] and "积灰" in a.get("title", ""))
-            ):
+            ))):
                 a["status"] = "已关闭"
         recovered = float(wo.get("lossKwhPerDay") or 0)
+        if wo.get("alarmId") and any(o is not wo and o.get("alarmId")==wo["alarmId"] and o["status"]=="已关闭" for o in STATE["workOrders"]): recovered=0
+        wo["creditedKwh"]=recovered
         STATE["kpi"]["recoveredKwh"] = round(STATE["kpi"].get("recoveredKwh", 0) + recovered, 1)
         add_event(f"工单 {wo['code']} 关闭，估算日恢复电量 {recovered} kWh。", "order")
         integration_event("pms", "缺陷验收关闭", f"{wo['code']} 已通过复飞验收，缺陷档案、检修记录和电量恢复结果归档。", external_id=(wo.get("externalIds") or {}).get("pms", ""))
@@ -1172,14 +1257,36 @@ def simulation_loop():
             DB.audit("simulation_error", repr(exc))
 
 
-threading.Thread(target=simulation_loop, daemon=True).start()
+
 
 
 # =========================
 # HTTP 服务
 # =========================
+INSTANCE = hashlib.sha256(str(DB_PATH.resolve()).lower().encode()).hexdigest()
+ADMIN=os.getenv("PVOM_ADMIN","")
+ROLES={"admin":ADMIN,"operator":os.getenv("PVOM_OPERATOR",""),"viewer":os.getenv("PVOM_VIEWER","")}
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PVOMDemo/1.0"
+    def allowed(self,path,write=False):
+        self.role="local"
+        if not ADMIN and self.client_address[0]=="127.0.0.1":
+            return True
+        for role,password in ROLES.items():
+            expected="Basic "+base64.b64encode(f"{role}:{password}".encode()).decode()
+            if password and secrets.compare_digest(self.headers.get("Authorization",""),expected):
+                self.role=role
+                if write and (role=="viewer" or (role!="admin" and (path.startswith("/api/sim/") or path.endswith("/failure")))):
+                    self._json({"code":403,"message":"此操作需要更高权限"},403)
+                    return False
+                return True
+        self.send_response(401)
+        self.send_header("WWW-Authenticate",'Basic realm="PVOM"')
+        self.end_headers()
+        return False
+
+    server_version = "PVOMDemo/3.0"
 
     def log_message(self, fmt, *args):
         return
@@ -1209,9 +1316,35 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         try:
+            if not self.allowed(path): return
+            if path=="/api/gateway/events":
+                with LOCK:
+                    batch=[m for m in reversed(STATE["outbox"]) if m.get("gatewayPending")][:50]
+                return self._json({"code":0,"data":batch})
+            if path=="/api/instance":
+                return self._json({"code":0,"data":{"product":"pv-om-demo","instance":INSTANCE,"role":self.role}})
+            if path in ("/lab.js","/pilot.js","/sw.js"):
+                return self._file(FRONTEND_DIR/path[1:],"application/javascript; charset=utf-8")
+            if path=="/api/feed":
+                with LOCK: feed=DB.get_meta("feed")
+                return self._json({"code":0,"data":feed})
+            if path.startswith("/api/photo/"):
+                with LOCK: photo=DB.get_meta("photo:"+path.split("/")[-1])
+                return self._json({"code":0,"data":photo})
             if path == "/api/state":
                 with LOCK:
-                    self._json({"code": 0, "data": STATE})
+                    body=json.dumps({"code":0,"data":STATE},ensure_ascii=False).encode()
+                tag='"'+hashlib.sha256(body).hexdigest()+'"'
+                if self.headers.get("If-None-Match")==tag:
+                    self.send_response(304)
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("ETag",tag)
+                self.send_header("Content-Type","application/json")
+                self.send_header("Content-Length",str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
             if path == "/api/report":
                 with LOCK:
@@ -1234,10 +1367,45 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         try:
+            if not self.allowed(path,True): return
+            if self.headers.get("Origin") and urlparse(self.headers["Origin"]).netloc!=self.headers.get("Host"):
+                return self._json({"code":403,"message":"来源不匹配"},403)
             length = int(self.headers.get("Content-Length", "0") or 0)
+            if not 0<=length<=5_000_000: raise ValueError("请求大小超限")
             raw = self.rfile.read(length) if length else b"{}"
             payload = json.loads(raw.decode("utf-8") or "{}")
+            if not isinstance(payload,dict): raise ValueError("需要 JSON 对象")
             with LOCK:
+                DB.audit("request",self.role+" "+path)
+                if path=="/api/gateway/ack":
+                    verify_webhook_signature(self,raw)
+                    msg=find(STATE["outbox"],payload.get("id"))
+                    if not msg or msg["idempotencyKey"]!=payload.get("idempotencyKey"):
+                        raise ValueError("消息与事件标识不符")
+                    if msg.get("gatewayPending"):
+                        msg.update(gatewayPending=False,status="已送达",updatedAt=ts())
+                        log=find(STATE["integrationLogs"],msg["logId"])
+                        if log: log["status"]="已送达"
+                        connector=find(STATE["connectors"],msg["connector"])
+                        if connector: connector["lastStatus"]="待网关确认" if any(m.get("gatewayPending") and m["connector"]==msg["connector"] for m in STATE["outbox"]) else "已送达"
+                        save_state()
+                    return self._json({"code":0,"data":msg})
+                if path in ("/api/replay","/api/webhooks/telemetry"):
+                    result=pilot.diagnose(payload)
+                    if path.endswith("telemetry"):
+                        verify_webhook_signature(self,raw)
+                        with DB.conn: DB.set_meta("feed",result)
+                    return self._json({"code":0,"data":result})
+                if path=="/api/photo":
+                    wo=find(STATE["workOrders"],payload.get("id"))
+                    if not wo: raise ValueError("原工单不存在，保留本地照片")
+                    photo=payload.get("photo","")
+                    if not isinstance(photo,str) or not photo.startswith("data:image/jpeg;base64,") or not base64.b64decode(photo.split(",")[1],validate=True).startswith(bytes([255,216,255])):
+                        raise ValueError("需要 JPEG 照片")
+                    wo["hasPhoto"]=True
+                    DB.set_meta("photo:"+wo["id"],photo)
+                    save_state()
+                    return self._json({"code":0,"data":True})
                 if path == "/api/sim/trigger":
                     data, duplicated = trigger_scenario(
                         payload.get("scenario", "fuse"),
@@ -1278,6 +1446,12 @@ class Handler(BaseHTTPRequestHandler):
                     parts = path.strip("/").split("/")
                     wo_id = parts[2]
                     action = payload.get("action")
+                    existing=find(STATE["workOrders"],wo_id)
+                    key=payload.get("requestId")
+                    if existing and key and key in existing.get("processed",[]):
+                        return self._json({"code":0,"data":existing})
+                    if existing and payload.get("expectedStatus",existing["status"])!=existing["status"]:
+                        raise ValueError("工单状态冲突，请人工复核")
                     wo = transition_work_order(
                         wo_id,
                         action,
@@ -1320,9 +1494,9 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 if path == "/api/webhooks/scada-alarm":
                     verify_webhook_signature(self, raw)
-                    scenario = payload.get("scenario") or payload.get("alarmType") or "fuse"
+                    scenario = payload.get("scenario") or payload.get("alarmType")
                     if scenario not in ("fuse", "dust"):
-                        scenario = "fuse"
+                        raise ValueError("未映射的告警类型")
                     event_id = payload.get("eventId", "")
                     data, duplicated = trigger_scenario(scenario, event_id)
                     integration_event(
@@ -1362,7 +1536,11 @@ def find_port(host: str = "127.0.0.1", start=8000, end=8030):
 if __name__ == "__main__":
     recalc_electrical()
     save_state()
+    threading.Thread(target=simulation_loop, daemon=True).start()
     host = os.environ.get("PVOM_HOST", "127.0.0.1")
+    if host!="127.0.0.1" and not ADMIN:
+        ADMIN=ROLES["admin"]=secrets.token_urlsafe(12)
+        print("局域网临时账号 admin，密码",ADMIN)
     port = find_port(host)
     display_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
     url = f"http://{display_host}:{port}"

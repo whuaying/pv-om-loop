@@ -12,11 +12,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const VIEWS = [
   ["overview", "01-overview.png"],
-  ["gis", "02-gis-twin.png"],
-  ["ai", "03-ai-diagnosis.png"],
-  ["integrations", "04-integration-hub.png"],
-  ["mobile", "05-mobile-ops.png"],
-  ["report", "06-report.png"],
+  ["lab", "02-schedule-lab.png", "Lab.values = {}; App.render(); true"],
+  ["pilot", "03-data-feed.png", "Pilot.run('sample'); true"],
+  ["gis", "04-gis-twin.png"],
+  ["ai", "05-ai-diagnosis.png"],
+  ["integrations", "06-integration-hub.png"],
+  ["mobile", "07-mobile-ops.png"],
+  ["report", "08-report.png"],
 ];
 
 async function getTarget() {
@@ -105,7 +107,7 @@ await sleep(5000);
 await evaluate(`if (App.auto) { App.stopAuto && App.stopAuto(); } true`);
 await sleep(1000);
 
-for (const [view, file] of VIEWS) {
+for (const [view, file, prep] of VIEWS) {
   for (let i = 0; i < 3; i++) {
     await evaluate(`App.setView(${JSON.stringify(view)}); true`);
     await sleep(800);
@@ -114,6 +116,10 @@ for (const [view, file] of VIEWS) {
   }
   const cur = await evaluate(`App.view`);
   if (cur !== view) throw new Error(`切页失败：期望 ${view}，实际 ${cur}`);
+  if (prep) {
+    await evaluate(prep);
+    await sleep(1200);
+  }
   await sleep(400);
   await shot(file);
 }

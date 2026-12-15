@@ -125,5 +125,80 @@ class PvOmStateMachineTest(unittest.TestCase):
         self.assertGreaterEqual(retried["attempts"], 2)
 
 
+    def inspect(self, target):
+        server.create_mission({"type":"inspect","target":target})
+        for _ in range(16):
+            server.advance_missions()
+
+    def test_no_false_alarm_and_mppt(self):
+        self.inspect("A03")
+        self.assertFalse(server.STATE["defects"])
+        server.trigger_scenario("fuse")
+        self.inspect("A01")
+        self.assertFalse(server.STATE["defects"])
+        self.inspect("A03")
+        target=server.target_string()
+        self.assertEqual(len(server.same_mppt_strings(target)),4)
+        for row in (server.STATE["alarms"][0],server.STATE["defects"][0]):
+            self.assertIn(target["mppt"],row["location"])
+
+    def test_dust_duplicate_and_credit(self):
+        self.assertIsNone(server.STATE["kpi"]["closedOrderRate"])
+        server.trigger_scenario("dust")
+        self.inspect("A05-A06")
+        self.inspect("A05-A06")
+        self.assertEqual(len(server.STATE["defects"]),1)
+        w=server.create_work_order({"defectId":server.STATE["defects"][0]["id"]})
+        self.assertEqual(len(server.STATE["defects"][0]["reviews"]),1)
+        for action in ("dispatch","accept","arrive","process","complete"):
+            server.transition_work_order(w["id"],action)
+        self.advance_until_verify_done()
+        server.transition_work_order(w["id"],"close")
+        self.inspect("A05-A06")
+        self.assertEqual(len(server.STATE["defects"]),1)
+        self.assertEqual(server.STATE["kpi"]["recoveredKwh"],178)
+        self.assertEqual(server.STATE["kpi"]["closedOrderRate"],100)
+        server.trigger_scenario("dust")
+        self.inspect("A05-A06")
+        self.assertEqual(len(server.STATE["defects"]),2)
+
+    def test_stale_verify_and_callback(self):
+        server.trigger_scenario("fuse")
+        self.inspect("A03")
+        w=server.create_work_order({"defectId":server.STATE["defects"][0]["id"]})
+        for a in ("dispatch","accept","arrive","process","complete","rework"):
+            server.transition_work_order(w["id"],a)
+        self.advance_until_verify_done()
+        self.assertEqual(w["status"],"处理中")
+        self.assertFalse(w["verifyPassed"])
+        for _ in range(2):
+            server.receive_eam_callback({"eventId":"ext-1","woCode":w["code"],"status":"ok"})
+        self.assertEqual(len(w["externalCallbacks"]),1)
+        keys=[x["idempotencyKey"] for x in server.STATE["outbox"]]
+        self.assertEqual(len(keys),len(set(keys)))
+
+    def test_retention(self):
+        server.set_connector_outage("eam",True)
+        item=server.integration_event("eam","first","delayed")
+        for _ in range(210):
+            log=server.integration_event("message","sync","test")
+        server.save_state()
+        restored=server.load_state()
+        self.assertEqual(restored["integrationLogs"][0],log)
+        self.assertTrue(any(m["logId"]==item["id"] for m in restored["outbox"]))
+
+    def test_replay(self):
+        rows=[dict(ts=f"2026-12-15T10:00:0{i}",current=v,peers=[8,8,8]) for i,v in enumerate([.1,.1,.1,None])]
+        result=server.pilot.diagnose({"samples":rows})["results"]
+        self.assertEqual(result[2]["decision"],"疑似断路")
+        self.assertEqual(result[3]["decision"],"人工复核")
+
+    def test_fleet_queue(self):
+        for name in ("one","one","two"):
+            server.create_mission({"drone":name})
+        server.advance_missions()
+        self.assertEqual([m["status"] for m in server.STATE["missions"][:3]],["飞行中","排队中","飞行中"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

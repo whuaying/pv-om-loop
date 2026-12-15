@@ -1,42 +1,31 @@
-# -*- coding: utf-8 -*-
-"""扫描本机演示端口并调用重置接口；服务未运行时删除本地 SQLite。"""
-import sys
-import urllib.request
+"""Only reset a running instance backed by the expected demo database."""
+import base64
+import hashlib
+import json
+import os
 from pathlib import Path
+from urllib.request import Request, urlopen
 
-ROOT = Path(__file__).resolve().parent.parent
-DB = ROOT / "data" / "demo.db"
-
-
-def reset_online() -> bool:
-    for port in range(8000, 8030):
-        url = f"http://127.0.0.1:{port}/api/sim/reset"
-        try:
-            req = urllib.request.Request(
-                url,
-                data=b"{}",
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=1.5) as resp:
-                if resp.status == 200:
-                    print(f"已重置运行中的服务：{url}")
-                    return True
-        except Exception:
-            continue
-    return False
-
-
-def main():
-    if reset_online():
-        return 0
-    if DB.exists():
-        DB.unlink()
-        print(f"未检测到运行中的服务，已删除本地数据库：{DB}")
-    else:
-        print("未检测到运行中的服务，也没有旧数据库；下次启动将自动初始化。")
-    return 0
-
+db = Path(os.getenv("PVOM_DB", Path(__file__).resolve().parents[1] / "data/demo.db"))
+identity = hashlib.sha256(str(db.resolve()).lower().encode()).hexdigest()
+headers = {"Content-Type":"application/json"}
+if os.getenv("PVOM_ADMIN"):
+    headers["Authorization"]="Basic "+base64.b64encode(("admin:"+os.environ["PVOM_ADMIN"]).encode()).decode()
 
 if __name__ == "__main__":
-    sys.exit(main())
+    for port in range(8000,8030):
+        root=f"http://127.0.0.1:{port}/api/"
+        try:
+            with urlopen(root+"instance",timeout=.6) as res:
+                info=json.load(res)["data"]
+            if info["product"]!="pv-om-demo" or info["instance"]!=identity:
+                continue
+        except (OSError,ValueError,KeyError,TypeError):
+            continue
+        with urlopen(Request(root+"sim/reset",data=b"{}",headers=headers),timeout=10) as res:
+            if json.load(res)["code"]==0:
+                print("已重置并保留重置前快照",db)
+                break
+    else:
+        print("未找到匹配的本机演示服务，请启动后在控制台重置。未删除数据库。")
+        raise SystemExit(1)

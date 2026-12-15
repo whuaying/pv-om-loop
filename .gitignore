@@ -22,3 +22,4 @@ data/home.png
 # 本地配置
 .env
 .env.local
+data/*.before-reset

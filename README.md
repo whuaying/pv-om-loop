@@ -1,6 +1,10 @@
-# 沙戈荒光伏智能巡检闭环演示系统
+# 沙戈荒光伏智能巡检闭环演示系统 V3.0
 
-面向中国西北沙戈荒地区复杂地形、沙漠软基地、光伏场区面积大、人工巡检周期长等场景的**可运行模拟 Demo**。当前版本不连接真实逆变器、无人机或机器人，所有遥测、AI 结果、设备任务和工单均由内置模拟器生成；场站名称、KKS 编码与接口地址均为脱敏占位。
+**首次体验新版请双击 [start-v3.bat](start-v3.bat)**，使用独立的 `data/v3-demo.db`，原演示库不变。已有旧服务时，请使用新窗口打印的地址。
+
+新增 [升级说明与验收方法](docs/V3.md)。从顶部“调度测算”切换道路与机巢状态，在“数据接入”加载示例或导入 JSON。主流程继续使用模拟设备和模拟影像。
+
+面向中国西北沙戈荒地区复杂地形、沙漠软基地、光伏场区面积大、人工巡检周期长等场景的**可运行模拟 Demo**。当前版本不连接真实逆变器、无人机或机器人，主流程中的遥测、AI 结果、设备任务和工单均由内置模拟器生成；场站名称、KKS 编码与接口地址均为脱敏占位。
 
 一次完整的闭环业务：
 
@@ -11,19 +15,23 @@
 
 ## 界面预览
 
-| 集控大屏 | GIS 数字孪生 |
+以下截图由 `backend/capture_screens.mjs` 在 1440×900、2 倍像素密度下自动生成，数据来自一次完整的模拟闭环。
+
+| 集控大屏 | 调度测算与经济性 |
 |---|---|
-| ![集控大屏](docs/screenshots/01-overview.png) | ![GIS 数字孪生](docs/screenshots/02-gis-twin.png) |
+| ![集控大屏](docs/screenshots/01-overview.png) | ![调度测算](docs/screenshots/02-schedule-lab.png) |
+| **数据接入与诊断回放** | **GIS 数字孪生** |
+| ![数据接入](docs/screenshots/03-data-feed.png) | ![GIS 数字孪生](docs/screenshots/04-gis-twin.png) |
 | **AI 缺陷诊断** | **系统集成中心** |
-| ![AI 缺陷诊断](docs/screenshots/03-ai-diagnosis.png) | ![系统集成](docs/screenshots/04-integration-hub.png) |
+| ![AI 缺陷诊断](docs/screenshots/05-ai-diagnosis.png) | ![系统集成](docs/screenshots/06-integration-hub.png) |
 | **移动端处置** | **闭环分析报告** |
-| ![移动端运维](docs/screenshots/05-mobile-ops.png) | ![分析报告](docs/screenshots/06-report.png) |
+| ![移动端运维](docs/screenshots/07-mobile-ops.png) | ![分析报告](docs/screenshots/08-report.png) |
 
 ## 一、启动方式
 
 ### Windows 一键启动
 
-双击：
+沿用原演示库可双击：
 
 ```text
 start-demo.bat
@@ -42,13 +50,13 @@ python backend\server.py
 
 ### 局域网/真机访问
 
-双击 `start-lan-demo.bat`，服务将监听 `0.0.0.0`。手机与电脑连接同一受信任网络后，使用控制台输出的局域网 IP 访问。该模式没有登录鉴权，仅限隔离演示网络，结束后请关闭服务。
+双击 `start-lan-demo.bat`，服务将监听 `0.0.0.0`。手机与电脑连接同一受信任网络后，使用控制台输出的局域网 IP 访问。如果未设置 PVOM_ADMIN，控制台会打印临时 admin 密码。仅限隔离演示网络，结束后请关闭服务。
 
 ### 重置演示数据
 
 - 页面内进入“演示控制台 → 重置数据”；
 - 或双击 `reset-demo.bat`；
-- 服务未运行时，也可直接删除 `data\demo.db`，下次启动自动重建。
+- 新版独立库请在页面中重置。重置会覆盖上一次重置前快照，请提前另存重要数据。
 
 ## 二、推荐演示路径
 
@@ -67,6 +75,8 @@ python backend\server.py
 ## 三、页面说明
 
 - **集控大屏**：基地 KPI、方阵数字孪生、活动告警和事件流。
+- **调度测算**：独立规划沙盘，人工/无人机/混合三种方案单轮成本、首投、回收期与排程对照；可切换道路通行状态、停用机巢和软基步行，评估复杂地形下的改派。
+- **数据接入**：导入带时间戳的 JSON 遥测、逐点回放、按规则对比同组电流中位数与清洁参考，外部模型结果单独展示。
 - **GIS 孪生**：方阵边界、缺陷热力、巡检航线、机巢/机器人、道路软基区、移动导航终点和 GeoJSON 导入。
 - **可靠集成演示**：Outbox 消息箱、模拟接口故障、失败重试、幂等键、EAM 回调和可选 Webhook 签名。
 - **组串监测**：同 MPPT 电流对比、离散率、趋势、组串明细表。
@@ -97,6 +107,11 @@ python backend\server.py
 | POST | `/api/gis/geojson` | 导入 GeoJSON FeatureCollection 图层 |
 | POST | `/api/webhooks/scada-alarm` | 模拟接收外部 SCADA/PMS 告警 Webhook |
 | POST | `/api/webhooks/eam-callback` | 模拟接收 EAM 工单状态回调 |
+| POST | `/api/webhooks/telemetry` | 接收带时间戳的遥测批次（单资产，最多 5000 点） |
+| GET | `/api/feed` | 获取最近一批遥测诊断结果 |
+| POST | `/api/replay` | 对历史遥测只做计算，不产生工单 |
+| GET | `/api/gateway/events` | 拉取待外部确认的网关消息（需配置通道） |
+| POST | `/api/gateway/ack` | 外部系统按幂等键确认消息 |
 
 工单动作：
 
@@ -113,7 +128,7 @@ dispatch → accept → arrive → process → complete → close
 - 数据库：`data/demo.db`，SQLite。
 - 首次启动自动写入 6 个方阵、72 路组串、机巢、KPI 和初始事件。
 - 服务重启后保留最近一次操作状态；需要反复路演时建议演示前重置。
-- `reset-demo.bat` 会自动探测 `8000—8029` 端口上的运行服务；服务未启动时删除本地数据库。
+- `reset-demo.bat` 会自动探测 `8000—8029` 端口上的运行服务；仅重置与默认数据库或 PVOM_DB 匹配的免登录实例，未匹配时保留数据库。
 
 ## 六、自检脚本
 
@@ -125,11 +140,14 @@ python backend\smoke_test.py http://127.0.0.1:8000
 
 该脚本会自动执行“重置 → 异常注入 → 巡检 → AI 缺陷 → 工单流转 → 复飞 → 关闭 → 报告校验”。
 
-后端状态机单元测试（使用临时数据库，不影响演示数据）：
+后端状态机单元测试（11 项，使用临时数据库，不影响演示数据）：
 
 ```powershell
 python backend\test_server.py
+python backend\test_gateway.py
 ```
+
+`test_gateway.py` 验证网关拉取、幂等确认、签名校验和未配置通道保持模拟。
 
 如需浏览器真实渲染和自动点击测试，先启动带调试端口的 Chrome，再执行：
 
@@ -155,7 +173,7 @@ node backend\capture_screens.mjs http://127.0.0.1:8000
 - `PVOM_WEBHOOK_SECRET`：配置后校验 `X-Signature: sha256=<HMAC-SHA256(raw body)>`。
 - `PVOM_WEBHOOK_TOKEN`：配置后也允许使用 `X-Demo-Token`。
 
-Webhook 签名和幂等仅为接入示例；平台页面本身尚未实现用户登录、角色权限和操作审计鉴权，不能直接暴露到公网。
+本地回环默认免登录。设置 PVOM_ADMIN 后启用 Basic 身份验证，可配 PVOM_OPERATOR 和 PVOM_VIEWER。请求角色与路径记录在 audit 表。禁止直接暴露到公网，跨设备使用需要受信任网络和 HTTPS。
 
 ## 八、后续真实接入边界
 
@@ -173,22 +191,31 @@ Webhook 签名和幂等仅为接入示例；平台页面本身尚未实现用户
 ```text
 pv-om-demo/
 ├─ backend/
-│  ├─ server.py          # 零依赖 Web 服务、SQLite、模拟引擎、状态机
-│  ├─ smoke_test.py     # API 闭环自检
-│  ├─ test_server.py    # 幂等、状态机、返工和 Outbox 单元测试
-│  ├─ ui_smoke.mjs       # Chrome 浏览器自动巡演自检
+│  ├─ server.py          # 零依赖 Web 服务、SQLite、模拟引擎、状态机、网关与权限
+│  ├─ pilot.py           # 遥测导入、诊断规则与历史回放
+│  ├─ smoke_test.py      # API 闭环自检
+│  ├─ test_server.py     # 幂等、状态机、返工、经济性测算和 Outbox 单元测试
+│  ├─ test_gateway.py    # 网关拉取、幂等确认与签名校验
+│  ├─ check_browser.py   # Playwright 页面巡检（需本机 Chrome）
+│  ├─ ui_smoke.mjs       # Chrome CDP 自动巡演自检
 │  ├─ capture_screens.mjs# 生成 README 界面截图
-│  └─ reset_client.py   # 多端口重置/离线清库
+│  └─ reset_client.py    # 多端口重置/离线清库
 ├─ frontend/
 │  ├─ index.html
 │  ├─ styles.css
-│  └─ app.js
-├─ docs/screenshots/     # README 使用的界面截图
+│  ├─ app.js             # 主流程视图
+│  ├─ lab.js             # 调度测算与排程沙盘
+│  ├─ pilot.js           # 数据接入与诊断回放
+│  └─ sw.js              # 弱网缓存
+├─ docs/
+│  ├─ V3.md              # 升级说明与验收方法
+│  └─ screenshots/       # README 使用的界面截图
 ├─ data/                 # SQLite 数据库和测试截图，自动生成
 ├─ .gitignore
 ├─ .gitattributes
 ├─ .env.example
 ├─ LICENSE
+├─ start-v3.bat
 ├─ start-demo.bat
 ├─ start-lan-demo.bat
 ├─ reset-demo.bat

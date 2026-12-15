@@ -307,3 +307,35 @@ button { font-family: inherit; }
 ::-webkit-scrollbar-track { background:transparent; }
 ::-webkit-scrollbar-thumb { background:rgba(91,169,255,.32); border-radius:4px; }
 ::-webkit-scrollbar-thumb:hover { background:rgba(91,169,255,.5); }
+
+.study{display:grid;grid-template-columns:310px minmax(0,1fr);gap:16px;align-items:start}
+.inputs,.study-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.study-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.inputs label{color:var(--muted);font-size:12px}
+.inputs input,.inputs select{display:block;width:100%;margin-top:6px;background:#08182a;color:var(--text);padding:9px;border:1px solid #29516e;border-radius:6px}
+.study-bars{display:flex;flex-wrap:wrap;gap:4px}
+.study-bars span{background:#103c49;color:#62eedc;border-radius:4px;font:12px monospace;padding:5px}
+.study-bars .urgent{background:#573c25;color:#ffcd76}
+.study-line{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0;font-size:13px}
+.study-line strong{color:var(--cyan)}
+.nav{min-width:0;scrollbar-width:thin}
+.topbar{height:auto;flex-basis:auto;min-height:68px}
+@media(max-width:1150px){.study-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{width:100%;flex:auto}.topbar{flex-wrap:wrap;padding:10px;gap:6px}.brand{min-width:0}}
+@media(max-width:850px){.study{grid-template-columns:minmax(0,1fr)}.study-line{flex-wrap:wrap}.page-head{flex-wrap:wrap}.brand h1{font-size:15px}.topbar{height:auto;flex-basis:auto}.main{min-height:0}.nav{flex:none}}
+
+/* 12 个导航项在 1440 笔记本宽度下会溢出，压缩品牌与按钮并隐藏滚动条 */
+.nav::-webkit-scrollbar { height:0; display:none; }
+.nav { scrollbar-width:none; }
+@media (max-width: 1680px) {
+  .topbar { gap:14px; padding:0 16px; }
+  .brand { min-width:0; }
+  .brand h1 { font-size:15px; letter-spacing:0; }
+  .brand p { display:none; }
+  .brand-logo { width:32px; height:32px; }
+  .nav { gap:2px; }
+  .nav button { padding:8px 8px; font-size:12px; }
+  .top-status { gap:6px; font-size:11px; }
+}
+@media (max-width: 1280px) {
+  .nav button { padding:8px 6px; font-size:11.5px; }
+}
