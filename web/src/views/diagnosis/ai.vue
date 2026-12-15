@@ -1,0 +1,221 @@
+<template>
+  <div class="app-container pv-page">
+    <pv-page-header title="AI 缺陷诊断与组件定位" description="可见光 + 红外 + 组串电气数据 + IV 曲线融合判定">
+      <template #actions>
+        <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="station.trigger('fuse')">注入断路样本</el-button>
+        <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('dust')">注入积灰样本</el-button>
+      </template>
+    </pv-page-header>
+
+    <div v-if="d" class="pv-grid">
+      <pv-panel-card class="pv-col-8" :title="d.type" :tag="d.location">
+        <!-- 影像证据（模拟） -->
+        <div class="pv-evidence">
+          <div class="pv-evidence-box">
+            <div class="pv-evidence-cap">可见光影像（模拟）</div>
+            <div class="pv-visual pv-visual-visible">
+              <div v-if="d.thermalKind === 'dust'" class="pv-dust" />
+              <div class="pv-scan" />
+            </div>
+          </div>
+          <div class="pv-evidence-box">
+            <div class="pv-evidence-cap">红外热成像（模拟）</div>
+            <div class="pv-visual pv-visual-thermal">
+              <div :class="d.thermalKind === 'fuse' ? 'pv-hotspot' : 'pv-dust'" />
+              <div class="pv-scan" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pv-grid ai-body">
+          <div class="pv-col-6">
+            <h4 class="ai-sub-title">IV 曲线特征</h4>
+            <pv-e-chart :option="ivOption" :height="250" />
+          </div>
+          <div class="pv-col-6">
+            <h4 class="ai-sub-title">诊断结论 · 模拟置信度</h4>
+            <div class="ai-score">
+              <div class="pv-confidence" :style="{ '--p': d.confidence }"><span>{{ d.confidence }}%</span></div>
+              <div class="ai-score-text">
+                <b>{{ d.type }}</b>
+                <div class="pv-note">{{ d.summary }}</div>
+              </div>
+            </div>
+            <div class="pv-kv ai-kv">
+              <div class="pv-kv-key">定位</div><div>{{ d.location }}</div>
+              <template v-if="d.deviceCode">
+                <div class="pv-kv-key">设备编码</div><div class="pv-mono">{{ d.deviceCode }}</div>
+              </template>
+              <div class="pv-kv-key">日损失</div><div class="pv-text-warning">约 {{ d.lossKwhPerDay }} kWh/日</div>
+              <div class="pv-kv-key">建议</div><div>{{ d.recommendation }}</div>
+            </div>
+            <el-button
+              v-if="userStore.can('defect:confirm')"
+              type="success"
+              class="ai-confirm"
+              :disabled="d.status === '已转工单' || d.status === '已关闭'"
+              @click="station.confirmDefect(d.id)"
+            >
+              {{ d.workOrderId ? '已生成工单' : '确认并生成工单' }}
+            </el-button>
+          </div>
+        </div>
+      </pv-panel-card>
+
+      <pv-panel-card class="pv-col-4" title="缺陷队列" flush>
+        <div
+          v-for="x in station.defects"
+          :key="x.id"
+          class="ai-defect"
+          :class="{ 'is-selected': x.id === d.id }"
+          tabindex="0"
+          role="button"
+          @click="station.selectDefect(x.id)"
+          @keydown.enter="station.selectDefect(x.id)"
+        >
+          <div class="ai-defect-title">
+            <span>{{ x.type }}</span>
+            <pv-status-tag :status="x.status" />
+          </div>
+          <div class="pv-note">{{ x.location }}<br />{{ x.ts }} · 模拟置信度 {{ x.confidence }}%</div>
+        </div>
+      </pv-panel-card>
+    </div>
+
+    <pv-panel-card v-else>
+      <app-empty-state text="暂无 AI 缺陷。请先注入故障并执行无人机复核。">
+        <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="station.trigger('fuse')">注入组串故障</el-button>
+        <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', station.targetArray)">执行复核飞行</el-button>
+      </app-empty-state>
+    </pv-panel-card>
+  </div>
+</template>
+
+<script setup name="Ai">
+import useStationStore from '@/store/modules/station'
+import useUserStore from '@/store/modules/user'
+import { useChartTheme } from '@/utils/chartTheme'
+
+const station = useStationStore()
+const userStore = useUserStore()
+const chartTheme = useChartTheme()
+
+// 当前诊断的缺陷：选中的 → 队列首条
+const d = computed(() => station.defect(station.selectedDefect) || station.defects[0])
+
+const ivOption = computed(() => {
+  const t = chartTheme.value
+  const curve = d.value?.ivCurve || []
+  return {
+    grid: { left: 46, right: 18, top: 30, bottom: 38 },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: t.tooltipBg,
+      borderColor: t.axis,
+      textStyle: { color: t.text, fontSize: 12 },
+      formatter: params => `电压 ${params[0].value[0]} V<br/>电流 ${params[0].value[1]} A`
+    },
+    xAxis: {
+      type: 'value',
+      name: '电压 V',
+      min: 0,
+      max: 720,
+      axisLabel: { color: t.text, fontSize: 12 },
+      axisLine: { lineStyle: { color: t.axis } },
+      splitLine: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      name: '电流 A',
+      min: 0,
+      max: 9,
+      axisLabel: { color: t.text, fontSize: 12 },
+      axisLine: { show: false },
+      splitLine: { lineStyle: { color: t.line } }
+    },
+    series: [
+      {
+        name: 'IV 曲线',
+        type: 'line',
+        smooth: true,
+        showSymbol: false,
+        data: curve,
+        lineStyle: { color: '#facc15', width: 2.5 },
+        itemStyle: { color: '#facc15' }
+      }
+    ]
+  }
+})
+</script>
+
+<style lang="scss" scoped>
+.ai-body {
+  margin-top: var(--space-4);
+}
+
+.ai-sub-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--pv-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ai-score {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+
+  b {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: var(--pv-size);
+    color: var(--text-primary);
+  }
+}
+
+.ai-score-text {
+  min-width: 0;
+}
+
+.ai-kv {
+  margin-bottom: var(--space-4);
+}
+
+.ai-confirm {
+  width: 100%;
+}
+
+/* 缺陷队列 */
+.ai-defect {
+  padding: var(--space-3) var(--space-5);
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  + .ai-defect {
+    border-top: 1px solid var(--border-lighter);
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--bg-hover);
+    outline: none;
+  }
+
+  &.is-selected {
+    background: var(--pv-accent-bg);
+    box-shadow: inset 3px 0 0 var(--pv-accent);
+  }
+}
+
+.ai-defect-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  font-size: var(--pv-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+</style>

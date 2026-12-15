@@ -1,0 +1,10 @@
+# 依赖与日志
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+**/*.log
+
+# 构建缓存；dist 为 Python 服务直接托管的发布产物，纳入版本库以保证双击 bat 即可演示
+.vite/
+*.local

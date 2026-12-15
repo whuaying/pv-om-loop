@@ -1,0 +1,155 @@
+<template>
+  <div class="app-container pv-page">
+    <pv-page-header title="展位 / 竞赛演示控制台" description="支持一键自动巡演、手动分支场景和数据重置" />
+
+    <div class="pv-grid console-grid">
+      <!-- 自动巡演 -->
+      <pv-panel-card class="pv-col-4" title="自动巡演">
+        <p class="pv-note">约 1—2 分钟完成主闭环，任务进度已做演示加速。重复点击注入或确认不会生成重复工单。</p>
+        <div v-if="tour.running" class="pv-proof tour-step">当前步骤：{{ tour.step }}</div>
+        <div class="tour-actions">
+          <el-button v-hasPermi="['sim:reset']" type="success" :disabled="tour.running" @click="tour.start()">
+            {{ tour.running ? '巡演进行中' : '启动自动闭环演示' }}
+          </el-button>
+          <el-button :disabled="!tour.running" @click="tour.togglePause()">{{ tour.paused ? '继续' : '暂停' }}</el-button>
+          <el-button :disabled="!tour.running" @click="tour.requestSkip()">跳过等待</el-button>
+          <el-button type="danger" plain :disabled="!tour.running" @click="stopTour">终止</el-button>
+        </div>
+        <el-button v-hasPermi="['sim:reset']" class="reset-btn" type="danger" plain @click="resetDemo">重置数据</el-button>
+      </pv-panel-card>
+
+      <!-- 手动异常注入 -->
+      <pv-panel-card class="pv-col-4" title="手动异常注入">
+        <div class="inject-list">
+          <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">组串熔断器/连接器故障</el-button>
+          <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('dust')">沙尘暴后大面积积灰</el-button>
+          <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', station.targetArray)">手动创建巡检任务</el-button>
+        </div>
+        <p class="pv-note inject-note">所有异常、影像、IV 曲线、人员和工单均为模拟数据；接口按真实设备接入设计。</p>
+      </pv-panel-card>
+
+      <!-- 演示脚本：点击跳到对应页面 -->
+      <pv-panel-card class="pv-col-4" title="演示脚本">
+        <div class="script-list">
+          <button v-for="(s, i) in steps" :key="i" type="button" class="pv-script-item" title="打开对应页面" @click="goStep(i)">
+            <span class="pv-script-idx">{{ i + 1 }}</span>
+            <span>{{ s }}</span>
+          </button>
+        </div>
+      </pv-panel-card>
+
+      <!-- 预留真实接入接口 -->
+      <pv-panel-card class="pv-col-12" title="预留真实接入接口">
+        <div class="api-tags">
+          <el-tag v-for="x in apiTargets" :key="x" type="info" effect="plain">{{ x }}</el-tag>
+        </div>
+      </pv-panel-card>
+    </div>
+  </div>
+</template>
+
+<script setup name="Console">
+import { ElMessageBox } from 'element-plus'
+import useStationStore from '@/store/modules/station'
+import useTourStore from '@/store/modules/tour'
+
+const router = useRouter()
+const station = useStationStore()
+const tour = useTourStore()
+
+/** 演示脚本步骤与旧版一致；第二步注入目标取自设备台账 */
+const steps = computed(() => [
+  '重置为干净演示数据',
+  `注入 ${station.assetBook?.target || ''} 组串断路故障`,
+  '自动创建无人机复核任务',
+  '等待 AI 生成缺陷与组件定位',
+  '确认缺陷并生成工单',
+  '完成派发、接单、到达、处理',
+  '自动复飞验证并恢复电流',
+  '关闭工单并输出报告'
+])
+
+// 每个步骤对应的页面（与 useTourStore 的巡演动线一致）
+const STEP_VIEWS = ['overview', 'monitor', 'missions', 'ai', 'ai', 'orders', 'missions', 'report']
+const VIEW_ROUTES = {
+  overview: '/index',
+  monitor: '/inspection/monitor',
+  missions: '/inspection/missions',
+  ai: '/diagnosis/ai',
+  orders: '/diagnosis/orders',
+  report: '/analysis/report'
+}
+
+function goStep(i) {
+  router.push(VIEW_ROUTES[STEP_VIEWS[i]])
+}
+
+async function stopTour() {
+  try {
+    await ElMessageBox.confirm('终止当前自动巡演？后台已创建的任务会继续执行。', '终止巡演', { type: 'warning' })
+  } catch {
+    return
+  }
+  tour.stop()
+}
+
+async function resetDemo() {
+  try {
+    await ElMessageBox.confirm('重置共享演示数据？设备台账将保留。如需恢复样例，请进入设备台账。', '重置数据', { type: 'warning' })
+  } catch {
+    return
+  }
+  station.resetDemo()
+}
+
+/** 预留真实接入接口清单（文案照旧版） */
+const apiTargets = ['MQTT 遥测网关', 'Modbus 逆变器/汇流箱', 'IEC 104 升压站', '无人机机巢云API', '机器人平台', '真实AI识别服务', '飞书/短信通知', '企业工单系统']
+</script>
+
+<style lang="scss" scoped>
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: var(--space-3);
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+
+.tour-step {
+  margin-top: var(--space-3);
+}
+
+.reset-btn {
+  margin-top: var(--space-3);
+}
+
+.inject-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+
+.inject-note {
+  margin-top: var(--space-3);
+}
+
+.script-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.api-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+</style>

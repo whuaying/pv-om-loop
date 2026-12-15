@@ -1,3 +1,19 @@
+# 库布齐光伏巡检 V4.2 · 新版前端
+
+启动方式不变：双击 [start-v4.bat](start-v4.bat)（或 `start-demo.bat`）。服务优先托管 `web/dist` 中的新版前端；旧版原生前端保留在 `/legacy/`，`web/dist` 不存在时自动回退旧版。
+
+![运行总览](docs/preview-web/overview1440.png)
+
+[组串监测](docs/preview-web/monitor1440.png) · [分析报告](docs/preview-web/report1440.png)
+
+- 布局沿用 [RuoYi-Vue3（云枢）](https://github.com/WadeZh/RuoYi-Vue3)：左侧菜单、顶栏、页签，亮 / 暗主题，标准 / 大字 / 路演三种显示模式，窄屏自动收纳菜单。
+- 17 个业务页面全部迁移（总览、GIS、组串监测、巡检任务、AI 诊断、工单中心、移动运维、巡检决策、清洗决策、降本增效、调度测算、分析报告、设备台账、数据接入、系统集成、演示控制台），自动闭环巡演、离线队列与断网快照沿用，数据口径与文案不变。
+- 新增平台管理（仅管理员可见）：登录页与会话登录、用户管理、角色权限、操作日志、通知公告、参数设置；个人中心可修改本人密码。参数设置中的复核时长与断路判据阈值即时生效。
+- 账号：本机回环且未设置 `PVOM_ADMIN` 时免登录，等同管理员；设置 `PVOM_ADMIN` / `PVOM_OPERATOR` / `PVOM_VIEWER` 后进入登录页。环境变量账号为内置账号，其余账号在“用户管理”中创建并保存在数据库。
+- 前端开发：`cd web` 后执行 `npm install` 与 `npm run dev`（5173 端口，`/api` 代理到 8000）。改完后执行 `npm run build` 生成 `web/dist`，该目录已纳入版本管理，演示机无需 Node。页面与组件约定见 [web/README.md](web/README.md)。
+
+---
+
 # 库布齐光伏巡检 V4.1 · 协同演示版
 
 [积灰清洗经济决策说明](docs/清洗决策.md) · [页面实测截图](docs/cleaning-v41.png)
@@ -128,6 +144,10 @@ python backend\server.py
 | POST | `/api/replay` | 对历史遥测只做计算，不产生工单 |
 | GET | `/api/gateway/events` | 拉取待外部确认的网关消息（需配置通道） |
 | POST | `/api/gateway/ack` | 外部系统按幂等键确认消息 |
+| GET / POST | `/api/auth/info`、`/api/auth/login`、`/api/auth/logout`、`/api/auth/password` | 登录态、登录、退出、修改本人密码 |
+| GET / POST | `/api/system/users`、`/roles`、`/logs`、`/notices`、`/configs` | 平台管理：用户、角色矩阵、操作日志、通知公告、参数 |
+
+平台管理接口的字段见 [web/README.md](web/README.md)。
 
 工单动作：
 
@@ -156,14 +176,23 @@ python backend\smoke_test.py http://127.0.0.1:8000
 
 该脚本会自动执行“重置 → 异常注入 → 巡检 → AI 缺陷 → 工单流转 → 复飞 → 关闭 → 报告校验”。
 
-后端状态机单元测试（11 项，使用临时数据库，不影响演示数据）：
+后端单元测试共 21 项（状态机、网关、平台鉴权与静态托管），使用临时数据库，不影响演示数据：
 
 ```powershell
-python backend\test_server.py
-python backend\test_gateway.py
+python -B -m unittest discover -s backend
 ```
 
-`test_gateway.py` 验证网关拉取、幂等确认、签名校验和未配置通道保持模拟。
+`test_gateway.py` 验证网关拉取、幂等确认、签名校验和未配置通道保持模拟；`test_admin.py` 验证会话登录、角色权限、用户管理约束、公告、参数与操作日志。
+
+新版前端托管冒烟（需先 `npm run build`，使用临时数据库与进程内服务）：
+
+```powershell
+python -B backend\check_web.py
+```
+
+依次检查入口页与静态资源、history 路由回退、`/legacy/` 兼容、接口闭环、登录模式与角色权限；安装了 Python Playwright 时再逐页打开新版界面检查路由与页面报错。
+
+旧版界面脚本 `check_ui31.py`、`check_v4.py`、`check_assets.py`、`check_browser.py`、`ui_smoke.mjs`、`capture_screens.mjs` 现在打开 `/legacy/`，其余用法不变。
 
 如需浏览器真实渲染和自动点击测试，先启动带调试端口的 Chrome，再执行：
 
@@ -189,7 +218,7 @@ node backend\capture_screens.mjs http://127.0.0.1:8000
 - `PVOM_WEBHOOK_SECRET`：配置后校验 `X-Signature: sha256=<HMAC-SHA256(raw body)>`。
 - `PVOM_WEBHOOK_TOKEN`：配置后也允许使用 `X-Demo-Token`。
 
-本地回环默认免登录。设置 PVOM_ADMIN 后启用 Basic 身份验证，可配 PVOM_OPERATOR 和 PVOM_VIEWER。请求角色与路径记录在 audit 表。禁止直接暴露到公网，跨设备使用需要受信任网络和 HTTPS。
+本地回环默认免登录。设置 PVOM_ADMIN 后启用登录：浏览器进入登录页，使用会话令牌；脚本和旧版 `/legacy/` 界面仍可用 PVOM_ADMIN、PVOM_OPERATOR、PVOM_VIEWER 的 Basic 认证。PVOM_CAPTCHA=1 时登录页启用验证码。请求角色与路径记录在 audit 表，可在“平台管理 → 操作日志”查看。禁止直接暴露到公网，跨设备使用需要受信任网络和 HTTPS。
 
 ## 八、后续真实接入边界
 
@@ -207,16 +236,26 @@ node backend\capture_screens.mjs http://127.0.0.1:8000
 ```text
 pv-om-demo/
 ├─ backend/
-│  ├─ server.py          # 零依赖 Web 服务、SQLite、模拟引擎、状态机、网关与权限
+│  ├─ server.py          # 零依赖 Web 服务、SQLite、模拟引擎、状态机、网关与权限，同源托管 web/dist 与 /legacy/
+│  ├─ admin.py           # 会话登录、用户、角色矩阵、操作日志、通知公告、参数设置
 │  ├─ pilot.py           # 遥测导入、诊断规则与历史回放
 │  ├─ smoke_test.py      # API 闭环自检
+│  ├─ check_web.py       # 新版前端托管冒烟（静态资源 / SPA 回退 / 登录模式 / 接口闭环）
 │  ├─ test_server.py     # 幂等、状态机、返工、经济性测算和 Outbox 单元测试
 │  ├─ test_gateway.py    # 网关拉取、幂等确认与签名校验
-│  ├─ check_browser.py   # Playwright 页面巡检（需本机 Chrome）
-│  ├─ ui_smoke.mjs       # Chrome CDP 自动巡演自检
-│  ├─ capture_screens.mjs# 生成 README 界面截图
+│  ├─ test_admin.py      # 会话鉴权、平台管理与静态托管测试
+│  ├─ check_browser.py   # 旧版界面 Playwright 页面巡检（/legacy/，需本机 Chrome）
+│  ├─ ui_smoke.mjs       # 旧版界面 Chrome CDP 自动巡演自检
+│  ├─ capture_screens.mjs# 生成旧版界面截图
 │  └─ reset_client.py    # 多端口重置/离线清库
-├─ frontend/
+├─ web/                  # 新版前端：Vue 3 + Element Plus + Vite + Pinia
+│  ├─ dist/              # 构建产物，由 backend/server.py 同源托管（已纳入版本管理）
+│  ├─ src/views/         # 页面，路径与路由一一对应
+│  ├─ src/store/         # 全站状态轮询、自动巡演、登录态、通知
+│  ├─ src/components/Pv/ # 业务公共组件（页头 / 面板 / 指标卡 / 图表 / 工单操作）
+│  ├─ public/pv-sw.js    # 离线外壳 Service Worker
+│  └─ README.md          # 页面与组件约定、接口契约
+├─ frontend/             # 旧版原生前端，挂在 /legacy/
 │  ├─ index.html
 │  ├─ styles.css
 │  ├─ app.js             # 主流程视图
@@ -225,7 +264,8 @@ pv-om-demo/
 │  └─ sw.js              # 弱网缓存
 ├─ docs/
 │  ├─ V3.md              # 升级说明与验收方法
-│  └─ screenshots/       # README 使用的界面截图
+│  ├─ preview-web/       # 新版前端截图
+│  └─ screenshots/       # 旧版界面截图
 ├─ data/                 # SQLite 数据库和测试截图，自动生成
 ├─ .gitignore
 ├─ .gitattributes

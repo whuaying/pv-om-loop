@@ -1,0 +1,4 @@
+/* Hallmark · v2.0.0 · redesign: full · scope: app
+ * 历史遗留的装饰性按钮类（blue-btn / pan-btn 等）在业务视图中无任何引用，
+ * 仅保留占位避免破坏 @use 链；按钮视觉统一由 element-plus.scss 承担。
+ */

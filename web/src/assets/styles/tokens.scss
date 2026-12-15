@@ -1,0 +1,439 @@
+/* Hallmark · v2.0.0 · built: the project · redesign: polish · scope: app · theme: slate-blue enterprise (by request)
+ * critique: polish pass after the full rebuild — sloplint baseline 200 FAIL / 89 REFLEX / 18 WARN
+ * across 99 files; this pass zeroes the floor (colour literals, transitions, focus, motion, aria)
+ * and pulls spacing onto the 4px scale without touching layout or the system.
+ *
+ * Design Tokens — 全局唯一视觉规范来源
+ * 亮色主题 + 独立暗色主题（非颜色反转），并映射到 Element Plus CSS 变量。
+ */
+
+/* Hallmark · waive 26b · Element Plus 按钮自带 active/disabled 态 · 组件内无需重复声明 */
+/* Hallmark · waive 38iii · 菜单激活态着色为导航交互反馈 · 非标题内混排强调，不构成 38iii 的彩色词标题 */
+
+:root {
+  /* ---------- 品牌色 ---------- */
+  --brand-50: #eff6ff;
+  --brand-100: #dbeafe;
+  --brand-200: #bfdbfe;
+  --brand-300: #93c5fd;
+  --brand-500: #3b82f6;
+  --brand-600: #2563eb;
+  --brand-700: #1d4ed8;
+  --brand-800: #1e40af;
+
+  /* ---------- 中性色（Slate） ---------- */
+  --neutral-25: #fcfdfe;
+  --neutral-50: #f8fafc;
+  --neutral-100: #f1f5f9;
+  --neutral-200: #e2e8f0;
+  --neutral-300: #cbd5e1;
+  --neutral-400: #94a3b8;
+  --neutral-500: #64748b;
+  --neutral-600: #475569;
+  --neutral-700: #334155;
+  --neutral-800: #1e293b;
+  --neutral-900: #0f172a;
+  --neutral-950: #0a0f1c;
+
+  /* ---------- 语义色 ---------- */
+  --color-primary: var(--brand-600);
+  --color-primary-hover: var(--brand-700);
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger: #dc2626;
+  --color-info: var(--neutral-500);
+
+  /* ---------- 表面 / 文字 / 边框（亮色） ---------- */
+  --bg-page: var(--neutral-50);
+  --bg-surface: #ffffff;
+  --bg-surface-2: var(--neutral-50);
+  --bg-hover: var(--neutral-100);
+  --bg-muted: var(--neutral-100);
+  --text-primary: var(--neutral-900);
+  --text-regular: var(--neutral-700);
+  --text-secondary: var(--neutral-500);
+  --text-disabled: var(--neutral-400);
+  --border-base: var(--neutral-200);
+  --border-light: #e8eef5;
+  --border-lighter: #eef2f7;
+
+  /* ---------- 侧边栏（深色，亮/暗模式共用） ---------- */
+  --sidebar-bg: var(--neutral-900);
+  --sidebar-bg-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-bg-active: rgba(59, 130, 246, 0.16);
+  --sidebar-text: var(--neutral-400);
+  --sidebar-text-hover: var(--neutral-200);
+  --sidebar-text-active: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-submenu-bg: rgba(0, 0, 0, 0.24);
+  --sidebar-width: 220px;
+  --sidebar-width-collapsed: 54px;
+
+  /* ---------- 顶栏 ---------- */
+  --header-bg: #ffffff;
+  --header-height: 56px;
+  --header-border: var(--border-light);
+
+  /* ---------- 通知公告详情抽屉（亮色） ---------- */
+  --notice-title-color: #1a202c;
+  --notice-meta-color: #718096;
+  --notice-meta-icon-color: #a0aec0;
+  --notice-border-color: #e9ecef;
+  --notice-body-bg: #ffffff;
+  --notice-body-shadow: 0 1px 4px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --notice-content-color: #2d3748;
+  --notice-drawer-body-bg: #f5f6f8;
+  --notice-divider-gradient: linear-gradient(to right, transparent, #dee2e6, transparent);
+  --notice-divider-dot-color: #cbd5e0;
+  --notice-blockquote-bg: #f7fafc;
+  --notice-blockquote-border: #cbd5e0;
+  --notice-table-border: #e2e8f0;
+  --notice-table-header-bg: #f7fafc;
+  --notice-tag-notify-bg: #fff8e6;
+  --notice-tag-notify-color: #b7791f;
+  --notice-tag-announce-bg: #e8f5e9;
+  --notice-tag-announce-color: #276749;
+
+  /* ---------- 字典详情抽屉（亮色） ---------- */
+  --dict-drawer-title-color: #2c3e50;
+  --dict-drawer-subtext-color: #95a5a6;
+  --dict-drawer-card-bg: #f7f9fb;
+  --dict-drawer-border-color: #e8ecf0;
+  --dict-drawer-cell-divider: #f0f4f8;
+
+  /* ---------- 锁屏（深色沉浸页，亮暗同值） ---------- */
+  --lock-fg: #ffffff;
+  --lock-fg-muted: rgba(255, 255, 255, 0.6);
+  --lock-fg-faint: rgba(255, 255, 255, 0.35);
+  --lock-fg-ghost: rgba(255, 255, 255, 0.4);
+  --lock-fg-strong: rgba(255, 255, 255, 0.8);
+  --lock-time-glow: rgba(255, 255, 255, 0.3);
+  --lock-panel-bg: rgba(255, 255, 255, 0.08);
+  --lock-panel-border: rgba(255, 255, 255, 0.15);
+  --lock-panel-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+  --lock-avatar-border: rgba(255, 255, 255, 0.3);
+  --lock-icon-bg: rgba(255, 255, 255, 0.15);
+  --lock-input-bg: rgba(255, 255, 255, 0.1);
+  --lock-input-bg-focus: rgba(255, 255, 255, 0.13);
+  --lock-input-border: rgba(255, 255, 255, 0.2);
+
+  /* ---------- 语义反白 / 遮罩 / 示意色 ---------- */
+  --overlay-veil: #000000;
+  --notice-badge-color: #ffffff;
+  --tags-close-hover-text: #ffffff;
+  --swatch-light: #ffffff;
+  --avatar-overlay-text: #eeeeee;
+  --avatar-overlay-bg: rgba(0, 0, 0, 0.5);
+  --search-active-text: rgba(255, 255, 255, 0.9);
+
+  /* ---------- 通知详情强调色 ---------- */
+  --notice-type-notify: #d97706;
+  --notice-type-announce: #38a169;
+  --notice-status-ok: #38a169;
+  --notice-status-off: #e53e3e;
+  --notice-link: #3182ce;
+  --notice-link-hover: #2b6cb0;
+
+  /* ---------- 字体 ---------- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* ---------- 圆角 ---------- */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 999px;
+
+  /* ---------- 间距（8px 体系） ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---------- 阴影（仅浮层使用） ---------- */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.06);
+  --shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
+
+  /* ---------- 动效 ---------- */
+  --transition-fast: 0.15s;
+  --transition-base: 0.2s;
+  --transition-slow: 0.3s;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---------- 旧组件兼容变量 ---------- */
+  --navbar-bg: var(--header-bg);
+  --navbar-text: var(--text-primary);
+  --navbar-hover: var(--bg-hover);
+  --menu-hover: var(--sidebar-bg-hover);
+  --menu-active-text: var(--sidebar-text-active);
+  --tags-bg: var(--header-bg);
+  --splitpanes-default-bg: var(--bg-surface);
+
+  /* ==========================================================
+   * Element Plus 变量映射（亮色）
+   * ========================================================== */
+  --el-color-primary: var(--brand-600);
+  --el-color-primary-dark-2: var(--brand-700);
+  --el-color-success: var(--color-success);
+  --el-color-success-dark-2: #15803d;
+  --el-color-warning: var(--color-warning);
+  --el-color-warning-dark-2: #d97706;
+  --el-color-danger: var(--color-danger);
+  --el-color-danger-dark-2: #b91c1c;
+  --el-color-error: var(--color-danger);
+  --el-color-info: var(--color-info);
+  --el-color-info-dark-2: #475569;
+
+  --el-bg-color: var(--bg-surface);
+  --el-bg-color-page: var(--bg-page);
+  --el-bg-color-overlay: var(--bg-surface);
+  --el-fill-color: var(--neutral-100);
+  --el-fill-color-light: var(--neutral-50);
+  --el-fill-color-lighter: var(--neutral-25);
+  --el-fill-color-extra-light: #fafbfd;
+  --el-fill-color-blank: #ffffff;
+  --el-fill-color-dark: var(--neutral-200);
+  --el-fill-color-darker: var(--neutral-300);
+
+  --el-text-color-primary: var(--text-primary);
+  --el-text-color-regular: var(--text-regular);
+  --el-text-color-secondary: var(--text-secondary);
+  --el-text-color-placeholder: var(--neutral-400);
+  --el-text-color-disabled: var(--neutral-400);
+
+  --el-border-color: var(--border-base);
+  --el-border-color-light: var(--border-light);
+  --el-border-color-lighter: var(--border-lighter);
+  --el-border-color-extra-light: #f3f6fa;
+  --el-border-color-dark: var(--neutral-300);
+  --el-border-color-darker: var(--neutral-400);
+
+  --el-border-radius-base: var(--radius-md);
+  --el-border-radius-small: var(--radius-sm);
+  --el-border-radius-round: var(--radius-full);
+
+  --el-box-shadow: var(--shadow-md);
+  --el-box-shadow-light: var(--shadow-sm);
+  --el-box-shadow-lighter: var(--shadow-xs);
+  --el-box-shadow-dark: var(--shadow-lg);
+
+  --el-font-family: var(--font-sans);
+  --el-font-size-base: var(--text-base);
+  --el-font-size-small: var(--text-sm);
+  --el-font-size-extra-small: var(--text-xs);
+
+  --el-disabled-bg-color: var(--bg-muted);
+  --el-disabled-border-color: var(--border-light);
+
+  --el-popup-modal-bg-color: rgba(15, 23, 42, 0.4);
+}
+
+/* ============================================================
+ * 暗色主题 —— 独立配色（石板蓝夜色，非颜色反转）
+ * ============================================================ */
+html.dark {
+  color-scheme: dark;
+
+  /* 品牌色在暗色下提亮一档以保证对比度 */
+  --color-primary: #3b82f6;
+  --color-primary-hover: #60a5fa;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #94a3b8;
+
+  --bg-page: #1a2438;
+  --bg-surface: #1f2c44;
+  --bg-surface-2: #273651;
+  --bg-hover: #2d3f5e;
+  --bg-muted: #273651;
+  --text-primary: #f1f5f9;
+  --text-regular: #cbd5e1;
+  --text-secondary: #94a3b8;
+  --text-disabled: #64748b;
+  --border-base: #3e5071;
+  --border-light: #374765;
+  --border-lighter: #31405e;
+
+  --header-bg: #1e2a40;
+  --header-border: #31405e;
+
+  /* 侧边栏在暗色下比页面更深一档，保持层级 */
+  --sidebar-bg: #141d2f;
+  --sidebar-bg-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-bg-active: rgba(59, 130, 246, 0.22);
+  --sidebar-text: #94a3b8;
+  --sidebar-text-hover: #cbd5e1;
+  --sidebar-text-active: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-submenu-bg: rgba(0, 0, 0, 0.18);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-focus: 0 0 0 3px rgba(59, 130, 246, 0.35);
+
+  --navbar-bg: var(--header-bg);
+  --navbar-hover: var(--bg-hover);
+  --menu-hover: var(--sidebar-bg-hover);
+  --menu-active-text: var(--sidebar-text-active);
+  --sidebar-logo-text: var(--text-primary);
+  --tags-bg: var(--header-bg);
+  --tags-item-bg: var(--bg-surface);
+  --tags-item-border: var(--border-base);
+  --tags-item-text: var(--text-secondary);
+  --tags-item-hover: var(--bg-hover);
+  --tags-close-hover: var(--text-secondary);
+  --splitpanes-default-bg: var(--bg-surface);
+
+  /* Element Plus 暗色映射 */
+  --el-bg-color: var(--bg-surface);
+  --el-bg-color-page: var(--bg-page);
+  --el-bg-color-overlay: #273650;
+  --el-fill-color: #2d3f5e;
+  --el-fill-color-light: #273651;
+  --el-fill-color-lighter: #243249;
+  --el-fill-color-extra-light: #202c42;
+  --el-fill-color-blank: transparent;
+  --el-fill-color-dark: #374765;
+  --el-fill-color-darker: #3e5071;
+
+  --el-text-color-primary: var(--text-primary);
+  --el-text-color-regular: var(--text-regular);
+  --el-text-color-secondary: var(--text-secondary);
+  --el-text-color-placeholder: #64748b;
+  --el-text-color-disabled: #475569;
+
+  --el-border-color: var(--border-base);
+  --el-border-color-light: var(--border-light);
+  --el-border-color-lighter: var(--border-lighter);
+  --el-border-color-extra-light: #2b3a56;
+  --el-border-color-dark: #475d82;
+  --el-border-color-darker: #5a7098;
+
+  --el-disabled-bg-color: var(--bg-muted);
+  --el-disabled-border-color: var(--border-lighter);
+
+  --el-popup-modal-bg-color: rgba(0, 0, 0, 0.6);
+
+  /* 通知公告详情抽屉（暗色） */
+  --notice-title-color: var(--text-primary);
+  --notice-meta-color: var(--text-secondary);
+  --notice-meta-icon-color: #64748b;
+  --notice-border-color: var(--border-base);
+  --notice-body-bg: var(--el-bg-color-overlay);
+  --notice-body-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --notice-content-color: var(--text-regular);
+  --notice-drawer-body-bg: var(--bg-surface);
+  --notice-divider-gradient: linear-gradient(to right, transparent, var(--border-base), transparent);
+  --notice-divider-dot-color: var(--border-base);
+  --notice-blockquote-bg: var(--bg-surface);
+  --notice-blockquote-border: var(--border-base);
+  --notice-table-border: var(--border-base);
+  --notice-table-header-bg: var(--bg-surface);
+  --notice-tag-notify-bg: rgba(217, 119, 6, 0.15);
+  --notice-tag-notify-color: #f6ad55;
+  --notice-tag-announce-bg: rgba(56, 161, 105, 0.15);
+  --notice-tag-announce-color: #68d391;
+
+  /* 字典详情抽屉（暗色） */
+  --dict-drawer-title-color: var(--text-primary);
+  --dict-drawer-subtext-color: var(--text-secondary);
+  --dict-drawer-card-bg: var(--el-bg-color-overlay);
+  --dict-drawer-border-color: var(--border-base);
+  --dict-drawer-cell-divider: var(--border-lighter);
+
+  /* 锁屏（深色沉浸页，亮暗同值） */
+  --lock-fg: #ffffff;
+  --lock-fg-muted: rgba(255, 255, 255, 0.6);
+  --lock-fg-faint: rgba(255, 255, 255, 0.35);
+  --lock-fg-ghost: rgba(255, 255, 255, 0.4);
+  --lock-fg-strong: rgba(255, 255, 255, 0.8);
+  --lock-time-glow: rgba(255, 255, 255, 0.3);
+  --lock-panel-bg: rgba(255, 255, 255, 0.08);
+  --lock-panel-border: rgba(255, 255, 255, 0.15);
+  --lock-panel-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+  --lock-avatar-border: rgba(255, 255, 255, 0.3);
+  --lock-icon-bg: rgba(255, 255, 255, 0.15);
+  --lock-input-bg: rgba(255, 255, 255, 0.1);
+  --lock-input-bg-focus: rgba(255, 255, 255, 0.13);
+  --lock-input-border: rgba(255, 255, 255, 0.2);
+
+  /* 语义反白 / 遮罩 / 示意色 */
+  --overlay-veil: #000000;
+  --notice-badge-color: #ffffff;
+  --tags-close-hover-text: #ffffff;
+  --swatch-light: #ffffff;
+  --avatar-overlay-text: #eeeeee;
+  --avatar-overlay-bg: rgba(0, 0, 0, 0.5);
+  --search-active-text: rgba(255, 255, 255, 0.9);
+
+  /* 通知详情强调色 */
+  --notice-type-notify: #d97706;
+  --notice-type-announce: #38a169;
+  --notice-status-ok: #38a169;
+  --notice-status-off: #e53e3e;
+  --notice-link: #3182ce;
+  --notice-link-hover: #2b6cb0;
+}
+
+/* ============================================================
+ * 全局基础
+ * ============================================================ */
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+}
+
+/* 键盘焦点可见性（全局兜底，Element 组件由各组件样式覆盖） */
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* 尊重系统减少动画偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

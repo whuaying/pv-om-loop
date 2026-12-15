@@ -1,0 +1,126 @@
+/**
+ * 积灰清洗经济决策：单一移动班组，每个规划周期最多出勤一次，所有电量均为增量。
+ * 纯计算模块，不依赖 Vue，可在 Node 中直接测试（web/test/cleaning.test.mjs）。
+ */
+
+// [键, 标签, 默认值, 最大值, 步长]
+export const CLEANING_FIELDS = [
+  ['energy', '每区清洁日电量 kWh', 10000],
+  ['price', '有效电价 元/kWh', 0.35],
+  ['days', '预测天数', 5, 30, 1],
+  ['eff', '默认恢复比例 %', 80, 100],
+  ['labor', '人工 元/区', 280],
+  ['equipment', '设备 元/区', 200],
+  ['transport', '运输 元/次', 120],
+  ['water', '用水 m³/区', 5],
+  ['waterPrice', '水价 元/m³', 6],
+  ['power', '能耗费用 元/区', 70],
+  ['dust', '再积灰 %/天', 0.5, 100],
+  ['threshold', '有效雨量 mm/天', 5, 500],
+  ['rinse', '有效降雨去灰 %', 65, 100],
+  ['rainDay', '模拟降雨日（0 关闭）', 0, 30, 1],
+  ['rain', '模拟雨量 mm', 12, 500],
+  ['minSun', '最低辐照 W/m²', 200, 1500],
+  ['heat', '高温复核线 ℃', 58, 120]
+]
+
+export const CLEANING_DEFAULTS = Object.fromEntries(CLEANING_FIELDS.map(([k, , v]) => [k, v]))
+
+/**
+ * 逐日雨量：以样例时钟为第 1 天起点，优先使用手动降雨日，
+ * 其次累计完整落在当日内的预报窗口；跨日边界的累计量不做按比例拆分。
+ */
+export function rainDays(p, ctx) {
+  const start = Date.parse(ctx?.asOf)
+  const day = 86400000
+  const f = ctx?.forecast
+  const windows = (f?.windows || []).slice().sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+  return Array.from({ length: p.days }, (_, i) => {
+    if (p.rainDay === i + 1) return { mm: p.rain, source: '手动情景' }
+    const from = start + i * day, to = from + day
+    let mm = 0, covered = 0, last = from
+    if (Date.parse(f?.fetchedAt) <= start) {
+      for (const w of windows) {
+        const a = w.rainMm === 0 ? Math.max(from, Date.parse(w.start)) : Date.parse(w.start)
+        const b = w.rainMm === 0 ? Math.min(to, Date.parse(w.end)) : Date.parse(w.end)
+        // 跨边界累计量不能安全地按比例拆分
+        if (a < from || b > to || a < last || !(b > a) || !Number.isFinite(w.rainMm) || w.rainMm < 0) continue
+        last = b
+        covered += b - a
+        mm += w.rainMm
+      }
+    }
+    return { mm: covered ? mm : null, source: covered === day ? '完整预报' : covered ? '部分覆盖' : '未知' }
+  })
+}
+
+/**
+ * @param s 全站状态（strings / arrays / workOrders / station / scenario / dustAreas）
+ * @param p 清洗参数
+ * @param ctx 场地上下文（/api/v1/context）
+ * @param history 是否优先采用本区最近一次已闭环清洗工单的实际效果
+ */
+export function calculateCleaning(s, p, ctx, history = true) {
+  const ratio = x => x.power * 1000 / (620 * x.baseCurrent)
+  const good = x => Number.isFinite(x.power) && x.power >= 0 && Number.isFinite(x.baseCurrent) && x.baseCurrent > 0 && Number.isFinite(x.temperature)
+  const sun = s.station.weather.irradiance
+  const areas = s.dustAreas || []
+  const median = xs => {
+    const a = xs.slice().sort((a, b) => a - b), i = Math.floor(a.length / 2)
+    return a.length % 2 ? a[i] : (a[i - 1] + a[i]) / 2
+  }
+  const refs = s.strings.filter(x => !areas.includes(x.arrayId) && x.status === 'normal' && good(x) && x.temperature < p.heat).map(ratio)
+  const ref = refs.length >= 2 ? median(refs) : 0
+  const records = s.workOrders
+    .filter(o => o.kind === 'dust' && o.status === '已关闭' && o.verifyPassed && o.recoveryMetrics?.washSample)
+    .sort((a, b) => b.closedAt.localeCompare(a.closedAt))
+  const weather = rainDays(p, ctx)
+  const cost = p.labor + p.equipment + p.water * p.waterPrice + p.power
+  const rows = s.arrays.map(a => {
+    const g = s.strings.filter(x => x.arrayId === a.id)
+    const block = a.status === 'fault' || g.some(x => x.status === 'fault') ? '先排查故障'
+      : !Number.isFinite(sun) || sun <= 0 || sun < p.minSun ? '辐照不足'
+        : !g.length || g.length !== a.stringCount || !g.every(good) ? '采样不全'
+          : g.some(x => x.temperature >= p.heat) ? '先复核高温' : !(ref > 0) ? '缺少对照' : ''
+    if (block) return { id: a.id, block }
+    const loss = Math.max(0, 1 - median(g.map(ratio)) / ref)
+    const candidate = areas.includes(a.id) && s.scenario.dust
+    const record = records.find(o => Number.isFinite(o.recoveryMetrics.washSample[a.id]?.efficiency))
+    const eff = history && record ? record.recoveryMetrics.washSample[a.id].efficiency : p.eff / 100
+    return { id: a.id, loss, candidate, eff, record: history ? record?.code : null }
+  })
+  const eligible = rows.filter(r => !r.block)
+
+  function simulate(row, when) {
+    let base = row.loss, washed = base
+    return weather.map(({ mm }, i) => {
+      if (i === when) washed *= 1 - row.eff
+      const rain = mm > 0 && mm >= p.threshold ? 1 - p.rinse / 100 : 1
+      base *= rain
+      washed *= rain
+      const kwh = p.energy * (base - washed)
+      base += (1 - base) * p.dust / 100
+      washed += (1 - washed) * p.dust / 100
+      return kwh
+    })
+  }
+
+  const sum = xs => xs.reduce((a, b) => a + b, 0)
+  function plan(day, all = false) {
+    const options = eligible.map(r => {
+      const daily = r.candidate ? simulate(r, day) : weather.map(() => 0)
+      const gain = sum(daily) * p.price
+      return { ...r, daily, gain, margin: gain - cost }
+    }).sort((a, b) => b.margin - a.margin)
+    const selected = all ? options : options.filter(r => r.candidate && r.margin > 0)
+    const daily = weather.map((_, i) => sum(selected.map(r => r.daily[i])))
+    const spend = selected.length ? selected.length * cost + p.transport : 0
+    return { day, options, selected, daily, kwh: sum(daily), spend, net: sum(daily) * p.price - spend, water: selected.length * p.water }
+  }
+
+  const plans = weather.map((_, day) => plan(day))
+  const full = plan(0, true)
+  const none = { day: null, selected: [], daily: weather.map(() => 0), kwh: 0, spend: 0, water: 0, net: 0 }
+  const best = plans.reduce((a, b) => (b.net > a.net + 0.005 ? b : a), none)
+  return { rows, eligible, weather, cost, full, none, best, plans, records }
+}

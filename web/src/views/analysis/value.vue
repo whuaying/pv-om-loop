@@ -1,0 +1,107 @@
+<template>
+  <div class="app-container pv-page pv-value">
+    <pv-page-header title="降本增效驾驶舱" description="六方阵演示站 · 可编辑假设 · 未经企业验证">
+      <template #actions>
+        <el-button @click="router.push('/analysis/cleaning')">清洗决策 →</el-button>
+      </template>
+    </pv-page-header>
+
+    <!-- 可编辑投入假设 -->
+    <pv-panel-card title="同覆盖、同检出水平假设下的投入">
+      <el-form label-position="top" class="pv-params" @submit.prevent>
+        <el-form-item v-for="(item, i) in params" :key="item[0]" :label="item[0]">
+          <el-input-number
+            :model-value="item[1]"
+            :min="0"
+            :max="valueMax(item[0])"
+            :step="stepOf(item[0])"
+            :precision="valueStep(item[0]) === 1 ? 0 : 2"
+            controls-position="right"
+            style="width: 100%"
+            @update:model-value="val => setParam(i, val)"
+          />
+        </el-form-item>
+      </el-form>
+      <p class="pv-note">仅当前会话有效。人时和里程手工输入。请避免架次和分钟费用重复计费，未计清洗收益。</p>
+    </pv-panel-card>
+
+    <div class="pv-stack value-result">
+      <div class="stat-grid">
+        <pv-kpi-card label="人工每轮" :value="num(r.base)" unit="元" sub="模拟测算" />
+        <pv-kpi-card label="协同每轮" :value="num(r.cost)" unit="元" sub="模拟测算" />
+        <pv-kpi-card label="年现金净节省" :value="num(r.annual)" unit="元" sub="模拟测算" />
+        <pv-kpi-card label="静态回收期" :value="r.payback == null ? '—' : num(r.payback)" unit="年" sub="模拟测算" />
+      </div>
+
+      <!-- 情景对比 -->
+      <pv-panel-card flush>
+        <el-table :data="r.rows">
+          <el-table-column prop="label" label="协同成本情景" min-width="120" />
+          <el-table-column label="协同元每轮" min-width="100">
+            <template #default="{ row }">{{ num(row.cost) }}</template>
+          </el-table-column>
+          <el-table-column label="单轮节省 · 元" min-width="110">
+            <template #default="{ row }">{{ num(r.base - row.cost) }}</template>
+          </el-table-column>
+          <el-table-column label="年净节省 · 元" min-width="110">
+            <template #default="{ row }">{{ num(row.saving) }}</template>
+          </el-table-column>
+          <el-table-column label="回收期" min-width="90">
+            <template #default="{ row }">{{ row.payback == null ? '—' : num(row.payback) + ' 年' }}</template>
+          </el-table-column>
+        </el-table>
+        <p class="pv-note table-note">年净节省 = 单轮差额 × 年轮数 − 新增年运维。仅用于等覆盖假设下的预算对比，未验证实际年容量。年净节省非正或无投资时不列回收期。</p>
+      </pv-panel-card>
+    </div>
+  </div>
+</template>
+
+<script setup name="Value">
+import { VALUE_PARAMS, valueMax, valueStep, computeValue } from '@/utils/valueLab'
+import { num } from '@/utils/format'
+
+const router = useRouter()
+
+// [[名称, 数值], ...]，与 VALUE_PARAMS 同序；仅当前会话有效
+const params = ref(VALUE_PARAMS.map(x => [...x]))
+
+const r = computed(() => computeValue(params.value))
+
+function setParam(i, val) {
+  params.value[i][1] = val
+}
+
+// valueStep 的 'any' 表示不限制步进；el-input-number 需要数值步长
+function stepOf(name) {
+  return valueStep(name) === 1 ? 1 : 0.01
+}
+</script>
+
+<style lang="scss" scoped>
+.value-result {
+  margin-top: var(--space-4);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.table-note {
+  margin-top: var(--space-3);
+}
+
+@media screen and (max-width: 1400px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}
+</style>

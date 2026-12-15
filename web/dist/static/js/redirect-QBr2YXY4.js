@@ -1,0 +1,1 @@
+import{G as a,bk as c,bm as n,D as u}from"./vendor-Bn1SdtxA.js";const i={__name:"index",setup(p){const e=c(),t=n(),{params:o,query:r}=e,{path:s}=o;return t.replace({path:"/"+s,query:r}),(_,m)=>(u(),a("div"))}};export{i as default};

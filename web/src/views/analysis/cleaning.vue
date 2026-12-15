@@ -1,0 +1,296 @@
+<template>
+  <div class="app-container pv-page pv-cleaning">
+    <pv-page-header title="积灰清洗决策" description="模拟测算 · 每轮最多出勤一次 · 按周期净收益排序">
+      <template #actions>
+        <el-button @click="load">刷新预报</el-button>
+        <el-button @click="router.push('/analysis/value')">降本增效</el-button>
+        <el-button v-hasPermi="['sim:trigger']" type="primary" @click="station.trigger('dust')">模拟积灰</el-button>
+      </template>
+    </pv-page-header>
+
+    <!-- 可编辑参数（仅本次会话保留） -->
+    <pv-panel-card>
+      <el-form label-position="top" class="pv-params" @submit.prevent>
+        <el-form-item v-for="f in headFields" :key="f.key" :label="f.label">
+          <el-input-number
+            v-model="params[f.key]"
+            :min="f.key === 'days' ? 1 : 0"
+            :max="f.max ?? 1000000"
+            :step="f.step || 1"
+            :precision="f.step ? 0 : 2"
+            controls-position="right"
+            style="width: 100%"
+          />
+        </el-form-item>
+      </el-form>
+      <el-collapse class="pv-more">
+        <el-collapse-item title="清洗成本、用水与降雨情景" name="more">
+          <el-form label-position="top" class="pv-params">
+            <el-form-item v-for="f in costFields" :key="f.key" :label="f.label">
+              <el-input-number
+                v-model="params[f.key]"
+                :min="f.key === 'days' ? 1 : 0"
+                :max="f.max ?? 1000000"
+                :step="f.step || 1"
+                :precision="f.step ? 0 : 2"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-form>
+          <el-form label-position="top" class="pv-params">
+            <el-form-item v-for="f in rainFields" :key="f.key" :label="f.label">
+              <el-input-number
+                v-model="params[f.key]"
+                :min="f.key === 'days' ? 1 : 0"
+                :max="f.max ?? 1000000"
+                :step="f.step || 1"
+                :precision="f.step ? 0 : 2"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-form>
+          <el-checkbox v-model="useHistory">优先采用本区最近一次已关闭且复飞通过的清洗效果</el-checkbox>
+          <p class="pv-note">第 1 天从样例时钟起算。手动降雨日仅替换指定日，输入 0 恢复预报。所有费用、阈值和恢复率均为可编辑假设。</p>
+        </el-collapse-item>
+      </el-collapse>
+    </pv-panel-card>
+
+    <el-alert
+      v-if="invalid"
+      type="error"
+      title="请核对输入范围，模拟降雨日不能超过预测天数。"
+      role="alert"
+      show-icon
+      :closable="false"
+      class="pv-alert-bar"
+    />
+
+    <div v-else-if="result" class="pv-stack result-stack">
+      <!-- 建议结论 -->
+      <pv-panel-card :title="`${resultTitle}　${namesOf(result.best)}`">
+        <div class="stat-grid">
+          <pv-kpi-card v-for="k in kpis" :key="k.label" :label="k.label" :value="k.value" :unit="k.unit" sub="模拟估算" />
+        </div>
+        <div class="pv-proof">{{ proofText }}</div>
+        <p class="pv-note">{{ resultNote }}</p>
+      </pv-panel-card>
+
+      <!-- 方阵收益排序 -->
+      <pv-panel-card flush title="方阵收益排序" :tag="result.best.day == null ? '立即清洗试算' : `第 ${result.best.day + 1} 天`">
+        <el-table :data="rankRows">
+          <el-table-column prop="id" label="方阵" min-width="70" />
+          <el-table-column label="功率降幅" min-width="90">
+            <template #default="{ row }">{{ row.block ? '—' : `${num(row.loss * 100)}%` }}</template>
+          </el-table-column>
+          <el-table-column label="恢复率与依据" min-width="150">
+            <template #default="{ row }">{{ row.candidate ? `${num(row.eff * 100)}% · ${row.record || '假设'}` : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="收益 / 元" min-width="100">
+            <template #default="{ row }">{{ row.candidate ? num(row.gain) : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="扣区内成本 / 元" min-width="120">
+            <template #default="{ row }">{{ row.candidate ? num(row.margin) : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="建议" min-width="110">
+            <template #default="{ row }">
+              <el-tag :type="adviceOf(row).type" size="small">{{ adviceOf(row).text }}</el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+        <p class="pv-note table-note">同一时刻按基准电流归一化功率，与正常参考串中位数比较。仅积灰告警区估算可恢复电量。故障、高温与缺测区排除。每区 {{ num(result.cost) }} 元，运输 {{ num(params.transport) }} 元每次另扣。</p>
+      </pv-panel-card>
+
+      <!-- 方案比较 -->
+      <pv-panel-card title="方案比较">
+        <el-table v-if="result.eligible.length" :data="compareRows">
+          <el-table-column prop="name" label="策略" min-width="150" />
+          <el-table-column prop="range" label="范围" min-width="110" />
+          <el-table-column prop="kwh" label="恢复 kWh" min-width="100" />
+          <el-table-column prop="water" label="用水 m³" min-width="90" />
+          <el-table-column prop="spend" label="总成本 · 元" min-width="100" />
+          <el-table-column prop="net" label="净收益 · 元" min-width="100" />
+        </el-table>
+        <p v-else>无可评估区域</p>
+        <el-collapse class="pv-more">
+          <el-collapse-item title="逐日收益与降雨依据" name="daily">
+            <el-table :data="dailyRows">
+              <el-table-column prop="day" label="周期日" min-width="70" />
+              <el-table-column prop="mm" label="雨量 mm" min-width="80" />
+              <el-table-column prop="source" label="依据" min-width="90" />
+              <el-table-column prop="kwh" label="建议方案恢复 kWh" min-width="140" />
+              <el-table-column prop="gain" label="恢复收益 · 元" min-width="110" />
+            </el-table>
+            <p class="pv-note table-note">每天比较不洗及清洗后的功率损失。先清洗，再按有效降雨比例减少双方积灰，日末按剩余清洁比例再次积灰。非零降雨仅累计完整落在当日内的预报窗口。未覆盖时段不推定晴天。参数仅本次会话保留，建议不自动派单。</p>
+          </el-collapse-item>
+        </el-collapse>
+      </pv-panel-card>
+    </div>
+  </div>
+</template>
+
+<script setup name="Cleaning">
+import useStationStore from '@/store/modules/station'
+import { getContext } from '@/api/v1'
+import { CLEANING_FIELDS, CLEANING_DEFAULTS, calculateCleaning } from '@/utils/cleaning'
+import { num } from '@/utils/format'
+
+const router = useRouter()
+const station = useStationStore()
+
+// 参数仅本次会话保留：页签切回不重置
+const params = reactive({ ...CLEANING_DEFAULTS })
+const useHistory = ref(true)
+const ctx = ref(null)
+const loading = ref(false)
+let request = 0
+
+const fieldMeta = CLEANING_FIELDS.map(([key, label, , max, step]) => ({ key, label, max, step }))
+const headFields = fieldMeta.slice(0, 4)
+const costFields = fieldMeta.slice(4, 10)
+const rainFields = fieldMeta.slice(10, 17)
+
+async function load() {
+  const id = ++request
+  loading.value = true
+  ctx.value = null
+  try {
+    const res = await getContext()
+    // 只接受最后一次请求的结果
+    if (id === request) ctx.value = res.data
+  } catch {
+    // 预报不可用时结果区按“预报不可用”展示
+  } finally {
+    if (id === request) loading.value = false
+  }
+}
+
+const invalid = computed(() => params.rainDay > params.days)
+
+const result = computed(() => {
+  if (!station.data || invalid.value) return null
+  return calculateCleaning(station.data, params, ctx.value, useHistory.value)
+})
+
+const resultTitle = computed(() => {
+  const r = result.value
+  if (!r) return ''
+  if (!r.eligible.length) return '等待有效采样'
+  if (!station.scenario.dust) return '当前无积灰告警'
+  if (r.best.day === null) return '本周期暂缓清洗'
+  return r.best.day === 0 ? '本轮立即清洗' : `建议第 ${r.best.day + 1} 天清洗`
+})
+
+const namesOf = t => t.selected.map(a => a.id).join('、') || '—'
+
+const kpis = computed(() => {
+  const r = result.value
+  if (!r) return []
+  const values = [
+    ['建议清洗', r.best.selected.length, '区'],
+    ['周期净收益', r.best.net, '元'],
+    ['预计恢复电量', r.best.kwh, 'kWh'],
+    ['相比全洗少用水', r.full.water - r.best.water, 'm³']
+  ]
+  return values.map(([label, value, unit]) => ({ label, value: r.eligible.length ? num(value) : '—', unit }))
+})
+
+const proofText = computed(() => {
+  const r = result.value
+  if (!r) return ''
+  const head = loading.value
+    ? '正在加载预报'
+    : ctx.value?.forecast
+      ? `天气回放 · ${ctx.value.forecast.source} · ${ctx.value.asOf}`
+      : '预报不可用'
+  const manual = params.rainDay ? `　第 ${params.rainDay} 天手动模拟 ${params.rain} mm。` : ''
+  const partial = r.weather.some(w => ['未知', '部分覆盖'].includes(w.source))
+    ? '预报未覆盖完整周期，未知时段未计自然去灰，可能高估清洗收益。'
+    : '已按有效雨量修正。'
+  return head + manual + partial
+})
+
+const resultNote = computed(() => {
+  const r = result.value
+  if (!r) return ''
+  return `${r.eligible.length} / ${r.rows.length} 区可评估 · 相比全部可评估区立即清洗少支出 ${num(r.full.spend - r.best.spend)} 元 · 模拟辐照 ${num(station.station.weather.irradiance)} W/m² · 合格历史工单 ${r.records.length} 单`
+})
+
+const rankRows = computed(() => {
+  const r = result.value
+  if (!r) return []
+  return [...r.plans[r.best.day ?? 0].options, ...r.rows.filter(x => x.block)]
+})
+
+function adviceOf(row) {
+  const r = result.value
+  if (row.block) return { text: row.block, type: 'warning' }
+  if (!row.candidate) return { text: '无积灰告警', type: 'info' }
+  return r.best.selected.some(a => a.id === row.id)
+    ? { text: '建议清洗', type: 'success' }
+    : { text: '暂缓清洗', type: 'info' }
+}
+
+const compareRows = computed(() => {
+  const r = result.value
+  if (!r) return []
+  const list = [['不洗', r.none], ['全部可评估区立即洗', r.full], ['按区立即洗', r.plans[0]]]
+  const later = r.plans.length > 1 ? r.plans.slice(1).sort((a, b) => b.net - a.net)[0] : null
+  if (later) list.push([`延后至第 ${later.day + 1} 天`, later])
+  return list.map(([name, t]) => ({ name, range: namesOf(t), kwh: num(t.kwh), water: num(t.water), spend: num(t.spend), net: num(t.net) }))
+})
+
+const dailyRows = computed(() => {
+  const r = result.value
+  if (!r) return []
+  return r.weather.map((w, i) => ({
+    day: i + 1,
+    mm: num(w.mm),
+    source: w.source,
+    kwh: num(r.best.daily[i]),
+    gain: num(r.best.daily[i] * params.price)
+  }))
+})
+
+onMounted(load)
+// keep-alive 页签切回时刷新预报
+onActivated(load)
+</script>
+
+<style lang="scss" scoped>
+.pv-alert-bar {
+  margin-bottom: var(--space-4);
+}
+
+.result-stack {
+  margin-top: var(--space-4);
+}
+
+.pv-more {
+  margin-top: var(--space-4);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.table-note {
+  margin-top: var(--space-3);
+}
+
+@media screen and (max-width: 1400px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}
+</style>

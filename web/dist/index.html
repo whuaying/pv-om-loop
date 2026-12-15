@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="renderer" content="webkit">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <link rel="icon" href="/favicon.svg">
+  <title>沙戈荒光伏智能巡检</title>
+  <style>
+    html, body, #app { height: 100%; margin: 0; padding: 0; }
+    /* 首屏加载占位：底色与 tokens.scss 的页面底色一致，深色模式不闪白 */
+    #boot-loader {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; background: #F8FAFC; color: #64748B; z-index: 9999;
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
+    }
+    html.dark #boot-loader { background: #0B1220; color: #94A3B8; }
+    #boot-loader .ring {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid rgba(37, 99, 235, .16); border-top-color: #2563EB; animation: boot-spin .8s linear infinite;
+    }
+    html.dark #boot-loader .ring { border-color: rgba(59, 130, 246, .2); border-top-color: #3B82F6; }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #boot-loader .ring { animation-duration: 2.4s; } }
+  </style>
+  <script>
+    // 首屏即应用深色，避免闪屏。首次访问（无偏好）默认亮色，与 settings store 的约定一致
+    try {
+      var scheme = localStorage.getItem('vueuse-color-scheme') || localStorage.getItem('pvom-display') === 'night' && 'dark';
+      var dark = scheme === 'dark' || (scheme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (dark) document.documentElement.classList.add('dark');
+    } catch (e) {}
+  </script>
+  <script type="module" crossorigin src="/static/js/index-BVTxXkvV.js"></script>
+  <link rel="modulepreload" crossorigin href="/static/js/vendor-Bn1SdtxA.js">
+  <link rel="modulepreload" crossorigin href="/static/js/element-plus-Nu9-UAXq.js">
+  <link rel="modulepreload" crossorigin href="/static/js/echarts-B-6zdYn7.js">
+  <link rel="stylesheet" crossorigin href="/static/css/vendor-BgDCIyLK.css">
+  <link rel="stylesheet" crossorigin href="/static/css/element-plus-DJ6k5-GM.css">
+  <link rel="stylesheet" crossorigin href="/static/css/index-C48UUANs.css">
+</head>
+
+<body>
+  <div id="app"></div>
+  <div id="boot-loader">
+    <div class="ring"></div>
+    <div>系统加载中...</div>
+  </div>
+</body>
+
+</html>

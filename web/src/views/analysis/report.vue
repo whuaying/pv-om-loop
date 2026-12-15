@@ -1,0 +1,169 @@
+<template>
+  <div class="app-container pv-page">
+    <pv-page-header title="运维分析报告" description="巡检效率、缺陷闭环、电量恢复与少人化指标">
+      <template #actions>
+        <div class="pv-no-print pv-report-actions">
+          <el-button @click="station.exportWorkOrdersCsv()">导出工单CSV</el-button>
+          <el-button type="primary" @click="printReport">打印 / 导出PDF</el-button>
+        </div>
+      </template>
+    </pv-page-header>
+
+    <!-- 核心指标 -->
+    <div class="pv-grid pv-kpi-grid">
+      <pv-kpi-card label="巡检周期" :value="cycleText" unit="天" />
+      <pv-kpi-card label="缺陷定位" :value="k.avgLocateMin == null ? '暂无' : k.avgLocateMin" :unit="k.avgLocateMin == null ? '' : '分钟'" />
+      <pv-kpi-card label="工单闭环率" :value="k.closedOrderRate == null ? '暂无' : k.closedOrderRate" :unit="k.closedOrderRate == null ? '' : '%'" />
+      <pv-kpi-card label="预计日恢复电量" :value="fmt(k.recoveredKwh)" unit="kWh" tone="success" />
+    </div>
+
+    <div class="pv-grid">
+      <!-- 本次模拟结果 -->
+      <pv-panel-card class="pv-col-8" title="本次模拟结果 · 周期为规划目标" flush>
+        <pv-e-chart v-if="station.workOrders.length" :option="recoveryOption" :height="220" class="pv-report-chart" />
+        <el-table :data="station.workOrders" size="small">
+          <el-table-column label="工单" prop="code" min-width="140" />
+          <el-table-column label="缺陷" min-width="160">
+            <template #default="{ row }">
+              <span class="pv-cell-ellipsis">{{ row.title }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="位置" min-width="140">
+            <template #default="{ row }">
+              <span class="pv-cell-ellipsis">{{ row.location }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="90">
+            <template #default="{ row }">
+              <pv-status-tag :status="row.status" />
+            </template>
+          </el-table-column>
+          <el-table-column label="恢复电量" width="110">
+            <template #default="{ row }">{{ row.status === '已关闭' ? (row.creditedKwh ?? row.lossKwhPerDay) + ' kWh/日' : '待验收' }}</template>
+          </el-table-column>
+          <el-table-column label="关闭时间" min-width="150">
+            <template #default="{ row }">{{ row.closedAt || '—' }}</template>
+          </el-table-column>
+        </el-table>
+      </pv-panel-card>
+
+      <!-- 验收进度与结论 -->
+      <pv-panel-card class="pv-col-4" title="工单验收进度">
+        <p class="pv-progress-text">已关闭 {{ closed.length }} 单，待验收或处理中 {{ station.workOrders.length - closed.length }} 单</p>
+        <el-progress :percentage="percent" :stroke-width="14" />
+        <h3 class="pv-section-title">报告结论</h3>
+        <p class="pv-note">系统以无人机自动巡检扩大复杂地形覆盖，以组串电气数据减少无效飞行，以工单状态机连接现场处置和复飞验证，形成可审计闭环。</p>
+        <div class="pv-timeline pv-report-timeline">
+          <div v-for="(e, i) in reportEvents" :key="e.ts + i" class="pv-tl-item">
+            <div class="pv-tl-time">{{ e.ts }}</div>
+            <span>{{ e.text }}</span>
+          </div>
+        </div>
+      </pv-panel-card>
+    </div>
+  </div>
+</template>
+
+<script setup name="Report">
+import useStationStore from '@/store/modules/station'
+import { fmt } from '@/utils/format'
+import { useChartTheme } from '@/utils/chartTheme'
+
+const station = useStationStore()
+const k = computed(() => station.kpi)
+
+const closed = computed(() => station.workOrders.filter(w => w.status === '已关闭'))
+const percent = computed(() => {
+  const total = station.workOrders.length
+  return total ? Math.round(100 * closed.value.length / total) : 0
+})
+
+const cycleText = computed(() =>
+  k.value.manualCycleDays == null || k.value.targetCycleDays == null ? null : `${k.value.manualCycleDays}→${k.value.targetCycleDays}`
+)
+
+const reportEvents = computed(() => station.events.slice(-10).reverse())
+
+function printReport() {
+  window.print()
+}
+
+/* 各工单恢复电量柱状图：未关闭工单取 0 并在名称后标注（待验收） */
+const chartTheme = useChartTheme()
+const recoveryOption = computed(() => {
+  const t = chartTheme.value
+  const rows = station.workOrders
+  return {
+    grid: { left: 48, right: 16, top: 30, bottom: 28 },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: t.tooltipBg,
+      borderColor: t.axis,
+      textStyle: { color: t.text, fontSize: 12 },
+      valueFormatter: v => `${v} kWh/日`
+    },
+    xAxis: {
+      type: 'category',
+      data: rows.map(w => w.code + (w.status === '已关闭' ? '' : '（待验收）')),
+      axisLabel: { color: t.text, fontSize: 11, interval: 0, rotate: rows.length > 6 ? 30 : 0 },
+      axisLine: { lineStyle: { color: t.axis } },
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      name: 'kWh/日',
+      nameTextStyle: { color: t.text },
+      axisLabel: { color: t.text, fontSize: 11 },
+      splitLine: { lineStyle: { color: t.line } }
+    },
+    series: [
+      {
+        name: '恢复电量',
+        type: 'bar',
+        barMaxWidth: 36,
+        itemStyle: { color: t.series[0], borderRadius: [4, 4, 0, 0] },
+        data: rows.map(w => (w.status === '已关闭' ? (w.creditedKwh ?? w.lossKwhPerDay) || 0 : 0))
+      }
+    ]
+  }
+})
+</script>
+
+<style lang="scss" scoped>
+.pv-report-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.pv-report-chart {
+  margin-bottom: var(--space-3);
+}
+
+.pv-cell-ellipsis {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.pv-progress-text {
+  margin: 0 0 var(--space-2);
+  font-size: var(--pv-size);
+  color: var(--text-regular);
+}
+
+.pv-section-title {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--pv-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pv-report-timeline {
+  margin-top: var(--space-3);
+}
+</style>

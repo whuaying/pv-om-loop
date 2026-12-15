@@ -1,0 +1,339 @@
+<template>
+  <div class="app-container pv-page pv-mobile-page">
+    <pv-page-header title="移动端运维视图" description="现场人员按工单导航、处理、拍照、申请复核" />
+
+    <div class="pv-grid">
+      <!-- 左列：现场作业 -->
+      <div class="pv-stack pv-col-5">
+        <el-select
+          v-model="selectedId"
+          aria-label="选择工单"
+          placeholder="选择工单"
+          class="pv-mobile-select"
+        >
+          <el-option v-for="x in station.workOrders" :key="x.id" :label="`${x.code} · ${x.status}`" :value="x.id" />
+        </el-select>
+
+        <!-- 离线待办 -->
+        <div v-if="queueCount > 0" class="pv-strip">
+          <b>本机待同步 {{ queueCount }} 条</b>
+          <span>
+            <el-button link type="primary" @click="station.flushQueue()">同步待办</el-button>
+            <el-button link @click="station.dropQueued()">放弃首条</el-button>
+          </span>
+        </div>
+
+        <template v-if="o">
+          <!-- 工单与导航 -->
+          <pv-panel-card>
+            <h3 class="pv-mobile-title">{{ o.title }}</h3>
+            <div class="pv-mobile-meta">
+              <span class="pv-mono">{{ o.code }}</span> · {{ o.priority }} ·
+              <pv-status-tag :status="o.status" />
+            </div>
+            <div class="pv-nav-row">
+              <div class="pv-nav-text">
+                <b>{{ nav.distanceM ?? '—' }} 米 · 约 {{ nav.etaMin ?? '—' }} 分钟</b>
+                <div class="pv-note">{{ nav.route }}</div>
+              </div>
+              <el-button size="small" @click="showNav">场内导航 ↗</el-button>
+            </div>
+            <div class="pv-note">{{ o.location }}</div>
+          </pv-panel-card>
+
+          <!-- 处理步骤与拍照 -->
+          <pv-panel-card>
+            <el-collapse class="pv-safety">
+              <el-collapse-item title="现场安全与处置建议">
+                <p class="pv-safety-text">按现场安全规程执行断电验电等必要确认。{{ o.recommendation }}</p>
+              </el-collapse-item>
+            </el-collapse>
+
+            <h3 class="pv-section-title">处理步骤</h3>
+            <div v-for="(label, i) in steps" :key="label + i" class="pv-step" :class="{ 'is-done': i < stepIndex, 'is-active': i === stepIndex }">
+              <span class="pv-step-num">{{ i < stepIndex ? '✓' : i + 1 }}</span>
+              <span>{{ label }}</span>
+              <small>{{ i < stepIndex ? '已完成' : i === stepIndex ? '当前步骤' : '待开始' }}</small>
+            </div>
+
+            <label class="photo-btn" :class="{ 'is-busy': uploading }">
+              拍照或选图
+              <input hidden type="file" accept="image/*" capture="environment" @change="onPhoto">
+            </label>
+            <el-button v-if="o.hasPhoto" class="pv-photo-view" size="small" :loading="photoLoading" @click="viewPhoto">查看照片</el-button>
+            <div class="pv-note">每单保留最新一张，离线时暂存本机</div>
+
+            <div v-if="o.recoveryMetrics" class="pv-proof">{{ metricsText(o.recoveryMetrics) }}</div>
+
+            <div class="pv-mobile-actions-bar">
+              <pv-order-actions :order="o" class="pv-mobile-actions" />
+            </div>
+          </pv-panel-card>
+
+          <!-- 通知中心 -->
+          <pv-panel-card title="通知中心" flush>
+            <ul v-if="notifications.length" class="pv-msg-list">
+              <li v-for="(l, i) in notifications" :key="l.id + i" class="pv-msg-item">
+                <b>{{ l.action }}</b>
+                <span class="pv-note">{{ l.summary }}</span>
+              </li>
+            </ul>
+            <div v-else class="pv-note pv-msg-empty">暂无通知</div>
+          </pv-panel-card>
+        </template>
+
+        <pv-panel-card v-else>
+          <app-empty-state text="暂无工单，请先完成 AI 缺陷确认。" />
+        </pv-panel-card>
+      </div>
+
+      <!-- 右列：演示说明与详情 -->
+      <pv-panel-card class="pv-col-7" title="演示操作说明">
+        <p class="pv-note">本页与工单中心同步。可按“派发 → 接单 → 到达 → 处理 → 复飞 → 关闭”逐步点击，也可在演示控制台启动自动巡演。</p>
+        <template v-if="o">
+          <pv-order-detail :order="o" />
+          <h3 class="pv-section-title">流转时间线</h3>
+          <div class="pv-timeline">
+            <div v-for="(e, i) in o.events" :key="e.ts + i" class="pv-tl-item">
+              <div class="pv-tl-time">{{ e.ts }}</div>
+              <b>{{ e.action }}</b>
+              <div v-if="e.note" class="pv-note">{{ e.note }}</div>
+            </div>
+          </div>
+        </template>
+      </pv-panel-card>
+    </div>
+
+    <!-- 照片查看 -->
+    <el-dialog v-model="photoVisible" title="现场照片" width="min(720px, 92vw)" destroy-on-close>
+      <el-image v-if="photoUrl" :src="photoUrl" fit="contain" class="pv-photo" hide-on-click-modal />
+    </el-dialog>
+  </div>
+</template>
+
+<script setup name="Mobile">
+import { ElMessage } from 'element-plus'
+import useStationStore from '@/store/modules/station'
+import { queueLength } from '@/utils/offlineQueue'
+import { labRoute } from '@/utils/lab'
+import { metricsText } from '@/utils/status'
+import { getPhoto } from '@/api/station'
+import { errorMessage } from '@/utils/request'
+
+const station = useStationStore()
+
+const o = computed(() => station.workOrder(station.selectedWO) || station.workOrders[0])
+
+const stepIndex = computed(() => ({ 待派发: 0, 待接单: 1, 已接单: 2, 已到达: 3, 处理中: 4, 待复核: 5, 已关闭: 6 }[o.value?.status] ?? 0))
+
+// 第 6 步文案随复飞状态变化，最后一步为关闭
+const steps = computed(() => {
+  const cur = o.value
+  if (!cur) return []
+  return [
+    '派发工单',
+    '人员接单',
+    '到达现场',
+    '开始处理',
+    '现场处理与拍照提交',
+    cur.status === '已关闭' ? '复飞验收完成' : cur.verifyPassed ? '复飞通过，等待验收' : '复飞验证',
+    '关闭'
+  ]
+})
+
+// 场内导航：随道路通行状态与 A05/A06 清洁通道变化
+const nav = computed(() => labRoute(station.road, o.value?.stringId === 'A05/A06'))
+
+function showNav() {
+  ElMessage.info(nav.value.route)
+}
+
+/* ---------- 工单选择 ---------- */
+const selectedId = computed({
+  get: () => o.value?.id,
+  set: v => station.selectWO(v)
+})
+
+/* ---------- 离线待办（localStorage 非响应式，借 store 状态触发重算） ---------- */
+const queueCount = computed(() => {
+  void station.loaded
+  void station.offline
+  return queueLength()
+})
+
+/* ---------- 拍照上传与查看 ---------- */
+const uploading = ref(false)
+const photoLoading = ref(false)
+const photoVisible = ref(false)
+const photoUrl = ref('')
+
+async function onPhoto(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  uploading.value = true
+  try {
+    await station.uploadPhoto(file, o.value.id)
+  } catch (err) {
+    ElMessage.error(errorMessage(err))
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function viewPhoto() {
+  if (!o.value) return
+  photoLoading.value = true
+  try {
+    const res = await getPhoto(o.value.id)
+    if (!res.data) {
+      ElMessage.info('照片暂不可用')
+      return
+    }
+    photoUrl.value = res.data
+    photoVisible.value = true
+  } catch (err) {
+    ElMessage.error(errorMessage(err))
+  } finally {
+    photoLoading.value = false
+  }
+}
+
+/* ---------- 通知中心 ---------- */
+const notifications = computed(() => station.integrationLogs.filter(l => l.connector === 'message').slice(0, 4))
+</script>
+
+<style lang="scss" scoped>
+.pv-mobile-select {
+  width: 100%;
+}
+
+.pv-mobile-title {
+  margin: 0;
+  font-size: var(--pv-large);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.pv-mobile-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  margin-top: 2px;
+  font-size: var(--pv-small);
+  color: var(--text-secondary);
+}
+
+.pv-nav-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+
+  .pv-nav-text {
+    min-width: 0;
+
+    b {
+      font-size: var(--pv-size);
+      color: var(--text-primary);
+    }
+  }
+}
+
+.pv-section-title {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--pv-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pv-safety {
+  margin-bottom: var(--space-2);
+
+  .pv-safety-text {
+    margin: 0;
+    font-size: var(--pv-size);
+    line-height: 1.7;
+    color: var(--text-regular);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 拍照：虚线边框通栏按钮 */
+.photo-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border-base);
+  border-radius: var(--radius-md);
+  color: var(--text-regular);
+  font-size: var(--pv-size);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--transition-fast) var(--ease-in-out), color var(--transition-fast) var(--ease-in-out), background-color var(--transition-fast) var(--ease-in-out);
+
+  &:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    background: var(--bg-hover);
+  }
+
+  &.is-busy {
+    pointer-events: none;
+    opacity: 0.6;
+  }
+}
+
+.pv-photo-view {
+  margin-top: var(--space-2);
+}
+
+/* 窄屏时操作区固定在底部，页面底部留出空间 */
+.pv-mobile-actions-bar {
+  margin-top: var(--space-3);
+}
+
+@media screen and (max-width: 768px) {
+  .pv-mobile-page {
+    padding-bottom: 90px;
+  }
+}
+
+.pv-msg-list {
+  margin: 0;
+  padding: var(--space-1) 0 0;
+  list-style: none;
+}
+
+.pv-msg-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) 0;
+
+  + .pv-msg-item {
+    border-top: 1px solid var(--border-lighter);
+  }
+
+  b {
+    font-size: var(--pv-size);
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+}
+
+.pv-msg-empty {
+  padding: var(--space-2) 0;
+}
+</style>

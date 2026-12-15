@@ -1,0 +1,185 @@
+/* Hallmark · v2.0.0 · redesign: full · scope: app
+ * 全局样式入口：tokens（设计规范）→ 基础 → 组件覆写 → 布局 → 业务
+ */
+@use './tokens.scss';
+@use './mixin.scss';
+@use './transition.scss';
+@use './element-ui.scss';
+@use './element-plus.scss';
+@use './auth.scss';
+@use './sidebar.scss';
+@use './btn.scss';
+@use './yunshu.scss';
+
+html {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+body {
+  height: 100%;
+  margin: 0;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+}
+
+label {
+  font-weight: 700;
+}
+
+#app {
+  height: 100%;
+}
+
+*,
+*:before,
+*:after {
+  box-sizing: inherit;
+}
+
+.no-padding {
+  padding: 0px !important;
+}
+
+.padding-content {
+  padding: 4px 0;
+}
+
+a:focus,
+a:active {
+  outline: none;
+}
+
+a,
+a:focus,
+a:hover {
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+}
+
+div:focus {
+  outline: none;
+}
+
+.fr {
+  float: right;
+}
+
+.fl {
+  float: left;
+}
+
+.pr-5 {
+  padding-right: 5px;
+}
+
+.pl-5 {
+  padding-left: 5px;
+}
+
+.block {
+  display: block;
+}
+
+.pointer {
+  cursor: pointer;
+}
+
+.inlineBlock {
+  display: block;
+}
+
+.clearfix {
+  &:after {
+    visibility: hidden;
+    display: block;
+    font-size: 0;
+    content: " ";
+    clear: both;
+    height: 0;
+  }
+}
+
+aside {
+  background: var(--bg-muted);
+  padding: var(--space-2) var(--space-6);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-md);
+  display: block;
+  line-height: 32px;
+  font-size: var(--text-lg);
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  a {
+    color: var(--color-primary);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-primary-hover);
+    }
+  }
+}
+
+// main-container 全局样式
+.app-container {
+  padding: var(--space-4) var(--space-5);
+}
+
+.components-container {
+  margin: var(--space-8) var(--space-12);
+  position: relative;
+}
+
+.text-center {
+  text-align: center
+}
+
+.sub-navbar {
+  height: 50px;
+  line-height: 50px;
+  position: relative;
+  width: 100%;
+  text-align: right;
+  padding-right: 20px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-light);
+
+  .subtitle {
+    font-size: 20px;
+    color: var(--text-primary);
+  }
+
+  &.draft,
+  &.deleted {
+    background: var(--bg-muted);
+  }
+}
+
+.link-type,
+.link-type:focus {
+  color: var(--color-primary);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-primary-hover);
+  }
+}
+
+.filter-container {
+  padding-bottom: 10px;
+
+  .filter-item {
+    display: inline-block;
+    vertical-align: middle;
+    margin-bottom: 10px;
+  }
+}

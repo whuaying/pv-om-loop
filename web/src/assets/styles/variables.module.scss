@@ -1,0 +1,60 @@
+/* Hallmark · v2.0.0 · redesign: full · scope: app
+ * SCSS 变量：供 JS 侧（Sidebar / Logo）读取与全局 @use。
+ * 全部视觉 Token 见 tokens.scss（CSS Variables 唯一来源）。
+ */
+
+// 侧边栏（深色主题 · Slate 深蓝）
+$menuText: #94a3b8;
+$menuActiveText: #ffffff;
+$menuBg: #0f172a;
+$menuHover: rgba(255, 255, 255, 0.06);
+
+// 浅色侧边栏（theme-light）
+$menuLightBg: #ffffff;
+$menuLightHover: #f1f5f9;
+$menuLightText: #334155;
+$menuLightActiveText: #2563eb;
+
+// 基础尺寸
+$base-sidebar-width: 220px;
+$sideBarWidth: 220px;
+$base-sidebar-width-collapsed: 64px;
+
+// 深色菜单细节
+$base-menu-color: #94a3b8;
+$base-menu-color-active: #ffffff;
+$base-menu-background: #0f172a;
+$base-sub-menu-background: rgba(0, 0, 0, 0.24);
+$base-sub-menu-hover: rgba(255, 255, 255, 0.06);
+
+// 语义色（与 tokens.scss 保持一致）
+$--color-primary: #2563eb;
+$--color-success: #16a34a;
+$--color-warning: #f59e0b;
+$--color-danger: #dc2626;
+$--color-info: #64748b;
+
+:export {
+  menuText: $menuText;
+  menuActiveText: $menuActiveText;
+  menuBg: $menuBg;
+  menuHover: $menuHover;
+  menuLightBg: $menuLightBg;
+  menuLightHover: $menuLightHover;
+  menuLightText: $menuLightText;
+  menuLightActiveText: $menuLightActiveText;
+  sideBarWidth: $sideBarWidth;
+  blue: #324157;
+  lightBlue: #333c46;
+  red: #C03639;
+  pink: #E65D6E;
+  green: #30B08F;
+  tiffany: #4AB7BD;
+  yellow: #FEC171;
+  panGreen: #30B08F;
+  colorPrimary: $--color-primary;
+  colorSuccess: $--color-success;
+  colorWarning: $--color-warning;
+  colorDanger: $--color-danger;
+  colorInfo: $--color-info;
+}
