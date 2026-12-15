@@ -61,6 +61,15 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
                     assert page.evaluate("document.querySelector('main').scrollWidth<=document.querySelector('main').clientWidth"),view
                 if view=="cleaning":
                     assert page.inner_text("main").count("建议清洗")==3
+                    if os.environ.get("WASH_SCREEN"):
+                        page.wait_for_function("!Cleaning.loading")
+                        page.wait_for_function("getComputedStyle(document.querySelector('#toast')).opacity==='0'",timeout=6500)
+                        page.screenshot(path=os.environ["WASH_SCREEN"])
+                    page.locator("#washParams summary").click()
+                    page.locator("input[name='13']").fill("1")
+                    page.locator("input[name='12']").fill("100")
+                    assert "本周期暂缓清洗" in page.inner_text("main")
+                    page.locator("input[name='13']").fill("0")
                     page.locator("input[name='4']").fill("50000")
                     assert "暂缓清洗" in page.inner_text("main")
                 if view=="value":

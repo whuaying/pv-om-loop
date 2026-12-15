@@ -193,6 +193,9 @@ class PvOmStateMachineTest(unittest.TestCase):
         self.assertEqual(len(server.STATE["defects"]),1)
         self.assertEqual(server.STATE["kpi"]["recoveredKwh"],178)
         self.assertEqual(server.STATE["kpi"]["closedOrderRate"],100)
+        samples=w["recoveryMetrics"]["washSample"]
+        self.assertEqual(set(samples),set(server.STATE["dustAreas"]))
+        self.assertTrue(all(0 < x["efficiency"] <= 1 and x["after"] > x["before"] for x in samples.values()))
         server.trigger_scenario("dust")
         self.inspect("A05-A06")
         self.assertEqual(len(server.STATE["defects"]),2)

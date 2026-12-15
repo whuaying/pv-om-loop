@@ -589,3 +589,9 @@ button.script-line:after{content:"›";margin-left:auto;color:var(--cyan)}
 .vparams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:14px;margin:14px 0}.vparams label{display:grid;gap:6px;font-size:var(--size)}.vparams input{width:100%;min-width:0;padding:10px;font-size:18px}
 [data-page=decision] .current-proof,[data-page=decision] p{overflow-wrap:anywhere}
 [data-page=value] .kpi .value,[data-page=cleaning] .kpi .value{overflow-wrap:anywhere;white-space:normal}
+
+[data-page=cleaning] .table-wrap{overflow-x:auto}
+[data-page=cleaning] summary{cursor:pointer;font-weight:650;padding:10px 0}
+[data-page=cleaning] .vparams input{border:1px solid var(--line);border-radius:8px;color:var(--text);background:transparent;font-variant-numeric:tabular-nums}
+[data-page=cleaning] .vparams input:focus{outline:2px solid #3284c2}
+[data-page=cleaning] .current-proof{overflow-wrap:anywhere}

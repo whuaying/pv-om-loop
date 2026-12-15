@@ -41,6 +41,7 @@ const App = {
   },
 
   setView(view) {
+    if(view==="cleaning")Cleaning.load();
     if(view==="decision")Decision.load();
     if(view==="assets")Assets.start();
     this.bigMap=false;this.view = view;
@@ -71,7 +72,7 @@ const App = {
         this.selectedDefect = this.state.defects[0].id;
       }
       if(!silent||!document.querySelector("main"))this.render();
-      else if(this.view==="cleaning")ValueLab.update();
+      else if(this.view==="cleaning")Cleaning.update();
       else if(this.view==="value")return;
       else if(this.view==="lab" && !document.activeElement.matches("input,select")){
         const mw=document.querySelector('input[name="mw"]');
@@ -216,7 +217,8 @@ const App = {
     switch (this.view) {
       case "assets": return Assets.view();
       case "decision": return Decision.view();
-      case "cleaning": case "value": return ValueLab.view();
+      case "cleaning": return Cleaning.view();
+      case "value": return ValueLab.view();
       case "lab": return Lab.view();
       case "pilot": return Pilot.view();
       case "gis": return this.gisView();

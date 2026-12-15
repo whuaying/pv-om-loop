@@ -82,14 +82,12 @@ const Decision={
 };
 
 const ValueLab={
-  cleaning:[["每区日电量 kWh",10000],["电价 元/kWh",.35],["收益周期 天",5],["恢复比例 %",80],["清洗 元/区",600],["用水 m³/区",5]],
   value:[["人工 人时",24],["协同 人时",8],["时薪 元",50],["人工里程 km",100],["协同里程 km",40],["车辆 元/km",2],["架次",4],["每架次 元",30],["飞行分钟",80],["每分钟 元",1],["年轮数",24],["新增年运维 元",6000],["新增投资 元",60000]],
   view(){
-    const clean=App.view==="cleaning";
-    return `<div class="page-head"><div><h2>${clean?"积灰清洗决策":"降本增效驾驶舱"}</h2><p>六方阵演示站 · 可编辑假设 · 未经企业验证</p></div><button class="btn" data-view="${clean?"value":"cleaning"}">${clean?"降本增效":"清洗决策"} →</button></div>
-    <section class="card"><h3>${clean?"清洗参数":"同覆盖、同检出水平假设下的投入"}</h3>
+    return `<div class="page-head"><div><h2>降本增效驾驶舱</h2><p>六方阵演示站 · 可编辑假设 · 未经企业验证</p></div><button class="btn" data-view="cleaning">清洗决策 →</button></div>
+    <section class="card"><h3>同覆盖、同检出水平假设下的投入</h3>
     <form class="vparams" onsubmit="return false" oninput="ValueLab.update()">${this[App.view].map(([name,v],i)=>`<label>${name}<input type="number" required min="0" max="${name.includes("%")?100:1e8}" step="${["年轮数","架次","收益周期 天"].includes(name)?1:"any"}" name="${i}" value="${v}"></label>`).join("")}</form>
-    <p class="note">仅当前会话有效。${clean?"随电流刷新估算，未计降雨和再次积灰。":"人时和里程手工输入。请避免架次和分钟费用重复计费，未计清洗收益。"}</p></section><div id="vresult">${this.result()}</div>`
+    <p class="note">仅当前会话有效。人时和里程手工输入。请避免架次和分钟费用重复计费，未计清洗收益。</p></section><div id="vresult">${this.result()}</div>`
   },
   update(){
     const form=document.querySelector(".vparams"),div=document.querySelector("#vresult");
@@ -102,23 +100,6 @@ const ValueLab={
     const p=this[App.view].map(x=>x[1]),n=v=>v.toLocaleString("zh-CN",{maximumFractionDigits:2});
     const summary=rows=>`<div class="grid summary mt12">${rows.map(([name,v,unit])=>App.kpiCard(name,v==null?"—":n(v),unit,"模拟测算")).join("")}</div>`;
     const table=(titles,rows,note)=>`<section class="card table-wrap mt12"><table class="table"><thead><tr>${titles.map(t=>`<th>${t}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${App.esc(String(v))}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="note">${note}</p></section>`;
-    if(App.view==="cleaning"){
-      const [energy,price,days,eff,wash,water]=p,s=App.state,ratio=x=>x.current/x.baseCurrent;
-      const refs=s.strings.filter(x=>x.status==="normal"&&!["A05","A06"].includes(x.arrayId)).map(ratio).filter(Number.isFinite);
-      const ref=refs.length?App.median(refs):0;
-      let net=0,count=0,skip=0;
-      const rows=s.arrays.map(a=>{
-        const group=s.strings.filter(x=>x.arrayId===a.id),fault=group.some(x=>x.status==="fault");
-        const valid=!fault&&ref>0&&group.length&&group.every(x=>Number.isFinite(ratio(x)));
-        const loss=valid?Math.max(0,1-App.median(group.map(ratio))/ref):0;
-        const gain=loss*energy*days*price*eff/100;
-        const candidate=valid&&s.scenario.dust&&["A05","A06"].includes(a.id);
-        const yes=candidate&&gain>wash;
-        if(yes){net+=gain-wash;count++}else if(valid)skip++;
-        return [a.id,valid?n(loss*100)+"%":"—",candidate?n(gain):"—",candidate?n(gain-wash):"—",fault?"先排查故障":!valid?"缺少对照":!candidate?"无积灰告警":yes?"建议清洗":"暂缓清洗"]
-      });
-      return summary([["建议清洗",count,"区"],["周期净收益",net,"元"],["对比全洗少支出",skip*wash,"元"],["预计少用水",skip*water,"m³"]])+table(["方阵","归一电流降幅","恢复收益 / 元","净收益 / 元","建议"],rows,"按各串电流与基准电流比值的中位数，对比非积灰区正常串。仅积灰告警区估算收益，故障及无对照区不计节省。净收益 = 降幅 × 日电量 × 周期 × 恢复比例 × 电价 − 清洗费。")
-    }
     const [manual,auto,rate,km,drive,unit,trips,fee,minutes,minute,rounds,fixed,buy]=p;
     const base=manual*rate+km*unit,cost=auto*rate+drive*unit+trips*fee+minutes*minute,annual=(base-cost)*rounds-fixed;
     const rows=[["保守 +20%",1.2],["基准",1],["乐观 −20%",.8]].map(([label,f])=>{

@@ -391,6 +391,7 @@ def seed_state():
         "events": [
             {"ts": ts(), "type": "system", "text": "演示数据初始化完成，等待巡检指令或异常注入。"}
         ],
+        "dustAreas": ["A05","A06"],
         "scenario": {"fuse": False, "dust": False, "active": None, "recovered": []},
         "scenarioEvents": {"fuse": None, "dust": None},
         "kpi": kpi,
@@ -766,7 +767,7 @@ def refresh_current_evidence(stage=None):
 def recalc_electrical(stage=None):
     w = STATE["station"]["weather"]
     g_factor = clamp(w["irradiance"] / 850.0, 0.25, 1.15)
-    dust_arrays = {"A05", "A06"} if STATE["scenario"]["dust"] else set()
+    dust_arrays = set(STATE["dustAreas"]) if STATE["scenario"]["dust"] else set()
     for s in STATE["strings"]:
         base = s["baseCurrent"] * g_factor
         if STATE["scenario"]["fuse"] and s["id"] == TARGET_STRING:
@@ -1067,6 +1068,10 @@ def create_defect_from_mission(mission: dict):
             elif wo.get("kind")=="dust":
                 observed=min(x["current"]/x["baseCurrent"] for x in STATE["strings"] if x["arrayId"] in ("A05","A06"))
                 wo["recoveryMetrics"]["normalizedCurrentAfter"]=round(observed,3)
+                for area,after in wash_ratios().items():
+                    sample=wo["recoveryMetrics"].get("washSample",{}).get(area)
+                    if sample and 0<=sample["before"]<1:
+                        sample.update(after=after,efficiency=clamp((after-sample["before"])/(1-sample["before"]),0,1))
                 passed=observed>.85
             else:
                 passed=True
@@ -1264,6 +1269,21 @@ def create_work_order(payload: dict):
     return wo
 
 
+def wash_ratios():
+    areas = STATE["dustAreas"]
+    refs = [x["power"]/x["baseCurrent"] for x in STATE["strings"]
+            if x["arrayId"] not in areas and x["status"]=="normal" and x["baseCurrent"]>0]
+    if len(refs)<2 or median(refs)<=0:
+        return {}
+    result = {}
+    for area in areas:
+        group=[x["power"]/x["baseCurrent"] for x in STATE["strings"]
+               if x["arrayId"]==area and x["baseCurrent"]>0]
+        if group:
+            result[area]=median(group)/median(refs)
+    return result
+
+
 def transition_work_order(wo_id: str, action: str, note: str = "", options: dict | None = None):
     wo = find(STATE["workOrders"], wo_id)
     if not wo:
@@ -1332,6 +1352,7 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         if is_clean:
             recovery_metrics = {
                 "method": "机器人+人工补扫",
+                "washSample": {k:{"before":v} for k,v in wash_ratios().items()},
                 "normalizedCurrentBefore": 0.68,
                 "normalizedCurrentAfter": 0.97 if verify_outcome == "pass" else 0.79,
                 "prBefore": 61.4,
@@ -1474,7 +1495,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         return False
 
-    server_version = "PVOMDemo/4.0"
+    server_version = "PVOMDemo/4.1"
 
     def log_message(self, fmt, *args):
         return
@@ -1521,7 +1542,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"code":0,"data":batch})
             if path=="/api/instance":
                 return self._json({"code":0,"data":{"product":"pv-om-demo","instance":INSTANCE,"role":self.role}})
-            if path in ("/decision.js","/lab.js","/assets.js","/pilot.js","/sw.js"):
+            if path in ("/cleaning.js","/decision.js","/lab.js","/assets.js","/pilot.js","/sw.js"):
                 return self._file(FRONTEND_DIR/path[1:],"application/javascript; charset=utf-8")
             if path=="/api/feed":
                 with LOCK: feed=DB.get_meta("feed")

@@ -35,7 +35,7 @@ def context(state):
         for p in [a["center"] for a in site["arrays"]]+[d["dock"] for d in site["fleet"]]:
             if len(p)!=3 or not all(type(n) in (float,int) and math.isfinite(n) for n in p):
                 raise ValueError()
-        ctx.update(site=site,siteId=site["siteId"],siteRevision=site["siteRevision"])
+        ctx.update(asOf=json.loads((SHARED/"request.json").read_text(encoding="utf-8-sig"))["asOf"],site=site,siteId=site["siteId"],siteRevision=site["siteRevision"])
         modules["场地"]=site["source"]
     except Exception:
         modules["场地"]="配置异常，暂停排程"
