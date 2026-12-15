@@ -1,0 +1,189 @@
+{
+  "code": 0,
+  "data": {
+    "schemaVersion": 1,
+    "siteId": "KQ-SIM",
+    "siteRevision": "sim-01",
+    "requestId": "R001",
+    "previewOnly": true,
+    "source": "mock",
+    "weatherRevision": "W1",
+    "routes": [
+      {
+        "jobId": "J01",
+        "droneId": "U01",
+        "arrayId": "A03",
+        "startSec": 0,
+        "endSec": 60,
+        "lengthM": 1079.8,
+        "points": [
+          {
+            "tSec": 0,
+            "enu": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tSec": 5,
+            "enu": [
+              0,
+              0,
+              30
+            ]
+          },
+          {
+            "tSec": 25,
+            "enu": [
+              500,
+              100,
+              30
+            ]
+          },
+          {
+            "tSec": 35,
+            "enu": [
+              500,
+              100,
+              30
+            ]
+          },
+          {
+            "tSec": 55,
+            "enu": [
+              0,
+              0,
+              30
+            ]
+          },
+          {
+            "tSec": 60,
+            "enu": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "jobId": "J02",
+        "droneId": "U02",
+        "arrayId": "A05",
+        "startSec": 0,
+        "endSec": 60,
+        "lengthM": 853.98,
+        "points": [
+          {
+            "tSec": 0,
+            "enu": [
+              600,
+              0,
+              0
+            ]
+          },
+          {
+            "tSec": 5,
+            "enu": [
+              600,
+              0,
+              30
+            ]
+          },
+          {
+            "tSec": 25,
+            "enu": [
+              300,
+              260,
+              30
+            ]
+          },
+          {
+            "tSec": 35,
+            "enu": [
+              300,
+              260,
+              30
+            ]
+          },
+          {
+            "tSec": 55,
+            "enu": [
+              600,
+              0,
+              30
+            ]
+          },
+          {
+            "tSec": 60,
+            "enu": [
+              600,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "jobId": "J03",
+        "droneId": "U01",
+        "arrayId": "A06",
+        "startSec": 60,
+        "endSec": 120,
+        "lengthM": 1187.12,
+        "points": [
+          {
+            "tSec": 0,
+            "enu": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "tSec": 5,
+            "enu": [
+              0,
+              0,
+              30
+            ]
+          },
+          {
+            "tSec": 25,
+            "enu": [
+              500,
+              260,
+              30
+            ]
+          },
+          {
+            "tSec": 35,
+            "enu": [
+              500,
+              260,
+              30
+            ]
+          },
+          {
+            "tSec": 55,
+            "enu": [
+              0,
+              0,
+              30
+            ]
+          },
+          {
+            "tSec": 60,
+            "enu": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "pending": []
+  }
+}

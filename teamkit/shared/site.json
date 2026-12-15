@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "siteId": "KQ-SIM",
+  "siteRevision": "sim-01",
+  "source": "mock",
+  "originLonLat": [
+    109,
+    40
+  ],
+  "frame": "ENU-m",
+  "verticalDatum": "local-demo-zero",
+  "verified": false,
+  "arrays": [
+    {
+      "id": "A01",
+      "center": [
+        100,
+        100,
+        0
+      ],
+      "sizeM": [
+        150,
+        100
+      ]
+    },
+    {
+      "id": "A02",
+      "center": [
+        300,
+        100,
+        0
+      ],
+      "sizeM": [
+        150,
+        100
+      ]
+    },
+    {
+      "id": "A03",
+      "center": [
+        500,
+        100,
+        0
+      ],
+      "sizeM": [
+        150,
+        100
+      ]
+    },
+    {
+      "id": "A04",
+      "center": [
+        100,
+        260,
+        0
+      ],
+      "sizeM": [
+        150,
+        100
+      ]
+    },
+    {
+      "id": "A05",
+      "center": [
+        300,
+        260,
+        0
+      ],
+      "sizeM": [
+        150,
+        100
+      ]
+    },
+    {
+      "id": "A06",
+      "center": [
+        500,
+        260,
+        0
+      ],
+      "sizeM": [
+        150,
+        100
+      ]
+    }
+  ],
+  "fleet": [
+    {
+      "id": "U01",
+      "dock": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "U02",
+      "dock": [
+        600,
+        0,
+        0
+      ]
+    }
+  ]
+}
