@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# 运行数据与本地数据库
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/chrome-*/
+data/chrome-cdp/
+data/chrome-test/
+
+# 测试截图和临时文件（保留 docs/screenshots 中的正式材料）
+data/ui-*.png
+data/home.png
+*.log
+*.tmp
+
+# 本地配置
+.env
+.env.local

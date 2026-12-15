@@ -1,0 +1,1196 @@
+/* 沙戈荒光伏智能巡检闭环演示系统前端（原生 JS，无外部依赖） */
+const App = {
+  state: null,
+  view: "overview",
+  selectedWO: null,
+  selectedDefect: null,
+  timer: null,
+  runId: 0,
+  auto: false,
+  autoStep: "",
+  autoPaused: false,
+  autoSkip: false,
+  toastTimer: null,
+  gisLayers: { terrain: true, roads: true, heat: true, route: true, devices: true, fence: false },
+
+  async init() {
+    this.bindNav();
+    await this.refresh();
+    setInterval(() => this.refresh(true), 1500);
+  },
+
+  bindNav() {
+    document.addEventListener("click", (e) => {
+      const nav = e.target.closest("[data-view]");
+      if (nav) this.setView(nav.dataset.view);
+    });
+  },
+
+  setView(view) {
+    this.view = view;
+    this.render();
+  },
+
+  async refresh(silent = false) {
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      const json = await res.json();
+      if (json.code !== 0) throw new Error(json.message || "接口异常");
+      this.state = json.data;
+      if (!this.selectedWO && this.state.workOrders.length) {
+        this.selectedWO = this.state.workOrders[0].id;
+      }
+      if (!this.selectedDefect && this.state.defects.length) {
+        this.selectedDefect = this.state.defects[0].id;
+      }
+      this.render();
+    } catch (err) {
+      if (!silent) this.toast("服务连接失败：" + err.message);
+    }
+  },
+
+  async api(path, options = {}) {
+    const res = await fetch(path, {
+      method: options.method || "POST",
+      headers: { "Content-Type": "application/json" },
+      body: options.body ? JSON.stringify(options.body) : "{}",
+    });
+    const json = await res.json();
+    if (json.code !== 0) throw new Error(json.message || "操作失败");
+    await this.refresh();
+    return json.data;
+  },
+
+  toast(text) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  },
+
+  esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[m]));
+  },
+
+  fmt(n, digits = 1) {
+    return Number(n || 0).toLocaleString("zh-CN", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  },
+
+  arrayCode(target) {
+    const m = String(target || "").match(/A\d{2}/);
+    return m ? m[0] : "A03";
+  },
+
+  median(values) {
+    const a = values.slice().sort((x, y) => x - y);
+    const mid = Math.floor(a.length / 2);
+    return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+  },
+
+  cv(strings) {
+    if (!strings.length) return 0;
+    const avg = strings.reduce((s, x) => s + x.current, 0) / strings.length;
+    const variance = strings.reduce((s, x) => s + Math.pow(x.current - avg, 2), 0) / Math.max(1, strings.length - 1);
+    return avg ? Math.sqrt(variance) / avg * 100 : 0;
+  },
+
+  statusBadge(status) {
+    const map = {
+      "活动": "red", "紧急": "red", "fault": "red", "待复核": "yellow", "处理中": "yellow",
+      "飞行中": "blue", "执行中": "blue", "排队中": "gray", "待确认": "yellow",
+      "已关闭": "green", "completed": "green", "已转工单": "blue", "已确认": "blue",
+      "待派发": "gray", "待接单": "yellow", "已接单": "blue", "已到达": "blue", "正常": "green",
+      "失败": "red", "待重试": "yellow", "需返工": "red", "模拟故障": "red", "已恢复": "green",
+    };
+    return `<span class="badge ${map[status] || "gray"}">${this.esc(status)}</span>`;
+  },
+
+  render() {
+    if (!this.state) return;
+    const app = document.getElementById("app");
+    app.innerHTML = `
+      ${this.topbar()}
+      <main class="main">${this.renderView()}</main>
+    `;
+  },
+
+  topbar() {
+    const navs = [
+      ["overview", "集控大屏"], ["gis", "GIS孪生"], ["monitor", "组串监测"], ["missions", "巡检任务"],
+      ["ai", "AI诊断"], ["orders", "工单中心"], ["mobile", "移动运维"],
+      ["integrations", "系统集成"], ["report", "分析报告"], ["console", "演示控制台"],
+    ];
+    return `
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-logo"></div>
+          <div>
+            <h1>沙戈荒光伏智能巡检闭环平台</h1>
+            <p>某沙戈荒光伏基地（演示） · 复杂地形少人化运维</p>
+          </div>
+        </div>
+        <nav class="nav">
+          ${navs.map(([k, n]) => `<button data-view="${k}" class="${this.view === k ? "active" : ""}">${n}</button>`).join("")}
+        </nav>
+        <div class="top-status"><span class="live-dot"></span>模拟数据实时运行</div>
+      </header>`;
+  },
+
+  renderView() {
+    switch (this.view) {
+      case "gis": return this.gisView();
+      case "monitor": return this.monitorView();
+      case "missions": return this.missionsView();
+      case "ai": return this.aiView();
+      case "orders": return this.ordersView();
+      case "mobile": return this.mobileView();
+      case "integrations": return this.integrationsView();
+      case "report": return this.reportView();
+      case "console": return this.consoleView();
+      default: return this.overviewView();
+    }
+  },
+
+  kpiCard(label, value, unit, sub, cls = "") {
+    return `<div class="card kpi"><div class="label">${label}</div><div class="value ${cls}">${value}<span class="unit">${unit}</span></div><div class="sub">${sub}</div></div>`;
+  },
+
+  overviewView() {
+    const k = this.state.kpi;
+    const activeAlarms = this.state.alarms.filter(a => ["活动", "处理中"].includes(a.status));
+    return `
+      <div class="page-head">
+        <div><h2>基地运行总览</h2><p>无人机面扫描、组串数据触发、地面装备补点、工单闭环处置</p></div>
+        <div class="actions">
+          <button class="btn warn" onclick="App.trigger('fuse')">注入组串故障</button>
+          <button class="btn" onclick="App.trigger('dust')">注入沙尘积灰</button>
+          <button class="btn primary" onclick="App.setView('console')">自动巡演</button>
+        </div>
+      </div>
+      <div class="grid kpi-grid">
+        ${this.kpiCard("装机容量", k.capacityMw, "MW", `风电 ${k.windMw} MW / 组件 ${this.fmt(k.panelCount, 0)} 块`)}
+        ${this.kpiCard("当前PR", this.fmt(k.pr), "%", "系统能效比", "up")}
+        ${this.kpiCard("今日发电", this.fmt(k.todayGenerationMwh), "MWh", "模拟辐照 842 W/m²")}
+        ${this.kpiCard("巡检周期", k.currentCycleDays, "天", `原人工 ${k.manualCycleDays} 天 / 目标 ${k.targetCycleDays} 天`, "up")}
+        ${this.kpiCard("待处置工单", k.pendingOrders || 0, "单", `活动告警 ${k.openAlarms || 0} 条`, (k.pendingOrders ? "warn-text" : "up"))}
+        ${this.kpiCard("估算日损失", this.fmt(k.estimatedLossKwh), "kWh", `已恢复 ${this.fmt(k.recoveredKwh)} kWh`, "down")}
+      </div>
+      <div class="grid two-col mt12">
+        <div class="card map-wrap">
+          <h3>光伏方阵与装备态势 <span class="tag">SVG 数字孪生示意，不依赖外部地图</span></h3>
+          ${this.plantMap()}
+        </div>
+        <div class="grid" style="grid-template-rows:auto auto; gap:14px;">
+          <div class="card">
+            <h3>实时告警 <span class="tag">${activeAlarms.length} 条未闭环</span></h3>
+            <div class="list">
+              ${activeAlarms.length ? activeAlarms.slice(0, 5).map(a => `
+                <div class="list-item ${a.level === "紧急" ? "selected" : ""}">
+                  <div class="list-title"><span>${this.esc(a.title)}</span>${this.statusBadge(a.level)}</div>
+                  <div class="list-meta">${this.esc(a.location)} · ${a.ts}</div>
+                </div>`).join("") : `<div class="empty">当前无活动告警，可从右上角注入演示场景</div>`}
+            </div>
+          </div>
+          <div class="card">
+            <h3>运行事件流</h3>
+            <div class="list">
+              ${this.state.events.slice(-8).reverse().map(e => `
+                <div class="list-item"><div class="list-meta"><b style="color:#cfe6ff">${e.ts}</b><br>${this.esc(e.text)}</div></div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  plantMap() {
+    const arrays = this.state.arrays;
+    const activeMission = this.state.missions.find(m => ["飞行中", "执行中", "排队中"].includes(m.status));
+    let drone = null;
+    if (activeMission) {
+      const code = this.arrayCode(activeMission.target);
+      const a = arrays.find(x => x.id === code) || arrays[2];
+      const p = Math.min(1, activeMission.progress / 100);
+      const sx = 690, sy = 365, tx = a.x + a.w / 2, ty = a.y + a.h / 2;
+      drone = { x: sx + (tx - sx) * p, y: sy + (ty - sy) * p, tx, ty };
+    }
+    return `
+      <svg class="plant-svg" viewBox="0 0 760 430" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id="sandDots" width="28" height="28" patternUnits="userSpaceOnUse">
+            <circle cx="3" cy="4" r="1" fill="rgba(255,220,150,.12)"/>
+          </pattern>
+        </defs>
+        <rect width="760" height="430" fill="url(#sandDots)"/>
+        <path d="M0,350 C130,315 210,390 350,350 S610,310 760,355" fill="none" stroke="rgba(214,178,105,.18)" stroke-width="18"/>
+        ${arrays.map(a => `
+          <g onclick="App.setView('monitor')" style="cursor:pointer">
+            <rect class="array-rect ${a.status}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}"/>
+            <text class="array-label" x="${a.x + 12}" y="${a.y + 24}">${a.code}</text>
+            <text class="array-sub" x="${a.x + 12}" y="${a.y + 43}">${a.stringCount} 串 · ${a.status === "fault" ? "故障" : a.status === "warning" ? "预警" : "正常"}</text>
+            ${Array.from({ length: 6 }).map((_, r) => Array.from({ length: 3 }).map((__, c) =>
+              `<rect x="${a.x + 14 + c * 61}" y="${a.y + 58 + r * 12}" width="48" height="7" rx="1.5" fill="${a.status === "fault" && a.id === "A03" && r === 2 && c === 1 ? "rgba(255,92,122,.9)" : "rgba(125,190,255,.28)"}"/>`
+            ).join("")).join("")}
+          </g>`).join("")}
+        <g>
+          <rect class="nest" x="650" y="330" width="72" height="48" rx="10"/>
+          <text x="662" y="359" fill="#c9ffe9" font-size="12" font-weight="700">机巢02</text>
+          <text x="660" y="374" fill="#7fa4c9" font-size="9">自动充换电</text>
+        </g>
+        <g>
+          <rect x="330" y="382" width="105" height="34" rx="8" fill="rgba(155,140,255,.16)" stroke="rgba(155,140,255,.5)"/>
+          <text x="348" y="404" fill="#ded9ff" font-size="12">升压站/机器人</text>
+        </g>
+        ${drone ? `
+          <path class="route" d="M690,354 Q${(drone.x + drone.tx) / 2},${Math.min(drone.y, drone.ty) - 50} ${drone.tx},${drone.ty}"/>
+          <circle class="drone-dot" cx="${drone.x}" cy="${drone.y}" r="7"/>
+          <circle cx="${drone.x}" cy="${drone.y}" r="14" fill="none" stroke="rgba(53,224,255,.35)"/>
+          <text x="${drone.x + 12}" y="${drone.y - 8}" fill="#bff6ff" font-size="11">${Math.round(activeMission.progress)}%</text>
+        ` : ""}
+      </svg>`;
+  },
+
+  monitorView() {
+    const arrayId = "A03";
+    const strings = this.state.strings.filter(s => s.arrayId === arrayId);
+    const med = this.median(strings.map(s => s.current));
+    const cv = this.cv(strings);
+    const target = strings.find(s => s.id === "A03-S11");
+    return `
+      <div class="page-head">
+        <div><h2>组串级发电监测 · ${arrayId}</h2><p>同 MPPT 横向对比、电流离散率、辐照归一化与异常定位</p></div>
+        <div class="actions">
+          <button class="btn warn" onclick="App.trigger('fuse')">重新注入 S11 故障</button>
+          <button class="btn primary" onclick="App.createMission('inspect','A03')">派无人机复核</button>
+        </div>
+      </div>
+      <div class="grid kpi-grid">
+        ${this.kpiCard("同类电流中位数", this.fmt(med, 2), "A", "MPPT02 可比组串")}
+        ${this.kpiCard("电流离散率", this.fmt(cv, 1), "%", cv > 20 ? "超过20%，需排查" : cv > 10 ? "处于关注区间" : "一致性正常", cv > 10 ? "down" : "up")}
+        ${this.kpiCard("S11电流", this.fmt(target?.current, 2), "A", `电压 ${this.fmt(target?.voltage, 0)} V`, target?.status === "fault" ? "down" : "")}
+        ${this.kpiCard("S11温度", this.fmt(target?.temperature, 1), "℃", "异常时伴随热斑风险", target?.status === "fault" ? "warn-text" : "")}
+        ${this.kpiCard("估算日损失", this.fmt(this.state.kpi.estimatedLossKwh), "kWh", "按同类组串差值估算")}
+        ${this.kpiCard("诊断状态", target?.status === "fault" ? "异常" : "正常", "", "规则引擎每3秒计算")}
+      </div>
+      <div class="grid two-col mt12">
+        <div class="card">
+          <h3>12路组串实时电流 <span class="tag">单位 A</span></h3>
+          ${this.currentBars(strings)}
+        </div>
+        <div class="card">
+          <h3>S11 电流趋势</h3>
+          ${this.trendChart(target)}
+        </div>
+      </div>
+      <div class="card mt12">
+        <h3>组串明细</h3>
+        <table class="table">
+          <thead><tr><th>组串</th><th>MPPT</th><th>电流(A)</th><th>电压(V)</th><th>功率(kW)</th><th>温度(℃)</th><th>状态</th></tr></thead>
+          <tbody>
+            ${strings.map(s => `<tr>
+              <td><b>${s.code}</b><div class="list-meta">${s.id}</div></td><td>${s.mppt}</td>
+              <td>${this.fmt(s.current, 2)}</td><td>${this.fmt(s.voltage, 1)}</td><td>${this.fmt(s.power, 2)}</td>
+              <td>${this.fmt(s.temperature, 1)}</td><td>${this.statusBadge(s.status === "fault" ? "fault" : s.status === "warning" ? "处理中" : "正常")}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  },
+
+  currentBars(strings) {
+    const max = Math.max(...strings.map(s => s.current), 9);
+    return `<div class="bars">${strings.map(s => `
+      <div class="bar-col">
+        <div class="bar ${s.status}" style="height:${Math.max(8, s.current / max * 190)}px" title="${s.id} ${s.current}A"></div>
+        <span class="bar-label">${s.code}</span>
+      </div>`).join("")}</div>`;
+  },
+
+  trendChart(target) {
+    const w = 520, h = 210, pad = 28;
+    const fault = target?.status === "fault";
+    const pts = Array.from({ length: 30 }, (_, i) => {
+      let v = 8.15 + Math.sin(i / 3) * .12 + (Math.random() - .5) * .08;
+      if (fault && i > 17) v = .35 + Math.random() * .18;
+      if (!fault && this.state.scenario.recovered.includes("A03-S11") && i > 20) v = 8.0;
+      return [pad + i * ((w - pad * 2) / 29), h - pad - v / 9 * (h - pad * 2)];
+    });
+    const path = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    return `<svg class="chart-line" viewBox="0 0 ${w} ${h}">
+      ${[0, 2.25, 4.5, 6.75, 9].map(v => {
+        const y = h - pad - v / 9 * (h - pad * 2);
+        return `<g><line x1="${pad}" y1="${y}" x2="${w-pad}" y2="${y}" stroke="rgba(91,169,255,.12)"/><text x="4" y="${y+4}" fill="#7896b5" font-size="10">${v}</text></g>`;
+      }).join("")}
+      <path d="${path}" fill="none" stroke="${fault ? "#ff5c7a" : "#35e0ff"}" stroke-width="3"/>
+      ${pts.slice(-1).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${fault ? "#ff5c7a" : "#35e0ff"}"/>`).join("")}
+    </svg>`;
+  },
+
+  missionsView() {
+    return `
+      <div class="page-head">
+        <div><h2>无人机 / 机器人任务中心</h2><p>自动机巢、航线规划、巡检进度、复飞验证</p></div>
+        <div class="actions">
+          <button class="btn primary" onclick="App.createMission('inspect','A03')">A03 故障复核飞行</button>
+          <button class="btn" onclick="App.createMission('inspect','A05-A06')">积灰普查飞行</button>
+        </div>
+      </div>
+      <div class="grid two-col">
+        <div class="card">
+          <h3>任务列表</h3>
+          <div class="list">
+            ${this.state.missions.length ? this.state.missions.map(m => `
+              <div class="list-item">
+                <div class="list-title"><span>${m.id} · ${m.target}</span>${this.statusBadge(m.status)}</div>
+                <div class="list-meta">${this.esc(m.drone)} · ${m.ts}</div>
+                <div class="mt12" style="height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden">
+                  <div style="width:${m.progress}%;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:99px"></div>
+                </div>
+                <div class="list-meta mt12">${this.esc(m.result || "任务执行中，实时回传位置与采集状态...")}</div>
+              </div>`).join("") : `<div class="empty">暂无任务</div>`}
+          </div>
+        </div>
+        <div class="card">
+          <h3>装备编组</h3>
+          ${[
+            ["01号自动机巢", "A01 方阵西侧", "待命 / 电量100%", "green"],
+            ["02号自动机巢", "A03-A06 中部", "执行任务", "blue"],
+            ["履带式清洁机器人", "A05 清洁通道", "按清洁工单调度", "yellow"],
+            ["升压站巡检机器人", "330kV 汇集站", "定点值守", "green"],
+          ].map(x => `<div class="list-item"><div class="list-title"><span>${x[0]}</span>${this.statusBadge(x[2].split(" ")[0])}</div><div class="list-meta">${x[1]} · ${x[2]}</div></div>`).join("")}
+          <div class="note mt12">轨道机器人仅用于升压站、GIS室等固定设备区；光伏大场区以无人机广覆盖和地面装备定点复核为主，避免全场铺轨和软沙区通过性风险。</div>
+        </div>
+      </div>`;
+  },
+
+  aiView() {
+    const d = this.selectedDefect ? findId(this.state.defects, this.selectedDefect) : this.state.defects[0];
+    return `
+      <div class="page-head">
+        <div><h2>AI 缺陷诊断与组件定位</h2><p>可见光 + 红外 + 组串电气数据 + IV 曲线融合判定</p></div>
+        <div class="actions">
+          <button class="btn warn" onclick="App.trigger('fuse')">注入断路样本</button>
+          <button class="btn" onclick="App.trigger('dust')">注入积灰样本</button>
+        </div>
+      </div>
+      ${d ? `
+      <div class="grid ai-layout">
+        <div class="card">
+          <h3>${this.esc(d.type)} <span class="tag">${d.location}</span></h3>
+          <div class="evidence">
+            <div class="evidence-box"><div class="cap">可见光影像（模拟）</div><div class="visual ${d.thermalKind === "dust" ? "visible-pv" : "visible-pv"}">${d.thermalKind === "dust" ? '<div class="dust-layer"></div>' : ""}<div class="scan-line"></div></div></div>
+            <div class="evidence-box"><div class="cap">红外热成像（模拟）</div><div class="visual thermal-pv">${d.thermalKind === "fuse" ? '<div class="hotspot"></div>' : '<div class="dust-layer"></div>'}<div class="scan-line"></div></div></div>
+          </div>
+          <div class="grid two-col mt12">
+            <div>
+              <h3>IV 曲线特征</h3>
+              ${this.ivChart(d.ivCurve)}
+            </div>
+            <div>
+              <h3>诊断结论</h3>
+              <div class="ai-score">
+                <div class="ring" style="--p:${d.confidence}"><span>${d.confidence}%</span></div>
+                <div><b>${this.esc(d.type)}</b><div class="note mt12">${this.esc(d.summary)}</div></div>
+              </div>
+              <div class="kv mt12">
+                <div class="k">定位</div><div>${this.esc(d.location)}</div>
+                <div class="k">日损失</div><div class="warn-text">约 ${d.lossKwhPerDay} kWh/日</div>
+                <div class="k">建议</div><div>${this.esc(d.recommendation)}</div>
+              </div>
+              <button class="btn success mt12" ${d.status === "已转工单" || d.status === "已关闭" ? "disabled" : ""} onclick="App.confirmDefect('${d.id}')">
+                ${d.workOrderId ? "已生成工单" : "确认并生成工单"}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>缺陷队列</h3>
+          <div class="list">
+            ${this.state.defects.map(x => `
+              <div class="list-item ${x.id === d.id ? "selected" : ""}" onclick="App.selectDefect('${x.id}')">
+                <div class="list-title"><span>${this.esc(x.type)}</span>${this.statusBadge(x.status)}</div>
+                <div class="list-meta">${x.location}<br>${x.ts} · 置信度 ${x.confidence}%</div>
+              </div>`).join("")}
+          </div>
+        </div>
+      </div>` : `<div class="card"><div class="empty">暂无 AI 缺陷。请先注入故障并执行无人机复核。<br><br>
+        <button class="btn warn" onclick="App.trigger('fuse')">注入组串故障</button>
+        <button class="btn primary" onclick="App.createMission('inspect','A03')">执行复核飞行</button>
+      </div></div>`}
+    `;
+  },
+
+  ivChart(curve) {
+    if (!curve) return "";
+    const w = 360, h = 190, pad = 28;
+    const path = curve.map((p, i) => {
+      const x = pad + p[0] / 720 * (w - pad * 2);
+      const y = h - pad - p[1] / 9 * (h - pad * 2);
+      return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:190px">
+      <line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="rgba(91,169,255,.25)"/>
+      <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h-pad}" stroke="rgba(91,169,255,.25)"/>
+      <path d="${path}" fill="none" stroke="#ffd166" stroke-width="3"/>
+      <text x="${w/2-30}" y="${h-6}" fill="#7896b5" font-size="10">电压 V</text>
+      <text x="5" y="20" fill="#7896b5" font-size="10">电流 A</text>
+    </svg>`;
+  },
+
+  ordersView() {
+    const statuses = ["待派发", "待接单", "处理中", "待复核", "已关闭"];
+    const selected = this.selectedWO ? findId(this.state.workOrders, this.selectedWO) : this.state.workOrders[0];
+    return `
+      <div class="page-head">
+        <div><h2>工单中心</h2><p>缺陷、备件、人员、处理记录与复飞验证全链路留痕</p></div>
+        <div class="actions"><button class="btn" onclick="App.setView('mobile')">打开移动运维视图</button></div>
+      </div>
+      <div class="kanban">
+        ${statuses.map(st => {
+          const items = this.state.workOrders.filter(o => o.status === st || (st === "处理中" && ["已接单", "已到达"].includes(o.status)));
+          return `<div class="column"><h4><span>${st}</span><span>${items.length}</span></h4>
+            ${items.map(o => this.orderCard(o, selected?.id)).join("") || `<div class="empty">暂无</div>`}
+          </div>`;
+        }).join("")}
+      </div>
+      ${selected ? this.orderDetail(selected) : ""}
+    `;
+  },
+
+  orderCard(o, selectedId) {
+    return `<div class="order-card ${o.id === selectedId ? "selected" : ""}" onclick="App.selectWO('${o.id}')">
+      <div class="order-title">${this.esc(o.title)}</div>
+      <div class="order-meta">${o.code}<br>${this.esc(o.location)}<br>${o.assignee || "待分配责任人"} · ${o.priority}</div>
+    </div>`;
+  },
+
+  orderDetail(o) {
+    return `<div class="grid detail-grid mt12">
+      <div class="card">
+        <h3>${o.code} · ${this.esc(o.title)} ${this.statusBadge(o.status)}</h3>
+        <div class="kv">
+          <div class="k">位置</div><div>${this.esc(o.location)}</div>
+          <div class="k">责任人</div><div>${this.esc(o.assignee || "待派发")}</div>
+          <div class="k">优先级</div><div>${this.esc(o.priority)}</div>
+          <div class="k">损失估算</div><div>${o.lossKwhPerDay ? o.lossKwhPerDay + " kWh/日" : "—"}</div>
+          <div class="k">处理建议</div><div>${this.esc(o.recommendation)}</div>
+          <div class="k">备件/工器具</div><div>${(o.spareParts || []).length ? this.esc(o.spareParts.join("、")) : "派发后自动带出"}</div>
+          <div class="k">处理结果</div><div>${o.result ? this.esc(o.result.note) : "尚未提交"}</div>
+          ${o.recoveryMetrics ? `<div class="k">处理后指标</div><div>${this.metricsText(o.recoveryMetrics)}</div>` : ""}
+          ${o.cleaningEffect ? `<div class="k">清洁效果</div><div>${this.cleaningText(o.cleaningEffect)}</div>` : ""}
+          <div class="k">复飞验证</div><div>${o.verifyPassed ? '<span class="badge green">验证通过</span>' : o.status === "处理中" && o.events?.some(e => e.action.includes("不通过")) ? '<span class="badge red">上次复飞未通过，待返工</span>' : o.status === "待复核" ? '<span class="badge yellow">验证中</span>' : "待处理完成后发起"}</div>
+        </div>
+        <div class="pill-row mt12">${this.orderActions(o)}</div>
+      </div>
+      <div class="card">
+        <h3>流转时间线</h3>
+        <div class="timeline">
+          ${o.events.map(e => `<div class="tl-item"><div class="tl-time">${e.ts}</div><b>${this.esc(e.action)}</b>${e.note ? `<div class="note">${this.esc(e.note)}</div>` : ""}</div>`).join("")}
+        </div>
+      </div>
+    </div>`;
+  },
+
+  metricsText(m) {
+    if (m.normalizedCurrentAfter !== undefined) return this.cleaningText(m);
+    return `电流 ${m.currentBefore}A→${m.currentAfter}A，温度 ${m.temperatureBefore}℃→${m.temperatureAfter}℃`;
+  },
+
+  cleaningText(m) {
+    return `归一化电流 ${Math.round((m.normalizedCurrentBefore || 0) * 100)}%→${Math.round((m.normalizedCurrentAfter || 0) * 100)}%，PR ${m.prBefore}%→${m.prAfter}%`;
+  },
+
+  orderActions(o) {
+    const btn = (action, label, cls = "", extra = "") => `<button class="btn sm ${cls}" onclick="App.transition('${o.id}','${action}'${extra ? `, ${extra}` : ""})">${label}</button>`;
+    if (o.status === "待派发") return btn("dispatch", "派发给王建国", "primary");
+    if (o.status === "待接单") return btn("accept", "人员接单", "primary");
+    if (o.status === "已接单") return btn("arrive", "到达现场", "primary");
+    if (o.status === "已到达") return btn("process", "开始处理", "warn");
+    if (o.status === "处理中") return `
+      ${btn("complete", "提交并申请复飞", "success")}
+      ${btn("complete", "模拟复飞不通过", "ghost", "{verifyOutcome:'fail'}")}
+    `;
+    if (o.status === "待复核") return btn("close", o.verifyPassed ? "验证通过，关闭工单" : "等待复飞...", "success");
+    return `<span class="badge green">工单已关闭</span>`;
+  },
+
+  mobileView() {
+    const o = this.selectedWO ? findId(this.state.workOrders, this.selectedWO) : this.state.workOrders[0];
+    const stepIndex = { "待派发": 0, "待接单": 1, "已接单": 2, "已到达": 3, "处理中": 4, "待复核": 5, "已关闭": 6 }[o?.status] ?? 0;
+    return `
+      <div class="page-head"><div><h2>移动端运维视图</h2><p>现场人员按工单导航、处理、拍照、申请复核</p></div></div>
+      <div class="mobile-stage">
+        <div class="phone">
+          <div class="phone-notch"></div>
+          <div class="phone-body">
+            <div class="phone-title">运维工单</div>
+            ${o ? `
+              <div class="phone-card">
+                <h5>${this.esc(o.title)}</h5>
+                <div class="list-meta">${o.code} · ${o.priority} · ${o.status}</div>
+                <div class="phone-map mt12">
+                  <div class="phone-route"></div>
+                  <div class="phone-pin"></div>
+                  <div class="phone-nav-chip">${this.state.gis?.navigation?.distanceM || 1260}m · ${this.state.gis?.navigation?.etaMin || 18}min</div>
+                </div>
+                <div class="list-meta">${this.esc(o.location)}</div>
+                <button class="btn sm primary mt12" onclick="App.startNavigation()">场内导航</button>
+              </div>
+              <div class="phone-card">
+                <h5>处理步骤</h5>
+                ${["接单", "到达", "断电验电", "更换/清洁", "拍照提交", "复飞验证"].map((s, i) => `
+                  <div class="step ${i < stepIndex ? "done" : i === stepIndex ? "active" : ""}">
+                    <span class="num">${i < stepIndex ? "✓" : i + 1}</span><span>${s}</span>
+                  </div>`).join("")}
+                <div class="photo-slot">${o.result ? "处理后照片已上传（模拟）" : "处理后照片 / 铭牌照片"}</div>
+                ${o.recoveryMetrics ? `<div class="phone-metrics">${this.esc(this.metricsText(o.recoveryMetrics))}</div>` : ""}
+                ${this.orderActions(o)}
+              </div>
+              <div class="phone-card">
+                <h5>通知中心</h5>
+                ${(this.state.integrationLogs || []).filter(l => l.connector === "message").slice(0, 4).map(l => `
+                  <div class="phone-msg"><b>${this.esc(l.action)}</b><span>${this.esc(l.summary)}</span></div>
+                `).join("") || `<div class="note">暂无通知</div>`}
+              </div>
+            ` : `<div class="empty">暂无工单，请先完成 AI 缺陷确认。</div>`}
+          </div>
+        </div>
+        <div class="card">
+          <h3>演示操作说明</h3>
+          <p class="note">左侧为手机端模拟界面，所有按钮与工单中心共用同一状态机。可按“派发 → 接单 → 到达 → 处理 → 复飞 → 关闭”逐步点击，也可在演示控制台启动自动巡演。</p>
+          ${o ? this.orderDetail(o) : ""}
+        </div>
+      </div>`;
+  },
+
+  gisView() {
+    const g = this.state.gis || {};
+    const nav = g.navigation || {};
+    const defect = this.state.defects[0];
+    const isDust = defect?.thermalKind === "dust";
+    const deviceCode = isDust ? "A05-A06 清洁通道 / 组串区" : "PVB-A03-INV07-MPPT02-S11";
+    const routeText = isDust ? "运维一班营地 → 砂石主路 → A05/A06 清洁通道" : (nav.route || "营地 → 主路 → A03 检修通道");
+    const layerNames = {
+      terrain: "地形/沙地纹理", roads: "检修道路与线缆", heat: "缺陷热力",
+      route: "巡检/导航航线", devices: "机巢/机器人/升压站", fence: "电子围栏/软基区",
+    };
+    return `
+      <div class="page-head">
+        <div><h2>GIS 数字孪生与移动导航</h2><p>方阵边界、缺陷坐标、机巢航线、道路软基区和现场导航一张图；当前为离线示意坐标，可替换天地图/Cesium。</p></div>
+        <div class="actions">
+          <button class="btn warn" onclick="App.trigger('fuse')">注入故障并上图</button>
+          <button class="btn primary" onclick="App.createMission('inspect','A03')">派发复核航线</button>
+        </div>
+      </div>
+      <div class="grid gis-layout">
+        <div class="card gis-map-card">
+          <h3>场区 GIS 态势 <span class="tag">GeoJSON/SVG 示意 · 支持 WMS/3D Tiles 替换</span></h3>
+          ${this.gisMap()}
+          <div class="gis-legend">
+            <span><i class="lg normal"></i>正常方阵</span>
+            <span><i class="lg warning"></i>积灰/预警</span>
+            <span><i class="lg fault"></i>断路/热斑</span>
+            <span><i class="lg nest"></i>机巢/机器人</span>
+            <span><i class="lg soft"></i>软基/围栏风险</span>
+          </div>
+        </div>
+        <div class="grid gis-side">
+          <div class="card">
+            <h3>移动导航终点</h3>
+            <div class="nav-route">
+              <div class="nav-distance">${nav.distanceM || 1260}<small>m</small></div>
+              <div class="note">预计 ${nav.etaMin || 18} 分钟 · 车辆+步行</div>
+            </div>
+            <div class="kv mt12">
+              <div class="k">路线</div><div>${this.esc(routeText)}</div>
+              <div class="k">坐标</div><div>CGCS2000 接入后显示真实经纬度</div>
+              <div class="k">设备/区域</div><div>${this.esc(deviceCode)}</div>
+            </div>
+            <button class="btn primary mt12" onclick="App.startNavigation()">推送至移动端导航</button>
+          </div>
+          <div class="card">
+            <h3>图层控制</h3>
+            ${Object.keys(layerNames).map(key => `
+              <label class="layer-toggle">
+                <input type="checkbox" ${this.gisLayers[key] ? "checked" : ""} onchange="App.toggleLayer('${key}')" />
+                <span>${layerNames[key]}</span>
+              </label>`).join("")}
+            <label class="btn sm ghost geo-upload">
+              导入 GeoJSON
+              <input type="file" accept=".geojson,.json,application/geo+json" onchange="App.uploadGeoJson(event)" />
+            </label>
+            <div class="note mt12">${g.geoJsonName ? `已导入：${this.esc(g.geoJsonName)}（${g.geoJson?.features?.length || 0} 个要素）` : "支持点、线、面要素，按经纬度包围盒叠加到示意图。"}</div>
+          </div>
+          <div class="card">
+            <h3>复杂地形提示</h3>
+            <div class="note">沙漠软基区不建议轨道机器人和重型巡检车直接进入；系统优先使用无人机面覆盖，地面人员按推荐硬化道路到达检修点，清洁机器人仅进入已确认承载通道。</div>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  gisMap() {
+    const L = this.gisLayers;
+    const arrays = this.state.arrays;
+    const defect = this.state.defects[0];
+    const faultString = this.state.strings.find(s => s.status === "fault");
+    const warningString = this.state.strings.find(s => s.status === "warning");
+    const defectArrayMatch = String(defect?.arrayId || "").match(/A\d{2}/);
+    const targetId = faultString?.arrayId || defectArrayMatch?.[0] || warningString?.arrayId || "A03";
+    const target = arrays.find(a => a.id === targetId) || arrays[2];
+    const isDust = defect?.thermalKind === "dust" || this.state.scenario?.dust;
+    const activeMission = this.state.missions.find(m => ["飞行中", "执行中", "排队中"].includes(m.status));
+    const p = activeMission ? Math.min(1, activeMission.progress / 100) : 1;
+    const sx = 690, sy = 365, tx = target.x + target.w / 2, ty = target.y + target.h / 2;
+    const dx = sx + (tx - sx) * p, dy = sy + (ty - sy) * p;
+    const heatLabel = defect?.location || "A03 / INV-07 / MPPT02 / S11 / M-018";
+    const labelTextWidth = [...heatLabel].reduce((width, ch) => width + (ch.charCodeAt(0) > 255 ? 11 : 6.4), 0);
+    const labelW = Math.min(245, labelTextWidth + 18);
+    const labelX = Math.max(10, Math.min(820 - labelW - 10, tx + 72 - labelW / 2));
+    const labelY = Math.max(34, ty - 8);
+    return `
+      <svg class="gis-svg" viewBox="0 0 820 470" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id="gisSand" width="30" height="30" patternUnits="userSpaceOnUse">
+            <circle cx="4" cy="5" r="1.1" fill="rgba(255,220,150,.13)"/>
+          </pattern>
+          <radialGradient id="heatGrad">
+            <stop offset="0%" stop-color="rgba(255,92,122,.72)"/>
+            <stop offset="55%" stop-color="rgba(255,159,67,.28)"/>
+            <stop offset="100%" stop-color="rgba(255,92,122,0)"/>
+          </radialGradient>
+        </defs>
+        <rect width="820" height="470" fill="url(#gisSand)"/>
+        ${L.terrain ? `
+          <path d="M-20,390 C120,330 210,430 360,372 S650,318 850,382" fill="none" stroke="rgba(214,178,105,.20)" stroke-width="24"/>
+          <path d="M-10,92 C150,52 260,128 410,88 S675,42 835,96" fill="none" stroke="rgba(214,178,105,.12)" stroke-width="18"/>
+        ` : ""}
+        ${L.fence ? `
+          <ellipse cx="170" cy="392" rx="118" ry="34" fill="rgba(255,92,122,.08)" stroke="rgba(255,92,122,.45)" stroke-dasharray="8 7"/>
+          <text x="92" y="397" fill="#ff9db0" font-size="11">软基/禁入风险区</text>
+          <ellipse cx="610" cy="410" rx="130" ry="28" fill="rgba(255,209,102,.07)" stroke="rgba(255,209,102,.35)" stroke-dasharray="7 7"/>
+        ` : ""}
+        ${L.roads ? `
+          <path d="M30,430 C170,390 245,420 350,382 S575,330 790,350" fill="none" stroke="rgba(196,210,225,.34)" stroke-width="7" stroke-linecap="round"/>
+          <path d="M30,430 C170,390 245,420 350,382 S575,330 790,350" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2" stroke-dasharray="10 10"/>
+          <path d="M382,70 L382,430" stroke="rgba(53,224,255,.18)" stroke-width="2" stroke-dasharray="5 8"/>
+        ` : ""}
+        ${arrays.map(a => `
+          <g onclick="App.setView('monitor')" style="cursor:pointer">
+            <rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="10"
+              fill="${a.status === 'fault' ? 'rgba(255,92,122,.13)' : a.status === 'warning' ? 'rgba(255,209,102,.11)' : 'rgba(59,130,246,.12)'}"
+              stroke="${a.status === 'fault' ? 'rgba(255,92,122,.75)' : a.status === 'warning' ? 'rgba(255,209,102,.65)' : 'rgba(91,169,255,.42)'}"/>
+            <text x="${a.x + 12}" y="${a.y + 24}" fill="#e8f3ff" font-size="15" font-weight="800">${a.code}</text>
+            <text x="${a.x + 12}" y="${a.y + 42}" fill="#89a7c7" font-size="10">${a.stringCount} 串 · ${a.status === "fault" ? "故障" : a.status === "warning" ? "预警" : "正常"}</text>
+            ${Array.from({ length: 5 }).map((_, r) => Array.from({ length: 3 }).map((__, c) => `
+              <rect x="${a.x + 14 + c * 62}" y="${a.y + 56 + r * 14}" width="49" height="8" rx="1.5"
+                fill="${a.id === targetId && a.status === "fault" && r === 2 && c === 1 ? "rgba(255,92,122,.92)" : "rgba(125,190,255,.28)"}"/>
+            `).join("")).join("")}
+          </g>`).join("")}
+        ${this.geoJsonOverlay()}
+        ${L.heat && isDust ? ["A05", "A06"].map(code => {
+          const a = arrays.find(x => x.id === code);
+          return a ? `<ellipse cx="${a.x + a.w / 2}" cy="${a.y + a.h / 2}" rx="92" ry="58" fill="url(#heatGrad)"/>` : "";
+        }).join("") : ""}
+        ${L.heat && !isDust && (faultString || defect) ? `
+          <circle cx="${tx + 72}" cy="${ty + 78}" r="58" fill="url(#heatGrad)"/>
+          <circle class="gis-pulse" cx="${tx + 72}" cy="${ty + 78}" r="10" fill="#ff5c7a"/>
+        ` : ""}
+        ${L.heat && defect ? `
+          <g>
+            <rect x="${labelX}" y="${labelY - 17}" width="${labelW}" height="24" rx="7" fill="rgba(7,17,31,.86)" stroke="rgba(255,92,122,.45)"/>
+            <text x="${labelX + 9}" y="${labelY}" fill="#ffd5dd" font-size="11" font-weight="700"><title>${this.esc(heatLabel)}</title>${this.esc(heatLabel)}</text>
+          </g>
+        ` : ""}
+        ${L.route ? `
+          <path d="M690,365 Q${(dx + tx) / 2},${Math.min(dy, ty) - 58} ${tx + 72},${ty + 78}" fill="none" stroke="#35e0ff" stroke-width="2.5" stroke-dasharray="8 7"/>
+          <circle cx="${dx}" cy="${dy}" r="6" fill="#35e0ff"/>
+        ` : ""}
+        ${L.devices ? `
+          <g><rect x="650" y="330" width="76" height="46" rx="10" fill="rgba(47,227,154,.16)" stroke="rgba(47,227,154,.55)"/><text x="664" y="358" fill="#c9ffe9" font-size="12" font-weight="700">机巢02</text></g>
+          <g><rect x="322" y="392" width="112" height="34" rx="8" fill="rgba(155,140,255,.16)" stroke="rgba(155,140,255,.5)"/><text x="338" y="414" fill="#ded9ff" font-size="12">升压站/机器人</text></g>
+          <g><rect x="70" y="410" width="82" height="28" rx="8" fill="rgba(255,209,102,.13)" stroke="rgba(255,209,102,.42)"/><text x="86" y="429" fill="#ffe6a3" font-size="11">运维一班</text></g>
+        ` : ""}
+      </svg>`;
+  },
+
+  toggleLayer(key) {
+    this.gisLayers[key] = !this.gisLayers[key];
+    this.render();
+  },
+
+  geoJsonCoords(geometry, out = []) {
+    if (!geometry) return out;
+    const walk = (v) => {
+      if (typeof v[0] === "number" && typeof v[1] === "number") out.push(v);
+      else if (Array.isArray(v)) v.forEach(walk);
+    };
+    walk(geometry.coordinates);
+    return out;
+  },
+
+  geoJsonOverlay() {
+    const features = this.state.gis?.geoJson?.features;
+    if (!Array.isArray(features) || !features.length) return "";
+    const coords = features.flatMap(f => this.geoJsonCoords(f.geometry));
+    if (!coords.length) return "";
+    const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const pad = 46, w = 820 - pad * 2, h = 470 - pad * 2;
+    const sx = maxX === minX ? 1 : w / (maxX - minX);
+    const sy = maxY === minY ? 1 : h / (maxY - minY);
+    const scale = Math.min(sx, sy);
+    const project = ([x, y]) => [
+      pad + ((x - minX) * scale) + (w - (maxX - minX) * scale) / 2,
+      470 - pad - ((y - minY) * scale) - (h - (maxY - minY) * scale) / 2,
+    ];
+    const ringPath = ring => ring.map((c, i) => `${i ? "L" : "M"}${project(c)[0].toFixed(1)},${project(c)[1].toFixed(1)}`).join(" ") + "Z";
+    return `<g class="geojson-layer">${features.map(f => {
+      const g = f.geometry;
+      if (!g) return "";
+      if (g.type === "Point") {
+        const [x, y] = project(g.coordinates);
+        return `<circle cx="${x}" cy="${y}" r="5" fill="#35e0ff" stroke="#fff" stroke-width="1.5"/>`;
+      }
+      if (g.type === "LineString") {
+        return `<path d="${ringPath(g.coordinates).replace(/Z$/, "")}" fill="none" stroke="#35e0ff" stroke-width="3" stroke-dasharray="8 5"/>`;
+      }
+      if (g.type === "Polygon") {
+        return g.coordinates.map(r => `<path d="${ringPath(r)}" fill="rgba(53,224,255,.10)" stroke="#35e0ff" stroke-width="2"/>`).join("");
+      }
+      if (g.type === "MultiPolygon") {
+        return g.coordinates.flat().map(r => `<path d="${ringPath(r)}" fill="rgba(53,224,255,.10)" stroke="#35e0ff" stroke-width="2"/>`).join("");
+      }
+      return "";
+    }).join("")}</g>`;
+  },
+
+  async uploadGeoJson(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const geoJson = JSON.parse(text);
+      await this.api("/api/gis/geojson", { body: { name: file.name, geoJson } });
+      this.toast("GeoJSON 图层已导入");
+    } catch (e) {
+      this.toast("GeoJSON 导入失败：" + e.message);
+    } finally {
+      event.target.value = "";
+    }
+  },
+
+  startNavigation() {
+    this.toast("已将 A03-S11 坐标、路线和安全注意事项推送至移动端（模拟）");
+  },
+
+  integrationsView() {
+    const connectors = this.state.connectors || [];
+    const mappings = this.state.mappings || [];
+    const logs = this.state.integrationLogs || [];
+    return `
+      <div class="page-head">
+        <div><h2>SCADA / PMS / EAM / 设备云集成中心</h2><p>当前使用内置适配器模拟数据交换；真实项目按协议驱动、字段映射、鉴权和 Webhook 替换，不改变前端闭环。</p></div>
+        <div class="actions">
+          <button class="btn" onclick="App.trigger('fuse')">产生外部告警</button>
+          <button class="btn primary" onclick="App.syncAll()">全部连通性检查</button>
+        </div>
+      </div>
+      <div class="grid connector-grid">
+        ${connectors.map(c => `
+          <div class="card connector-card">
+            <div class="flex-between">
+              <b>${this.esc(c.name)}</b>
+              <span class="badge ${c.lastStatus === "成功" ? "green" : c.lastStatus === "待接入" || c.lastStatus === "未配置" ? "yellow" : "blue"}">${this.esc(c.lastStatus || c.status)}</span>
+            </div>
+            <div class="note mt12">${this.esc(c.system)} · ${this.esc(c.direction)}</div>
+            <div class="kv mt12">
+              <div class="k">端点</div><div class="endpoint">${this.esc(c.endpoint)}</div>
+              <div class="k">对象</div><div>${this.esc(c.objects)}</div>
+              <div class="k">最近同步</div><div>${this.esc(c.lastSync || "—")}</div>
+            </div>
+            <div class="pill-row mt12">
+              <button class="btn sm" onclick="App.syncConnector('${c.id}')">测试/同步</button>
+              <button class="btn sm ghost" onclick="App.toggleOutage('${c.id}', ${c.simulateOutage ? "false" : "true"})">${c.simulateOutage ? "恢复" : "模拟超时"}</button>
+            </div>
+          </div>`).join("")}
+      </div>
+      <div class="grid integration-bottom mt12">
+        <div class="card">
+          <h3>字段与协议映射</h3>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>演示数据</th><th>外部系统对象</th><th>协议/接口</th><th>频率</th></tr></thead>
+              <tbody>
+                ${mappings.map(m => `<tr><td>${this.esc(m.source)}</td><td>${this.esc(m.target)}</td><td>${this.esc(m.protocol)}</td><td>${this.esc(m.frequency)}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+          <h3 class="mt12">对外 Webhook</h3>
+          <div class="api-box">
+            <div><b>SCADA/PMS 告警推送</b></div>
+            <code>POST /api/webhooks/scada-alarm</code>
+            <p class="note">Body 示例：{"eventId":"EXT-001","scenario":"fuse"}；配置 PVOM_WEBHOOK_SECRET 后启用 HMAC 签名，eventId 自动幂等。</p>
+            <div class="mt12"><b>EAM 状态回调</b></div>
+            <code>POST /api/webhooks/eam-callback</code>
+            <p class="note">Body 示例：{"eventId":"EAM-EVT-001","woCode":"WO-...","status":"DISPATCHED"}。</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>集成同步日志</h3>
+          <div class="integration-log-list">
+            ${logs.length ? logs.slice(0, 30).map(l => `
+              <div class="int-log">
+                <div class="int-log-head">
+                  <span class="badge ${l.direction === "入站" ? "blue" : "green"}">${l.direction}</span>
+                  <b>${this.esc(l.connectorName || l.connector)}</b>
+                  <span class="int-time">${l.ts}</span>
+                </div>
+                <div class="list-meta"><b>${this.esc(l.action)}</b> · ${this.esc(l.summary)}</div>
+                ${l.externalId ? `<div class="int-ext">外部单号：${this.esc(l.externalId)} · ${l.latencyMs || 0}ms</div>` : ""}
+              </div>`).join("") : `<div class="empty">暂无同步记录</div>`}
+          </div>
+        </div>
+      </div>
+      <div class="card mt12">
+        <h3>可靠消息箱 / Outbox 重试 <span class="tag">模拟外部系统超时、失败重试与幂等键</span></h3>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>时间</th><th>通道</th><th>动作</th><th>幂等/外部键</th><th>尝试</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              ${(this.state.outbox || []).slice(0, 12).map(m => `<tr>
+                <td>${m.ts}</td><td>${this.esc(m.connector)}</td><td>${this.esc(m.action)}</td>
+                <td class="outbox-status">${this.esc(m.idempotencyKey || m.externalId || "—")}</td>
+                <td>${m.attempts}</td>
+                <td>${this.statusBadge(m.status === "已送达" ? "已关闭" : m.status === "待重试" ? "待复核" : m.status)}</td>
+                <td>${m.status === "待重试" ? `<button class="btn sm primary" onclick="App.retryOutbox('${m.id}')">重试</button>` : "—"}</td>
+              </tr>`).join("") || `<tr><td colspan="7" class="empty">暂无出站消息，执行工单流转后生成</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  },
+
+  async toggleOutage(id, enabled) {
+    try {
+      await this.api(`/api/integrations/${id}/failure`, { body: { enabled } });
+      this.toast(enabled ? "已模拟该通道故障，后续消息进入重试队列" : "通道已恢复");
+    } catch (e) { this.toast(e.message); }
+  },
+
+  async retryOutbox(id) {
+    try {
+      await this.api(`/api/integrations/outbox/${id}/retry`);
+      this.toast("消息重试成功");
+    } catch (e) { this.toast(e.message); }
+  },
+
+  async syncConnector(id) {
+    try {
+      await this.api(`/api/integrations/${id}/sync`);
+      this.toast("同步检查完成");
+    } catch (e) { this.toast(e.message); }
+  },
+
+  async syncAll() {
+    try {
+      await this.api("/api/integrations/sync-all");
+      this.toast("全部通道检查完成");
+    } catch (e) { this.toast(e.message); }
+  },
+
+  reportView() {
+    const k = this.state.kpi;
+    const closed = this.state.workOrders.filter(w => w.status === "已关闭");
+    return `
+      <div class="page-head">
+        <div><h2>运维分析报告</h2><p>巡检效率、缺陷闭环、电量恢复与少人化指标</p></div>
+        <div class="actions">
+          <button class="btn" onclick="App.exportWorkOrdersCsv()">导出工单CSV</button>
+          <button class="btn primary" onclick="window.print()">打印 / 导出PDF</button>
+        </div>
+      </div>
+      <div class="report-hero">
+        <div class="card">
+          <h3>本期演示成果</h3>
+          <div class="report-kpis">
+            <div class="mini">巡检周期<b>${k.manualCycleDays}→${k.targetCycleDays}天</b></div>
+            <div class="mini">缺陷定位<b>${k.avgLocateMin}分钟</b></div>
+            <div class="mini">工单闭环率<b>${k.closedOrderRate}%</b></div>
+            <div class="mini">日恢复电量<b>${this.fmt(k.recoveredKwh)} kWh</b></div>
+          </div>
+          <div class="table-wrap mt12">
+            <table class="table">
+              <thead><tr><th>工单</th><th>缺陷</th><th>位置</th><th>状态</th><th>恢复电量</th><th>关闭时间</th></tr></thead>
+              <tbody>
+                ${this.state.workOrders.map(w => `<tr>
+                  <td>${w.code}</td><td>${this.esc(w.title)}</td><td>${this.esc(w.location)}</td>
+                  <td>${this.statusBadge(w.status)}</td><td>${w.lossKwhPerDay || 0} kWh/日</td><td>${w.closedAt || "—"}</td>
+                </tr>`).join("") || `<tr><td colspan="6" class="empty">暂无工单</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>报告结论</h3>
+          <p class="note">系统以无人机自动巡检扩大复杂地形覆盖，以组串电气数据减少无效飞行，以工单状态机连接现场处置和复飞验证，形成可审计闭环。</p>
+          <div class="timeline mt12">
+            ${this.state.events.slice(-10).reverse().map(e => `<div class="tl-item"><div class="tl-time">${e.ts}</div>${this.esc(e.text)}</div>`).join("")}
+          </div>
+        </div>
+      </div>`;
+  },
+
+  consoleView() {
+    const steps = [
+      "重置为干净演示数据", "注入 A03-S11 组串断路故障", "自动创建无人机复核任务",
+      "等待 AI 生成缺陷与组件定位", "确认缺陷并生成工单", "完成派发、接单、到达、处理",
+      "自动复飞验证并恢复电流", "关闭工单并输出报告",
+    ];
+    return `
+      <div class="page-head">
+        <div><h2>展位 / 竞赛演示控制台</h2><p>支持一键自动巡演、手动分支场景和数据重置</p></div>
+      </div>
+      <div class="grid console-grid">
+        <div class="card">
+          <h3>自动巡演</h3>
+          <p class="note">约 1—2 分钟完成主闭环，任务进度已做演示加速。重复点击注入或确认不会生成重复工单。</p>
+          <div class="pill-row">
+            <button class="btn success mt12" onclick="App.autoDemo()">${this.auto ? "巡演进行中" : "启动自动闭环演示"}</button>
+            <button class="btn ghost mt12" onclick="App.toggleAutoPause()" ${this.auto ? "" : "disabled"}>${this.autoPaused ? "继续" : "暂停"}</button>
+            <button class="btn ghost mt12" onclick="App.skipAutoWait()" ${this.auto ? "" : "disabled"}>跳过等待</button>
+            <button class="btn warn mt12" onclick="App.stopAuto()" ${this.auto ? "" : "disabled"}>终止</button>
+          </div>
+          ${this.autoStep ? `<div class="auto-step mt12">当前步骤：${this.esc(this.autoStep)}</div>` : ""}
+          <button class="btn ghost mt12" onclick="App.resetDemo()">重置数据</button>
+        </div>
+        <div class="card">
+          <h3>手动异常注入</h3>
+          <div class="flex" style="flex-direction:column;align-items:stretch">
+            <button class="btn warn" onclick="App.trigger('fuse')">组串熔断器/连接器故障</button>
+            <button class="btn" onclick="App.trigger('dust')">沙尘暴后大面积积灰</button>
+            <button class="btn primary" onclick="App.createMission('inspect','A03')">手动创建巡检任务</button>
+          </div>
+          <p class="note mt12">所有异常、影像、IV 曲线、人员和工单均为模拟数据；接口按真实设备接入设计。</p>
+        </div>
+        <div class="card">
+          <h3>演示脚本</h3>
+          ${steps.map((s, i) => `<div class="script-line"><span class="idx">${i + 1}</span><span>${s}</span></div>`).join("")}
+        </div>
+      </div>
+      <div class="card mt12">
+        <h3>预留真实接入接口</h3>
+        <div class="pill-row">
+          ${["MQTT 遥测网关", "Modbus 逆变器/汇流箱", "IEC 104 升压站", "无人机机巢云API", "机器人平台", "真实AI识别服务", "飞书/短信通知", "企业工单系统"].map(x => `<span class="badge blue">${x}</span>`).join("")}
+        </div>
+      </div>`;
+  },
+
+  exportWorkOrdersCsv() {
+    const headers = ["工单号", "标题", "位置", "状态", "责任人", "损失kWh/日", "外部EAM单号", "外部PMS单号", "创建时间", "关闭时间"];
+    const rows = this.state.workOrders.map(w => [
+      w.code, w.title, w.location, w.status, w.assignee, w.lossKwhPerDay || 0,
+      w.externalIds?.eam || "", w.externalIds?.pms || "", w.ts, w.closedAt || "",
+    ]);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `光伏巡检工单_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.toast("工单 CSV 已导出");
+  },
+
+  selectWO(id) { this.selectedWO = id; this.render(); },
+  selectDefect(id) { this.selectedDefect = id; this.render(); },
+
+  async trigger(kind) {
+    try {
+      await this.api("/api/sim/trigger", { body: { scenario: kind } });
+      this.toast(kind === "fuse" ? "已注入组串断路异常" : "已注入积灰异常");
+    } catch (e) { this.toast(e.message); }
+  },
+
+  async resetDemo() {
+    this.runId++;
+    this.selectedWO = null;
+    this.selectedDefect = null;
+    await this.api("/api/sim/reset");
+    this.toast("演示数据已重置");
+    this.setView("overview");
+  },
+
+  async createMission(type, target, workOrderId = null) {
+    try {
+      const m = await this.api("/api/missions", { body: { type, target, workOrderId } });
+      this.toast("巡检任务已创建：" + m.id);
+      this.setView("missions");
+      return m;
+    } catch (e) { this.toast(e.message); }
+  },
+
+  async confirmDefect(id) {
+    try {
+      const wo = await this.api(`/api/defects/${id}/confirm`);
+      this.selectedWO = wo.id;
+      this.toast("已生成工单 " + wo.code);
+      this.setView("orders");
+    } catch (e) { this.toast(e.message); }
+  },
+
+  async transition(id, action, extra = {}) {
+    try {
+      const note = action === "complete"
+        ? (extra.verifyOutcome === "fail" ? "现场处理后模拟复飞指标仍未恢复。" : "现场处理完成，提交复飞验证。")
+        : "";
+      const wo = await this.api(`/api/work-orders/${id}/transition`, {
+        body: { action, note, ...extra },
+      });
+      this.selectedWO = wo.id;
+      this.toast("工单状态已更新：" + wo.status);
+      if (action === "complete") this.setView("missions");
+      if (action === "close") this.setView("report");
+    } catch (e) { this.toast(e.message); }
+  },
+
+  toggleAutoPause() {
+    if (!this.auto) return;
+    this.autoPaused = !this.autoPaused;
+    this.toast(this.autoPaused ? "自动巡演已暂停" : "自动巡演继续");
+    this.render();
+  },
+
+  skipAutoWait() {
+    this.autoSkip = true;
+  },
+
+  stopAuto() {
+    if (!this.auto) return;
+    this.runId++;
+    this.auto = false;
+    this.autoPaused = false;
+    this.autoSkip = false;
+    this.autoStep = "";
+    this.toast("自动巡演已终止，可手动继续操作");
+    this.render();
+  },
+
+  sleep(ms) {
+    const runId = this.runId;
+    return new Promise((resolve, reject) => {
+      const start = Date.now();
+      const tick = () => {
+        if (runId !== this.runId) {
+          reject(new Error("AUTO_STOPPED"));
+          return;
+        }
+        if (this.autoSkip || Date.now() - start >= ms) {
+          this.autoSkip = false;
+          resolve();
+          return;
+        }
+        setTimeout(tick, this.autoPaused ? 150 : 90);
+      };
+      tick();
+    });
+  },
+
+  async waitFor(fn, timeout = 30000, interval = 700) {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      await this.refresh(true);
+      if (fn(this.state)) return true;
+      await this.sleep(interval);
+    }
+    throw new Error("等待演示状态超时");
+  },
+
+  async autoDemo() {
+    if (this.auto) return;
+    const runId = ++this.runId;
+    this.auto = true;
+    this.autoPaused = false;
+    this.autoSkip = false;
+    try {
+      this.autoStep = "重置演示数据";
+      this.toast("自动巡演开始：重置数据");
+      await this.api("/api/sim/reset");
+      this.selectedWO = null; this.selectedDefect = null;
+      this.setView("monitor");
+      await this.sleep(800);
+
+      this.autoStep = "注入组串电流异常";
+      this.toast("注入组串电流异常");
+      await this.api("/api/sim/trigger", { body: { scenario: "fuse" } });
+      await this.waitFor(s => s.alarms.some(a => a.status === "活动"), 8000);
+      await this.sleep(1200);
+
+      this.setView("missions");
+      this.autoStep = "无人机复核与 AI 诊断";
+      this.toast("无人机自动起飞复核");
+      await this.api("/api/missions", { body: { type: "inspect", target: "A03" } });
+      await this.waitFor(s => s.defects.length > 0, 24000);
+      await this.sleep(1200);
+
+      this.setView("ai");
+      const defect = this.state.defects[0];
+      this.selectedDefect = defect.id;
+      await this.sleep(1800);
+      const wo = await this.api(`/api/defects/${defect.id}/confirm`);
+      this.selectedWO = wo.id;
+      this.setView("orders");
+      await this.sleep(1200);
+
+      this.autoStep = "工单派发与移动处置";
+      const actions = ["dispatch", "accept", "arrive", "process", "complete"];
+      for (const action of actions) {
+        await this.sleep(1100);
+        const current = this.state.workOrders.find(x => x.id === wo.id);
+        if (!current) break;
+        await this.api(`/api/work-orders/${wo.id}/transition`, {
+          body: { action, note: action === "complete" ? "更换熔断器并复测正常。" : "" },
+        });
+        if (action === "complete") this.setView("missions");
+      }
+
+      this.autoStep = "复飞验证与关闭";
+      this.toast("正在复飞验证...");
+      await this.waitFor(s => {
+        const w = s.workOrders.find(x => x.id === wo.id);
+        return w && w.verifyPassed;
+      }, 22000);
+      await this.sleep(1000);
+      this.setView("orders");
+      await this.sleep(1200);
+      await this.api(`/api/work-orders/${wo.id}/transition`, { body: { action: "close" } });
+      this.setView("integrations");
+      await this.sleep(2400);
+      this.setView("report");
+      this.toast("闭环演示完成：工单、PMS、EAM、GIS 和消息记录已同步");
+    } catch (e) {
+      if (e.message !== "AUTO_STOPPED") this.toast("自动巡演中断：" + e.message + "，可手动继续操作");
+    } finally {
+      if (runId === this.runId) {
+        this.auto = false;
+        this.autoPaused = false;
+        this.autoSkip = false;
+        this.autoStep = "";
+        this.render();
+      }
+    }
+  },
+};
+
+function findId(items, id) {
+  return (items || []).find(x => x.id === id);
+}
+
+window.App = App;
+document.addEventListener("DOMContentLoaded", () => App.init());
