@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光伏智能巡检业务闭环流程图 · V4.2</title>
+<style>
+  :root{
+    --ink:#0f2740; --sub:#475569; --line:#94a3b8; --bg:#eef2f7; --card:#ffffff;
+    --blue:#2563eb; --green:#16a34a; --red:#dc2626; --amber:#d97706;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC","Segoe UI",sans-serif;}
+  .page{max-width:1240px;margin:0 auto;padding:28px 22px 40px;}
+  header h1{font-size:24px;margin:0 0 8px;letter-spacing:.5px;}
+  header .meta{font-size:13px;color:var(--sub);line-height:1.7;}
+  .toolbar{margin:14px 0 6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  button{border:1px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:8px;
+    padding:7px 14px;font-size:13px;cursor:pointer;}
+  button:hover{border-color:var(--blue);color:var(--blue);}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 4px;font-size:12.5px;color:var(--sub);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:13px;height:13px;border-radius:3px;border:1.5px solid;display:inline-block;}
+  .sheet{background:var(--card);border:1px solid #e2e8f0;border-radius:14px;
+    box-shadow:0 8px 28px rgba(15,39,64,.08);padding:10px 14px 18px;overflow-x:auto;}
+  svg{width:100%;height:auto;min-width:980px;display:block;}
+  .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:16px;}
+  .note{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;font-size:12.5px;
+    color:var(--sub);line-height:1.75;}
+  .note b{color:var(--ink);}
+  footer{margin-top:16px;font-size:12px;color:#94a3b8;line-height:1.7;}
+  @media print{
+    body{background:#fff;} .page{max-width:none;padding:0;}
+    .toolbar,.notes,footer{display:none;}
+    .sheet{border:none;box-shadow:none;padding:0;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>光伏智能巡检业务闭环流程图</h1>
+    <div class="meta">
+      沙戈荒光伏智能巡检闭环演示系统 · 对应 V4.2（main <code>5b5345a</code>）·
+      状态流转依据 <code>backend/server.py</code> 工单 transition 与复飞判定，页面名为 V4.2 左侧菜单路径。
+    </div>
+    <div class="toolbar">
+      <button onclick="window.print()">打印 / 另存为 PDF</button>
+      <span style="font-size:12.5px;color:var(--sub);">自动巡演入口：系统管理 → 演示控制台 →「启动自动闭环演示」</span>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#eff6ff;border-color:#93c5fd;"></i>感知 / 规则</span>
+      <span><i class="dot" style="background:#fff7ed;border-color:#fdba74;"></i>去重 / 分支判断</span>
+      <span><i class="dot" style="background:#fef2f2;border-color:#fca5a5;"></i>故障 fuse 线</span>
+      <span><i class="dot" style="background:#ecfdf5;border-color:#6ee7b7;"></i>积灰 dust 线</span>
+      <span><i class="dot" style="background:#fffbeb;border-color:#fcd34d;"></i>工单状态机</span>
+      <span><i class="dot" style="background:#f0fdf4;border-color:#86efac;"></i>验证 / 关闭</span>
+      <span><i class="dot" style="background:#f8fafc;border-color:#94a3b8;"></i>跨系统同步与审计</span>
+    </div>
+  </header>
+
+  <div class="sheet">
+    <svg id="chart" viewBox="0 0 1180 1714" xmlns="http://www.w3.org/2000/svg" role="img"
+         aria-label="光伏智能巡检从告警到关闭的业务闭环流程图"></svg>
+  </div>
+
+  <div class="notes">
+    <div class="note">
+      <b>两条异常分支：</b>电气类 <code>fuse</code>（疑似熔断 / 连接器故障）走“无人机复核 → AI 诊断 → 缺陷工单”；
+      积灰类 <code>dust</code> 走“清洗经济性决策 → 清洗 / 复查工单”。同一设备未关闭的告警、缺陷、工单会合并，重复注入不产生重复单。
+    </div>
+    <div class="note">
+      <b>复飞是关闭前置条件：</b>现场“处理完成并申请复飞”后工单进入「待复核」；复飞指标恢复才允许关闭，
+      不通过则退回「处理中」，返工时间线、EAM 状态回写和消息通知均留痕。
+    </div>
+    <div class="note">
+      <b>权限与审计（V4.2）：</b>本机免登录等同管理员；设置 <code>PVOM_ADMIN</code> 后需登录，
+      viewer 为只读，派单 / 处置等写操作需 operator 及以上；登录、派单、改参、关闭等动作进入操作日志。
+    </div>
+    <div class="note">
+      <b>外部系统为模拟适配器：</b>PMS / EAM / GIS / 无人机云 / 消息通道与 Outbox 重试均为演示实现，
+      鉴权、签名、点位表、KKS 映射与真实 OpenAPI 对接需现场试点阶段补齐。新版界面异常时可走 <code>/legacy/</code> 兜底。
+    </div>
+  </div>
+
+  <footer>
+    图中恢复电量（fuse 23.6 kWh/日、dust 178.0 kWh/日）为内置样例场景的演示值，非现场实测发电量；
+    低电流判据默认阈值 rule.lowCurrentPercent=20%，可在「平台管理 → 参数设置」调整并即时生效。
+  </footer>
+</div>
+
+<script>
+(function(){
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("chart");
+
+  const C = {
+    source:{fill:"#eff6ff",stroke:"#93c5fd",title:"#1e3a8a"},
+    rule:  {fill:"#f5f3ff",stroke:"#c4b5fd",title:"#4c1d95"},
+    guard: {fill:"#fff7ed",stroke:"#fdba74",title:"#9a3412"},
+    fault: {fill:"#fef2f2",stroke:"#fca5a5",title:"#991b1b"},
+    dust:  {fill:"#ecfdf5",stroke:"#6ee7b7",title:"#065f46"},
+    wo:    {fill:"#fffbeb",stroke:"#fcd34d",title:"#92400e"},
+    verify:{fill:"#f0fdf4",stroke:"#86efac",title:"#166534"},
+    report:{fill:"#f0f9ff",stroke:"#7dd3fc",title:"#075985"},
+    reset: {fill:"#f8fafc",stroke:"#cbd5e1",title:"#334155"},
+    rework:{fill:"#fef2f2",stroke:"#fca5a5",title:"#991b1b"},
+    band:  {fill:"#f8fafc",stroke:"#94a3b8",title:"#0f2740"}
+  };
+
+  function el(name, attrs, parent){
+    const e = document.createElementNS(NS, name);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    (parent||svg).appendChild(e);
+    return e;
+  }
+
+  const defs = el("defs", {});
+  [["arrow","#64748b"],["arrowBlue","#2563eb"],["arrowGreen","#16a34a"],
+   ["arrowRed","#dc2626"],["arrowAmber","#d97706"]].forEach(([id,color])=>{
+    const m = el("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",
+      markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"},defs);
+    el("path",{d:"M0,0 L10,5 L0,10 z",fill:color},m);
+  });
+
+  const edgesG = el("g",{});
+  const nodesG = el("g",{});
+
+  function path(d, opt={}){
+    el("path",{
+      d, fill:"none",
+      stroke:opt.color||"#64748b",
+      "stroke-width":opt.w||1.8,
+      "stroke-dasharray":opt.dash||"",
+      "marker-end":opt.marker===false?"":`url(#${opt.marker||"arrow"})`
+    },edgesG);
+  }
+  function label(x,y,text,opt={}){
+    const t = el("text",{x,y,"text-anchor":opt.anchor||"middle",
+      "font-size":opt.size||11.5,fill:opt.color||"#475569",
+      "font-weight":opt.bold?700:400},edgesG);
+    t.textContent = text;
+  }
+
+  function box(n){
+    const c = C[n.kind]||C.source;
+    el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:10,ry:10,
+      fill:c.fill,stroke:c.stroke,"stroke-width":1.6},nodesG);
+    const t = el("text",{x:n.x+16,y:n.y+23,"font-size":15,"font-weight":700,fill:c.title},nodesG);
+    t.textContent = n.t;
+    (n.lines||[]).forEach((ln,i)=>{
+      const isPage = ln.startsWith("页面：");
+      const tx = el("text",{x:n.x+16,y:n.y+42+i*15.5,"font-size":11.5,
+        fill:isPage?"#1d4ed8":"#475569","font-weight":isPage?600:400},nodesG);
+      tx.textContent = ln;
+    });
+  }
+
+  function diamond(cx,cy,w,h,text,kind){
+    const c = C[kind]||C.guard;
+    el("polygon",{points:`${cx},${cy-h/2} ${cx+w/2},${cy} ${cx},${cy+h/2} ${cx-w/2},${cy}`,
+      fill:c.fill,stroke:c.stroke,"stroke-width":1.6},nodesG);
+    const t = el("text",{x:cx,y:cy+5,"text-anchor":"middle","font-size":14,
+      "font-weight":700,fill:c.title},nodesG);
+    t.textContent = text;
+  }
+
+  /* ============ 连线（先画，节点盖住端点） ============ */
+  // 主链路
+  path("M590,84 L590,104");
+  path("M590,164 L590,188");
+  path("M590,260 L590,284",{marker:"arrowBlue"}); label(606,276,"是",{anchor:"start",color:"#2563eb",bold:true});
+  path("M590,342 L590,372");
+  // 未命中回到监测
+  path("M680,224 L802,224 L802,134 L770,134",{marker:"arrow"});
+  label(808,176,"否，持续监测",{anchor:"start"});
+
+  // 类型分支
+  path("M490,408 C380,424 262,448 205,470",{marker:"arrowRed",color:"#dc2626"});
+  label(300,440,"故障 fuse",{color:"#b91c1c",bold:true});
+  path("M690,408 C800,424 918,448 975,470",{marker:"arrowGreen",color:"#16a34a"});
+  label(880,440,"积灰 dust",{color:"#15803d",bold:true});
+
+  // 故障列
+  path("M205,542 L205,558",{color:"#dc2626",marker:"arrowRed"});
+  path("M205,630 L205,646",{color:"#dc2626",marker:"arrowRed"});
+  // 积灰列
+  path("M975,542 L975,558",{color:"#16a34a",marker:"arrowGreen"});
+  path("M975,630 L975,646",{color:"#16a34a",marker:"arrowGreen"});
+
+  // 汇合到工单
+  path("M205,718 L205,734 L560,734 L560,748",{color:"#d97706",marker:"arrowAmber"});
+  path("M975,718 L975,734 L620,734 L620,748",{color:"#d97706",marker:"arrowAmber"});
+
+  // 工单 -> 状态机
+  path("M590,816 L590,838 L185,838 L185,858",{color:"#d97706",marker:"arrowAmber"});
+
+  // 状态机蛇形（卡宽 290，卡间距 115）
+  path("M330,888 L445,888",{color:"#d97706",marker:"arrowAmber"}); label(387,880,"派发");
+  path("M735,888 L850,888",{color:"#d97706",marker:"arrowAmber"}); label(792,880,"接单");
+  path("M995,918 L995,966",{color:"#d97706",marker:"arrowAmber"}); label(1005,946,"到达",{anchor:"start"});
+  path("M850,996 L735,996",{color:"#d97706",marker:"arrowAmber"}); label(792,988,"开始处理");
+  path("M445,996 L330,996",{color:"#d97706",marker:"arrowAmber"}); label(387,988,"完成并申请复飞");
+
+  // 待复核 -> 复飞
+  path("M185,1026 L185,1102 L410,1102",{color:"#2563eb",marker:"arrowBlue"});
+  label(194,1066,"触发复飞",{anchor:"start",color:"#2563eb"});
+  path("M590,1132 L590,1170",{color:"#2563eb",marker:"arrowBlue"});
+
+  // 验证分支
+  path("M590,1242 L590,1268",{color:"#16a34a",marker:"arrowGreen"});
+  label(606,1260,"通过",{anchor:"start",color:"#16a34a",bold:true});
+  path("M690,1206 L810,1206",{color:"#dc2626",marker:"arrowRed"});
+  label(750,1198,"不通过",{color:"#dc2626",bold:true});
+  // 返工回到处理中
+  path("M975,1164 L975,1050 L590,1050 L590,1026",
+       {color:"#dc2626",marker:"arrowRed",dash:"6 4"});
+  label(780,1043,"退回「处理中」返工",{color:"#dc2626",bold:true});
+
+  // 关闭 -> 报告 -> 重置
+  path("M590,1344 L590,1368",{color:"#16a34a",marker:"arrowGreen"});
+  path("M590,1432 L590,1456");
+
+  /* ============ 节点 ============ */
+  box({x:410,y:20,w:360,h:64,kind:"source",t:"监测与外部告警入口",
+    lines:["组串电流、离散率、辐照归一化",
+           "SCADA 告警经 /api/webhooks/scada-alarm 进入"]});
+  box({x:410,y:104,w:360,h:60,kind:"rule",t:"规则诊断与损失估算",
+    lines:["低电流阈值默认 20%，结合缺测与清洁对照"]});
+  diamond(590,224,180,72,"命中异常规则？","guard");
+  box({x:410,y:284,w:360,h:58,kind:"guard",t:"告警去重与事件合并",
+    lines:["同设备未关闭告警 / 缺陷 / 工单只追加事件"]});
+  diamond(590,408,200,72,"异常类型？","guard");
+
+  box({x:40,y:470,w:330,h:72,kind:"fault",t:"故障告警（fuse）",
+    lines:["电流近零、离散率越限并估算电量损失","页面：组串监测 / 演示控制台"]});
+  box({x:40,y:558,w:330,h:72,kind:"fault",t:"无人机复核任务",
+    lines:["直奔目标方阵，回传可见光、红外、IV 曲线","页面：巡检任务"]});
+  box({x:40,y:646,w:330,h:72,kind:"fault",t:"AI 诊断与缺陷建档",
+    lines:["定位方阵-MPPT-组串-组件，带 KKS 与坐标","页面：AI 诊断 / GIS 孪生"]});
+
+  box({x:810,y:470,w:330,h:72,kind:"dust",t:"积灰告警（dust）",
+    lines:["识别大面积积灰并估算发电损失","页面：组串监测"]});
+  box({x:810,y:558,w:330,h:72,kind:"dust",t:"清洗经济性决策",
+    lines:["清洗成本对比损失电量与节水，生成航线","页面：积灰清洗决策"]});
+  box({x:810,y:646,w:330,h:72,kind:"dust",t:"清洗建议与清洁工单",
+    lines:["重复积灰普查合并为同一条缺陷","页面：积灰清洗决策 / 工单中心"]});
+
+  box({x:410,y:748,w:360,h:68,kind:"wo",t:"确认并生成工单 · 待派发",
+    lines:["携带位置、证据、损失估算与处理建议","页面：AI 诊断 → 工单中心"]});
+
+  // 状态机六态
+  const states = [
+    [40,858,"待派发"],[445,858,"待接单"],[850,858,"已接单"],
+    [850,966,"已到达"],[445,966,"处理中"],[40,966,"待复核"]
+  ];
+  states.forEach(([x,y,name])=>{
+    el("rect",{x,y,width:290,height:60,rx:10,ry:10,
+      fill:C.wo.fill,stroke:C.wo.stroke,"stroke-width":1.8},nodesG);
+    const t = el("text",{x:x+145,y:y+37,"text-anchor":"middle","font-size":17,
+      "font-weight":700,fill:C.wo.title},nodesG);
+    t.textContent = name;
+  });
+
+  box({x:410,y:1072,w:360,h:60,kind:"verify",t:"处理完成 → 自动复飞任务",
+    lines:["比对恢复电流；积灰场景对比清洁前后指标"]});
+  diamond(590,1206,200,72,"复飞验证通过？","verify");
+
+  box({x:810,y:1164,w:330,h:84,kind:"rework",t:"复飞不通过分支",
+    lines:["工单退回「处理中」，记录返工时间线、","EAM 回写与返工消息通知"]});
+
+  box({x:410,y:1268,w:360,h:76,kind:"verify",t:"验证通过，关闭工单",
+    lines:["缺陷与告警联动关闭；样例日恢复电量","fuse 23.6 kWh、dust 178.0 kWh（演示值）","页面：工单中心"]});
+  box({x:410,y:1368,w:360,h:64,kind:"report",t:"生成分析报告",
+    lines:["巡检周期、定位时间、闭环率、恢复电量","支持浏览器打印 PDF 与工单 CSV 导出"]});
+  box({x:410,y:1456,w:360,h:58,kind:"reset",t:"重置演示数据",
+    lines:["恢复样例；用户 / 角色 / 参数 / 公告保留"]});
+
+  // 跨系统带
+  el("rect",{x:40,y:1544,width:1100,height:146,rx:12,ry:12,
+    fill:C.band.fill,stroke:C.band.stroke,"stroke-width":1.6,"stroke-dasharray":"7 5"},nodesG);
+  const bt = el("text",{x:60,y:1572,"font-size":14,"font-weight":700,fill:C.band.title},nodesG);
+  bt.textContent = "贯穿全程：集成通道、失败重试与操作审计（当前均为模拟适配器）";
+  const items = [
+    [60,1584,"PMS：缺陷单、KKS / 设备编码同步"],
+    [420,1584,"EAM：工单与派发 / 到场 / 处理 / 关闭状态回写"],
+    [780,1584,"GIS：缺陷图层、航线与导航终点推送"],
+    [60,1636,"消息：派发、返工、关闭通知"],
+    [420,1636,"Outbox：失败队列、幂等键、重试与最终一致"],
+    [780,1636,"审计：会话鉴权、RBAC、操作日志、参数留痕"]
+  ];
+  items.forEach(([x,y,txt])=>{
+    el("rect",{x,y,width:340,height:42,rx:8,ry:8,fill:"#ffffff",stroke:"#e2e8f0"},nodesG);
+    const t = el("text",{x:x+14,y:y+26,"font-size":12.5,fill:"#334155"},nodesG);
+    t.textContent = txt;
+  });
+})();
+</script>
+</body>
+</html>
