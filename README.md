@@ -2,6 +2,23 @@
 
 面向中国西北沙戈荒地区复杂地形、沙漠软基地、光伏场区面积大、人工巡检周期长等场景的**可运行模拟 Demo**。当前版本不连接真实逆变器、无人机或机器人，所有遥测、AI 结果、设备任务和工单均由内置模拟器生成；场站名称、KKS 编码与接口地址均为脱敏占位。
 
+一次完整的闭环业务：
+
+```text
+异常注入 / SCADA 告警 → 组串诊断 → GIS 定位 → 无人机复核 → AI + IV 诊断
+→ 缺陷确认 → PMS/EAM 工单 → 移动端处置与导航 → 复飞验证 → 关闭报告 → 外部系统同步
+```
+
+## 界面预览
+
+| 集控大屏 | GIS 数字孪生 |
+|---|---|
+| ![集控大屏](docs/screenshots/01-overview.png) | ![GIS 数字孪生](docs/screenshots/02-gis-twin.png) |
+| **AI 缺陷诊断** | **系统集成中心** |
+| ![AI 缺陷诊断](docs/screenshots/03-ai-diagnosis.png) | ![系统集成](docs/screenshots/04-integration-hub.png) |
+| **移动端处置** | **闭环分析报告** |
+| ![移动端运维](docs/screenshots/05-mobile-ops.png) | ![分析报告](docs/screenshots/06-report.png) |
+
 ## 一、启动方式
 
 ### Windows 一键启动
@@ -17,7 +34,7 @@ start-demo.bat
 ### 命令行启动
 
 ```powershell
-cd E:\黑金\pv-om-demo
+cd pv-om-demo
 python backend\server.py
 ```
 
@@ -121,6 +138,14 @@ python backend\test_server.py
 node backend\ui_smoke.mjs http://127.0.0.1:8000
 ```
 
+需要重新生成 README 中的界面截图时（1440×900，2 倍像素密度）：
+
+```powershell
+node backend\capture_screens.mjs http://127.0.0.1:8000
+```
+
+脚本会先跑一遍完整闭环，再逐页截取到 `docs/screenshots/`。
+
 ## 七、环境变量与安全边界
 
 复制 `.env.example` 后按需配置；当前启动脚本不会自动加载 `.env`，可在 PowerShell 中通过 `$env:PVOM_WEBHOOK_SECRET="..."` 设置。
@@ -152,17 +177,25 @@ pv-om-demo/
 │  ├─ smoke_test.py     # API 闭环自检
 │  ├─ test_server.py    # 幂等、状态机、返工和 Outbox 单元测试
 │  ├─ ui_smoke.mjs       # Chrome 浏览器自动巡演自检
+│  ├─ capture_screens.mjs# 生成 README 界面截图
 │  └─ reset_client.py   # 多端口重置/离线清库
 ├─ frontend/
 │  ├─ index.html
 │  ├─ styles.css
 │  └─ app.js
+├─ docs/screenshots/     # README 使用的界面截图
 ├─ data/                 # SQLite 数据库和测试截图，自动生成
 ├─ .gitignore
+├─ .gitattributes
 ├─ .env.example
+├─ LICENSE
 ├─ start-demo.bat
 ├─ start-lan-demo.bat
 ├─ reset-demo.bat
 ├─ demo-script.md
 └─ README.md
 ```
+
+## 十、许可
+
+MIT License，详见 `LICENSE`。项目中的场站名称、设备编码、接口地址和坐标均为演示占位数据，不代表任何真实电站。

@@ -300,3 +300,10 @@ button { font-family: inherit; }
 .geo-upload { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
 .geo-upload input[type=file] { display:none; }
 .outbox-status { font-family:ui-monospace, Consolas, monospace; font-size:11px; }
+
+/* 深色滚动条，避免路演截图出现白色系统滚动条 */
+* { scrollbar-width: thin; scrollbar-color: rgba(91,169,255,.35) transparent; }
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(91,169,255,.32); border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background:rgba(91,169,255,.5); }

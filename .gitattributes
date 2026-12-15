@@ -1,0 +1,24 @@
+# 默认：文本文件统一 LF，检出时按平台自动转换
+* text=auto eol=lf
+
+# Windows 启动脚本保持 CRLF，避免 cmd 解析异常
+*.bat text eol=crlf
+
+# 二进制文件，禁止换行转换和 diff
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.db binary
+*.xlsx binary
+*.pdf binary
+
+# 语言与统计
+*.py text
+*.js text
+*.mjs text
+*.css text
+*.html text
+*.md text
+*.json text
