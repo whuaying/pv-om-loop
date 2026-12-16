@@ -20,6 +20,7 @@ import json
 import math
 import decision
 import weather as weather_mod
+import history as history_mod
 import os
 import random
 import socket
@@ -270,6 +271,7 @@ class Database:
 
 DB = Database(DB_PATH)
 admin.init(DB)
+history_mod.init(DB)
 
 
 # =========================
@@ -1007,8 +1009,8 @@ def reset_state():
             with sqlite3.connect(str(DB_PATH)+".before-reset") as backup:
                 DB.conn.backup(backup)
             backup.close()
-        # 账号、公告、参数属于平台配置，演示重置时保留
-        DB.conn.execute("DELETE FROM meta WHERE k!='feed' AND k NOT LIKE 'platform:%'")
+        # 账号、公告、参数与日级历史属于平台/统计数据，演示重置时保留
+        DB.conn.execute("DELETE FROM meta WHERE k!='feed' AND k NOT LIKE 'platform:%' AND k!='dailyHistory'")
         mappings=[{k:x[k] for k in asset_book.FIELDS} for x in STATE["strings"]]
         PREVIEWS.clear()
         STATE = seed_state()
@@ -1654,11 +1656,11 @@ def simulation_loop():
                 apply_weather()
                 if tick % 3 == 0:
                     recalc_electrical()
-                    # 简化发电量累计：120MW × 辐照系数 × 3秒（夜间辐照为零，自然不累计）
-                    w = STATE["station"]["weather"]
-                    STATE["kpi"]["todayGenerationMwh"] += 120 * (w["irradiance"] / 1000) * (3 / 3600)
                 advance_missions()
                 if tick % 15 == 0:
+                    # 日级历史采样：发电量、实时 PR、气象日汇总与跨天结算（今日/月发电量零点归零）
+                    w = STATE["station"]["weather"]
+                    history_mod.tick(STATE, STATE["kpi"], w)
                     save_state()
         except Exception as exc:  # 演示服务不能因模拟线程异常退出
             DB.audit("simulation_error", repr(exc))
@@ -1827,6 +1829,11 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/photo/"):
                 with LOCK: photo=DB.get_meta("photo:"+path.split("/")[-1])
                 return self._json({"code":0,"data":photo})
+            if path == "/api/history/daily":
+                query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                with LOCK:
+                    data = history_mod.query(query.get("days", 30))
+                return self._json({"code": 0, "data": data})
             if path == "/api/weather/series":
                 with LOCK:
                     data = weather_mod.series()
