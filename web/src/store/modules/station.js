@@ -41,7 +41,7 @@ const useStationStore = defineStore('station', {
     bigMap: false,
     // 道路通行状态（调度测算页修改，GIS 与移动导航共用）：0 主路 / 1 北侧绕行 / 2 全部阻断
     road: 0,
-    gisLayers: { terrain: true, roads: true, heat: true, route: true, devices: true, fence: false }
+    gisLayers: { terrain: true, roads: true, heat: true, route: true, devices: true, fence: false, ndvi: true }
   }),
   getters: {
     kpi: (s) => s.data?.kpi || {},

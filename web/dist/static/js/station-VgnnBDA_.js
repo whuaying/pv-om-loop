@@ -1,0 +1,1 @@
+import{r as t,p as o}from"./index-WagVE5Gi.js";function n(e){return t(`/api/photo/${encodeURIComponent(e)}`,{method:"GET"})}function a(e){return o("/api/replay",e)}function p(){return t("/api/feed",{method:"GET"})}export{p as a,n as g,a as r};

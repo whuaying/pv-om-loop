@@ -1,6 +1,6 @@
 {
   "name": "pv-om-web",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "description": "沙戈荒光伏智能巡检闭环演示系统前端（Vue3 + Element Plus，基于 RuoYi-Vue3 布局）",
   "author": "pv-om-loop",
   "license": "MIT",

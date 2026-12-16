@@ -21,6 +21,7 @@ import math
 import decision
 import weather as weather_mod
 import history as history_mod
+import remote_sensing as remote_sensing_mod
 import os
 import random
 import socket
@@ -1830,6 +1831,16 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/photo/"):
                 with LOCK: photo=DB.get_meta("photo:"+path.split("/")[-1])
                 return self._json({"code":0,"data":photo})
+            if path == "/api/remote/ndvi":
+                with LOCK:
+                    data = remote_sensing_mod.load_cache()
+                return self._json({"code": 0, "data": data})
+            if path.startswith("/api/remote/overview.png"):
+                target = remote_sensing_mod.OVERVIEW_FILE
+                if not target.is_file():
+                    return self._json({"code": 404, "message": "概览图未生成，请运行遥感工具"}, 404)
+                self._file(target, "image/png", "no-cache")
+                return
             if path == "/api/history/daily":
                 query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
                 with LOCK:

@@ -63,9 +63,15 @@
               <path class="road-cable" d="M382,70 L382,430" />
             </template>
 
-            <!-- 方阵：按场地米制坐标等比投影（site.json），5×3 小板格随方阵尺寸排布；点击跳转方阵监控 -->
+            <!-- 方阵：按场地米制坐标等比投影（site.json），遥感 NDVI 可用时按偏差着色；点击跳转方阵监控 -->
             <g v-for="a in layout.cells" :key="a.id" style="cursor: pointer" @click="station.openZone(a.id)">
-              <rect class="zone" :class="'zone-' + a.status" :x="a.x" :y="a.y" :width="a.w" :height="a.h" rx="10" />
+              <rect
+                class="zone"
+                :class="'zone-' + a.status"
+                :x="a.x" :y="a.y" :width="a.w" :height="a.h"
+                rx="10"
+                :fill="station.gisLayers.ndvi ? ndviFill(a.id, undefined) : undefined"
+              />
               <text class="zone-code" :x="a.x + 12" :y="a.y + 24">{{ a.code }}</text>
               <text class="zone-meta" :x="a.x + 12" :y="a.y + 42">{{ a.stringCount }} 串 · {{ statusName(a.status) }}</text>
               <template v-for="r in 5" :key="a.id + '-r' + r">
@@ -173,10 +179,29 @@
           <p class="pv-note">{{ coordinateNote }}</p>
         </pv-panel-card>
 
+        <pv-panel-card v-if="remoteNdvi" title="遥感筛查 · NDVI" :tag="remoteNdvi.datetime?.slice(0, 10)">
+          <div class="remote-grid">
+            <div v-for="a in remoteNdvi.arrays" :key="a.arrayId" class="remote-row" :class="{ warn: a.review }">
+              <b>{{ a.arrayId }}</b>
+              <span class="pv-mono">{{ a.ndvi == null ? '—' : a.ndvi }}</span>
+              <span class="pv-note">{{ (a.validFraction * 100).toFixed(0) }}% 有效</span>
+              <el-tag v-if="a.review" size="small" type="warning" effect="light">复核</el-tag>
+            </div>
+          </div>
+          <p class="pv-note">
+            {{ remoteNdvi.sceneId }} · 云量 {{ remoteNdvi.cloudCover }}% · {{ remoteNdvi.scaleM }}m
+            <template v-if="remoteNdvi.stale">· <b>影像已过期（{{ remoteNdvi.ageDays }} 天），仅保留底图</b></template>
+          </p>
+          <p class="pv-note">{{ remoteNdvi.reference }}。NDVI 仅作植被遮挡区域筛查，不能单独判定积灰或熔断。</p>
+          <img v-if="remoteNdvi.overviewUrl" :src="remoteNdvi.overviewUrl" class="remote-thumb" alt="卫星真彩概览（伪彩示意）" />
+          <p class="pv-note">{{ remoteNdvi.attribution }}</p>
+        </pv-panel-card>
+
         <pv-panel-card title="图层控制">
           <div class="layer-list">
             <el-checkbox v-model="station.gisLayers.terrain" label="地形/沙地纹理" />
             <el-checkbox v-model="station.gisLayers.roads" label="检修道路与线缆" />
+            <el-checkbox v-if="remoteNdvi" v-model="station.gisLayers.ndvi" label="遥感 NDVI 提示" />
             <el-checkbox v-model="station.gisLayers.heat" label="缺陷热力" />
             <el-checkbox v-model="station.gisLayers.route" label="巡检/导航航线" />
             <el-checkbox v-model="station.gisLayers.devices" label="机巢/机器人/升压站" />
@@ -215,6 +240,7 @@ import { arrayCode } from '@/utils/format'
 import { labRoute } from '@/utils/lab'
 import { errorMessage } from '@/utils/request'
 import { getContext } from '@/api/v1'
+import { get } from '@/utils/request'
 import { downloadJson } from '@/utils/download'
 import { enuToLonLat, siteProjection, projectToEnu, siteExtentGeoJson } from '@/utils/geo'
 
@@ -392,6 +418,35 @@ const coordinateNote = computed(() => (layout.value.mode === 'metric'
   ? '由公开参考区原点 109°E / 40°N 推算（site.json 示意坐标），非企业授权位置'
   : '场地坐标不可用，按示意网格显示'))
 
+/* ---------- 卫星遥感 NDVI（离线缓存，随 /api/remote/ndvi 提供） ---------- */
+const remoteNdvi = ref(null)
+const remoteById = computed(() => new Map((remoteNdvi.value?.arrays || []).map(a => [a.id ?? a.arrayId, a])))
+
+async function loadRemote() {
+  try {
+    const res = await get('/api/remote/ndvi')
+    remoteNdvi.value = res.data
+  } catch {
+    remoteNdvi.value = null
+  }
+}
+onMounted(loadRemote)
+onActivated(loadRemote)
+
+/** 方阵 NDVI 底色：按与全场中位数的偏差从正常到偏黄（区域筛查提示，非判定） */
+function ndviFill(id, baseFill) {
+  const s = remoteById.value.get(id)
+  if (!s || s.ndvi == null || remoteNdvi.value?.stale) return baseFill
+  const arrs = remoteNdvi.value.arrays.filter(x => x.ndvi != null)
+  if (arrs.length < 2) return baseFill
+  const vals = arrs.map(x => x.ndvi).sort((a, b) => a - b)
+  const median = vals[Math.floor(vals.length / 2)]
+  const diff = median - s.ndvi // 比全场偏“低” → 偏黄提示
+  if (diff > 0.02) return 'rgba(250, 204, 21, 0.55)'
+  if (s.review) return 'rgba(148, 163, 184, 0.55)'
+  return 'rgba(74, 222, 128, 0.45)'
+}
+
 function pushNavigation() {
   ElMessage.info(nav.value.route)
 }
@@ -433,6 +488,46 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 /* 地图容器需为定位父级 */
 .pv-map-scroll {
   position: relative;
+}
+
+/* 遥感筛查面板 */
+.remote-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.remote-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-lighter);
+  border-radius: var(--radius-sm);
+  font-size: var(--pv-small);
+
+  b {
+    color: var(--text-primary);
+  }
+
+  .pv-note {
+    margin: 0;
+  }
+
+  &.warn {
+    border-color: var(--pv-warn, #f59e0b);
+  }
+}
+
+.remote-thumb {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--border-lighter);
 }
 
 /* ---------- 图例 ---------- */
