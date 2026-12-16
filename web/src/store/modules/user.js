@@ -12,6 +12,7 @@ const useUserStore = defineStore('user', {
     offline: false,
     id: '',
     username: '',
+    siteId: 'KQ-SIM',
     name: '',
     roleName: '',
     role: '',
@@ -37,6 +38,7 @@ const useUserStore = defineStore('user', {
       }
       this.id = user.id
       this.username = user.username
+      this.siteId = user.siteId || 'KQ-SIM'
       this.name = user.name
       this.role = user.role
       this.roleName = user.roleName
@@ -58,6 +60,7 @@ const useUserStore = defineStore('user', {
       this.roleName = '本机演示'
       this.name = '本机演示'
       this.username = 'local'
+      this.siteId = 'KQ-SIM'
       this.roles = ['local']
       this.permissions = ['*:*:*']
       this.loaded = true
@@ -84,6 +87,7 @@ const useUserStore = defineStore('user', {
     resetIdentity() {
       this.id = ''
       this.username = ''
+      this.siteId = 'KQ-SIM'
       this.name = ''
       this.role = ''
       this.roleName = ''

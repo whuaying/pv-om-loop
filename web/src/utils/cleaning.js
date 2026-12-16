@@ -26,6 +26,26 @@ export const CLEANING_FIELDS = [
 
 export const CLEANING_DEFAULTS = Object.fromEntries(CLEANING_FIELDS.map(([k, , v]) => [k, v]))
 
+export const CLEANING_METHODS = [
+  { id: 'wet', label: '人工湿洗' },
+  { id: 'mechanical_wet', label: '机械湿洗' },
+  { id: 'robot_dry', label: '机器人干洗' },
+  { id: 'rain', label: '等待自然降雨' }
+]
+
+/** Explainable daily dust-accumulation proxy; missing weather stays unknown. */
+export function dailySoilingRate({ pm10, windSpeed, deposition = 0.04 } = {}) {
+  if (![pm10, windSpeed, deposition].every(Number.isFinite) || pm10 < 0 || windSpeed < 0 || deposition < 0) return null
+  return Math.max(0, deposition * pm10 / 50 * (1 + Math.min(windSpeed, 20) / 20))
+}
+
+export function cleaningMethodCosts(method, p) {
+  const water = method === 'wet' ? (p.water ?? 0) : method === 'mechanical_wet' ? (p.mechanicalWater ?? p.water * 0.6) : 0
+  const labor = method === 'robot_dry' ? (p.robotLabor ?? p.labor * 0.25) : p.labor
+  const equipment = method === 'robot_dry' ? (p.robotDepreciation ?? p.equipment * 1.8) : method === 'mechanical_wet' ? (p.mechanicalEquipment ?? p.equipment * 1.35) : p.equipment
+  return { water, cost: labor + equipment + water * p.waterPrice + p.power + (p.maintenance ?? 0) }
+}
+
 /**
  * 逐日雨量：以样例时钟为第 1 天起点，优先使用手动降雨日，
  * 其次累计完整落在当日内的预报窗口；跨日边界的累计量不做按比例拆分。
@@ -50,7 +70,9 @@ export function rainDays(p, ctx) {
         mm += w.rainMm
       }
     }
-    return { mm: covered ? mm : null, source: covered === day ? '完整预报' : covered ? '部分覆盖' : '未知' }
+    const env = windows.find(w => Date.parse(w.start) <= from && Date.parse(w.end) >= to)
+    return { mm: covered ? mm : null, source: covered === day ? '完整预报' : covered ? '部分覆盖' : '未知',
+      pm10: env?.pm10, pm2_5: env?.pm2_5, windSpeed: env?.windSpeed ?? env?.wind10mMs, rainProb: env?.rainProb }
   })
 }
 
@@ -78,7 +100,9 @@ export function calculateCleaning(s, p, ctx, history = true) {
   const previous=s.workOrders.filter(o=>o.zone && o.alarmId && o.alarmId===s.scenarioEvents?.dust && o.estimate && o.snapshot?.params)
   const reservedWater=previous.reduce((total,o)=>total+(o.actual?.water??o.estimate.water),0)
   const reservedMinutes=previous.reduce((total,o)=>total+o.snapshot.params.minutes,0)
-  const cost = p.labor + p.equipment + p.water * p.waterPrice + p.power
+  const methodCosts = Object.fromEntries(CLEANING_METHODS.map(m => [m.id, cleaningMethodCosts(m.id, p)]))
+  const method = p.method || 'wet'
+  const cost = methodCosts[method]?.cost ?? (p.labor + p.equipment + p.water * p.waterPrice + p.power)
   const rows = s.arrays.map(a => {
     const g = s.strings.filter(x => x.arrayId === a.id)
     const block = a.status === 'fault' || g.some(x => x.status === 'fault') ? '先排查故障'
@@ -103,8 +127,9 @@ export function calculateCleaning(s, p, ctx, history = true) {
       base *= rain
       washed *= rain
       const kwh = p.energy * (base - washed)
-      base += (1 - base) * p.dust / 100
-      washed += (1 - washed) * p.dust / 100
+      const rate = dailySoilingRate({ pm10: weather[i].pm10, windSpeed: weather[i].windSpeed, deposition: p.depositionRate }) ?? p.dust / 100
+      base += (1 - base) * rate
+      washed += (1 - washed) * rate
       return kwh
     })
   }
@@ -112,23 +137,25 @@ export function calculateCleaning(s, p, ctx, history = true) {
   const sum = xs => xs.reduce((a, b) => a + b, 0)
   function plan(day, all = false) {
     const options = eligible.map(r => {
-      const daily = r.candidate ? simulate(r, day) : weather.map(() => 0)
+      const daily = r.candidate && method !== 'rain' ? simulate(r, day) : weather.map(() => 0)
       const gain = sum(daily) * p.price
       return { ...r, daily, gain, margin: gain - cost }
     }).sort((a, b) => b.margin - a.margin)
     // Costs and resource requirements are identical per zone. Sorted prefix is optimal.
     const capacity = Math.min(p.crews ?? 1, p.machines ?? 1) * Math.floor((p.shift ?? 480) / (p.minutes ?? 60))
-    const waterCapacity = p.water ? Math.floor(((p.waterLimit ?? Infinity)-reservedWater+1e-8)/p.water) : Infinity
+    const usedWaterPerArea = methodCosts[method]?.water ?? p.water
+    const waterCapacity = usedWaterPerArea ? Math.floor(((p.waterLimit ?? Infinity)-reservedWater+1e-8)/usedWaterPerArea) : Infinity
     const limit = p.road===2 ? 0 : Math.max(0, Math.min(capacity-Math.ceil(reservedMinutes/(p.minutes??60)),waterCapacity))
     const selected = all ? options : options.filter(r => r.candidate && r.margin > 0).slice(0,limit)
     const daily = weather.map((_, i) => sum(selected.map(r => r.daily[i])))
     const spend = selected.length ? selected.length * cost + p.transport * (p.road === 1 ? 1.84 : 1) : 0
-    return { feasible:selected.length<=limit, day, options, selected, daily, kwh: sum(daily), spend, net: sum(daily) * p.price - spend, water: selected.length * p.water }
+    return { feasible:selected.length<=limit, day, options, selected, daily, kwh: sum(daily), spend:method==='rain'?0:spend, net:sum(daily)*p.price-(method==='rain'?0:spend), water:method==='rain'?0:selected.length*(methodCosts[method]?.water||0), method }
   }
 
   const plans = weather.map((_, day) => plan(day))
   const full = plan(0, true)
   const none = { day: null, selected: [], daily: weather.map(() => 0), kwh: 0, spend: 0, water: 0, net: 0 }
   const best = plans.reduce((a, b) => (b.net > a.net + 0.005 ? b : a), none)
-  return { reservedWater, reservedMinutes, rows, eligible, weather, cost, full, none, best, plans, records }
+  const methods=CLEANING_METHODS.map(m=>({...m,...methodCosts[m.id],basis:m.id==='rain'?'等待期间发电损失需另评估':'模拟预算，需现场实绩核验'}))
+  return { reservedWater, reservedMinutes, rows, eligible, weather, cost, full, none, best, plans, records, methods, method }
 }

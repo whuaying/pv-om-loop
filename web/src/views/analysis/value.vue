@@ -29,6 +29,21 @@
     </pv-panel-card>
 
     <div class="pv-stack value-result">
+      <pv-panel-card title="企业价值验收口径">
+        <div class="stat-grid">
+          <pv-kpi-card label="工单完工率" :value="valueMetrics.completion" unit="%" sub="状态记录" />
+          <pv-kpi-card label="收益核验率" :value="valueMetrics.verified" unit="%" sub="已核验分区工单" />
+          <pv-kpi-card label="清洗实际净收益" :value="num(valueMetrics.net)" unit="元" sub="允许负值 · 仅现场核验" />
+          <pv-kpi-card label="实际用水" :value="num(valueMetrics.water)" unit="m³" sub="来自投入登记" />
+        </div>
+        <div class="stat-grid">
+          <pv-kpi-card label="单位合格对象成本" :value="valueMetrics.objectCost" unit="元/对象" sub="缺少去重对象清单时不可算" />
+          <pv-kpi-card label="影像面积覆盖率" :value="valueMetrics.coverage" unit="%" sub="仅合格足迹并集" />
+          <pv-kpi-card label="现场人工投入" :value="num(valueMetrics.hours)" unit="人时" sub="投入登记" />
+          <pv-kpi-card label="节水量" :value="num(valueMetrics.waterSaved)" unit="m³" sub="与湿洗预算比较" />
+        </div>
+        <p class="pv-note">模拟预算、工单状态和现场核验分开显示。巡检对象成本和面积覆盖率在缺少去重对象清单/合格影像足迹时显示不可计算，不以方阵数量冒充。</p>
+      </pv-panel-card>
       <div class="stat-grid">
         <pv-kpi-card label="人工每轮" :value="num(r.base)" unit="元" sub="模拟测算" />
         <pv-kpi-card label="协同每轮" :value="num(r.cost)" unit="元" sub="模拟测算" />
@@ -73,6 +88,18 @@ const router = useRouter()
 const params = ref(VALUE_PARAMS.map(x => [...x]))
 
 const r = computed(() => computeValue(params.value))
+const valueMetrics=computed(()=>{
+  const orders=station.workOrders.filter(o=>o.zone)
+  const verified=orders.filter(o=>o.settlement)
+  const pct=xs=>xs.length?Math.round(xs.length/Math.max(1,orders.length)*100):0
+  const cost=orders.reduce((n,o)=>n+(o.actual?.cost||0),0)
+  const objects=new Set(station.missions.flatMap(m=>m.coverage?.validObjects||[]))
+  const required=station.missions.reduce((n,m)=>n+(m.coverage?.requiredAreaM2||0),0)
+  const covered=station.missions.reduce((n,m)=>n+(m.coverage?.validAreaM2||0),0)
+  const full=station.missions.length>0&&station.missions.every(m=>m.coverage?.qualityStatus==='合格')
+  return {completion:pct(orders.filter(o=>o.status==='已关闭')),verified:pct(verified),net:verified.reduce((n,o)=>n+(o.settlement?.net||0),0),water:orders.reduce((n,o)=>n+(o.actual?.water||0),0),hours:orders.reduce((n,o)=>n+(o.actual?.personHours||0),0),
+    objectCost:objects.size?num(cost/objects.size):'—',coverage:full&&required?num(covered/required*100):'—',waterSaved:Math.max(0,orders.reduce((n,o)=>n+(o.estimate?.water||0),0)-orders.reduce((n,o)=>n+(o.actual?.water||0),0))}
+})
 
 function applyPlan(){
   const [manual,air]=station.comparisonPlan.comparison

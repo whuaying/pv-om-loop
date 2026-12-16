@@ -14,6 +14,7 @@
       <el-select v-model="station.road" style="width:165px" aria-label="场内道路"><el-option v-for="(v,i) in ['主路通畅','北侧绕行','地面中断']" :key="i" :label="v" :value="i"/></el-select>
       <el-select v-if="historyIds.length" :model-value="plan?.planId" @change="restorePlan" placeholder="历史巡检批次" style="width:180px"><el-option v-for="id in historyIds" :value="id" :key="id" :label="id"/></el-select>
       <el-checkbox v-model="survey" @change="onDevices">全站周期普查</el-checkbox>
+      <el-checkbox v-model="qualityRequired" @change="onDevices">仅推荐具备成像覆盖能力的任务</el-checkbox>
       <el-checkbox-group v-model="devices" class="pv-fleet" @change="onDevices">
         <el-checkbox-button v-for="d in ctx?.site?.fleet || []" :key="d.id" :value="d.id">{{ d.id }}</el-checkbox-button>
       </el-checkbox-group>
@@ -92,8 +93,8 @@
         <p>未验收 {{plan.required.filter(id=>!accepted.includes(id)).join('、')||'无'}} · {{plan.road===2?'地面中断，仅可空中复核':plan.road===1?'北侧绕行':'主路通畅'}}</p>
         <p class="pv-note">模拟航迹只证明任务进度。须经人工核对全区资料，填写唯一证据编号后计入验收，系统不自动判读影像。</p>
         <div v-for="m in finished" :key="m.id" class="pv-toolbar">
-          <b>{{m.target}}</b><span v-if="m.evidence">{{m.evidence.reference}} · {{m.evidence.ts}}</span>
-          <el-button v-else v-hasPermi="['plans:commit']" link type="primary" @click="accept(m)">登记覆盖证据</el-button>
+          <b>{{m.target}}</b><span>{{m.coverage?.validCoveragePct ?? '—'}}% 有效覆盖 · {{m.coverage?.qualityStatus || '待影像验收'}}<template v-if="m.evidence"> · {{m.evidence.reference}} · {{m.evidence.ts}}</template></span>
+          <el-button v-if="!m.evidence" v-hasPermi="['plans:commit']" link type="primary" @click="accept(m)">核验有效覆盖并验收</el-button>
         </div>
       </pv-panel-card>
       <pv-panel-card v-if="ctx?.terrain && site" class="pv-col-12" title="地形与遥感核对">
@@ -126,7 +127,7 @@ const station = useStationStore()
 
 const ctx = ref(null)
 const plan = ref(null)
-const survey=ref(false)
+const survey=ref(false), qualityRequired=ref(true)
 const historyIds=computed(()=>[...new Set(station.missions.map(m=>m.planId).filter(Boolean))])
 async function restorePlan(id){
   try{
@@ -145,13 +146,14 @@ watch([()=>ctx.value?.siteRevision,()=>historyIds.value[0]],([rev,id])=>{
 const planned=computed(()=>new Set(plan.value.routes.map(r=>r.arrayId)))
 const finished=computed(()=>station.missions.filter(m=>plan.value?.planId && m.planId===plan.value.planId && m.status==='completed'))
 const done=computed(()=>[...new Set(finished.value.map(m=>m.target))])
-const accepted=computed(()=>[...new Set(finished.value.filter(m=>m.evidence).map(m=>m.target))])
+const accepted=computed(()=>[...new Set(finished.value.filter(m=>m.evidence && m.coverage?.validCoveragePct>=99.99).map(m=>m.target))])
 watch(plan,p=>{station.comparisonPlan=p})
 watch(()=>station.road,()=>{if(plan.value?.previewOnly)onDevices()})
 async function accept(m){
   try{
-    const {value}=await ElMessageBox.prompt('确认已核查 '+m.target+' 全区覆盖，填写证据编号（模拟资料请标注）','覆盖验收',{inputPattern:/\S/})
-    await post('/api/v1/evidence',{id:m.id,reference:value,accepted:true})
+    const {value}=await ElMessageBox.prompt('填入合格影像覆盖面积（m²）；目标面积 '+(m.coverage?.requiredAreaM2||'未知')+'。中心点航迹不能作为覆盖证明。','覆盖验收',{inputPattern:/^\d+(\.\d+)?$/,inputErrorMessage:'请输入有效的覆盖面积'})
+    const { value:reference }=await ElMessageBox.prompt('填写影像证据编号（模拟资料请标注）','证据编号',{inputPattern:/\S/})
+    await post('/api/v1/evidence',{id:m.id,reference,accepted:true,coverage:{requiredAreaM2:m.coverage?.requiredAreaM2,validAreaM2:Number(value),footprints:[]}})
     await station.refresh(true)
   }catch(e){if(e?.message)ElMessage.error(e.message)}
 }
@@ -199,7 +201,7 @@ async function run(action) {
   try {
     if (action === 'preview') {
       plan.value = null
-      plan.value = await previewPlan({ survey:survey.value,road:station.road,available: devices.value, siteRevision: ctx.value.siteRevision, assetRevision: ctx.value.assetRevision })
+      plan.value = await previewPlan({ survey:survey.value,road:station.road,available: devices.value, siteRevision: ctx.value.siteRevision, assetRevision: ctx.value.assetRevision,qualityRequired:qualityRequired.value })
       await station.refresh(true)
     } else if (action === 'commit') {
       plan.value = await commitPlan({

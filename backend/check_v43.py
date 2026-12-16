@@ -75,7 +75,10 @@ try:
         ms=[m for m in s.STATE["missions"] if m.get("planId")]
         assert len(ms)==6 and all(m["status"]=="completed" for m in ms)
         assert len(s.STATE["defects"])==2
-        post("/api/v1/evidence",dict(id=ms[0]["id"],reference="sample-1",accepted=True))
+        required_area=ms[0].get("coverage",{}).get("requiredAreaM2")
+        assert required_area and required_area > 0, "计划任务应记录应检面积"
+        post("/api/v1/evidence",dict(id=ms[0]["id"],reference="sample-1",accepted=True,
+             coverage=dict(requiredAreaM2=required_area,validAreaM2=required_area,footprints=[])))
         assert s.load_state()["missions"][0].get("planId")
         page.goto(base+"/analysis/decision")
         try:

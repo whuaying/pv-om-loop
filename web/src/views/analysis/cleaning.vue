@@ -1,6 +1,6 @@
 <template>
   <div class="app-container pv-page pv-cleaning">
-    <pv-page-header title="积灰清洗决策" description="模拟测算 · 每轮最多出勤一次 · 按周期净收益排序">
+    <pv-page-header title="积灰清洗决策" description="模拟测算 · 多工艺比较 · 预测与实绩分开核验">
       <template #actions>
         <el-button @click="load">刷新预报</el-button>
         <el-button @click="router.push('/analysis/value')">降本增效</el-button>
@@ -22,6 +22,12 @@
             style="width: 100%"
           />
         </el-form-item>
+      </el-form>
+      <el-form label-position="top" class="pv-params">
+        <el-form-item label="清洁方式"><el-select v-model="params.method"><el-option v-for="m in CLEANING_METHODS" :key="m.id" :label="m.label" :value="m.id"/></el-select></el-form-item>
+        <el-form-item label="机器人折旧与维护 元/区"><el-input-number v-model="params.robotDepreciation" :min="0" :max="100000"/></el-form-item>
+        <el-form-item label="机械湿洗用水 m³/区"><el-input-number v-model="params.mechanicalWater" :min="0" :max="100000" :precision="2"/></el-form-item>
+        <el-form-item label="积灰沉降系数 %/日"><el-input-number v-model="params.depositionRate" :min="0" :max="100" :precision="3"/></el-form-item>
       </el-form>
       <el-form label-position="top" class="pv-params">
         <el-form-item label="道路通行"><el-select v-model="station.road"><el-option v-for="(v,i) in ['通畅','绕行 · 运输费 ×1.84','中断']" :key="i" :value="i" :label="v"/></el-select></el-form-item>
@@ -139,6 +145,12 @@
           </el-collapse-item>
         </el-collapse>
       </pv-panel-card>
+      <pv-panel-card title="清洁工艺成本与节水对比">
+        <el-table :data="result.methods">
+          <el-table-column prop="label" label="方式" min-width="130"/><el-table-column prop="water" label="水量 m³/区"/><el-table-column prop="cost" label="预算 元/区"/><el-table-column prop="basis" label="口径说明" min-width="220"/>
+        </el-table>
+        <p class="pv-note">沙尘预测读取有效预报中的 PM10、风速和沉降系数；任一输入缺失时使用页面显式的基准积灰率假设。降雨方式无现场清洁工单，也不认定已恢复；需以实际降雨和对照电量核验。</p>
+      </pv-panel-card>
     </div>
   </div>
 </template>
@@ -146,7 +158,7 @@
 <script setup name="Cleaning">
 import useStationStore from '@/store/modules/station'
 import { getContext } from '@/api/v1'
-import { CLEANING_FIELDS, CLEANING_DEFAULTS, calculateCleaning } from '@/utils/cleaning'
+import { CLEANING_FIELDS, CLEANING_DEFAULTS, CLEANING_METHODS, calculateCleaning } from '@/utils/cleaning'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { post } from '@/utils/request'
 import { num } from '@/utils/format'
@@ -156,7 +168,7 @@ const station = useStationStore()
 
 // 参数仅本次会话保留：页签切回不重置
 const resources={waterLimit:'供水上限 m³', crews:'班组数', machines:'设备数',shift:'每组可用分钟',minutes:'每区作业分钟'}
-const params = reactive({ ...CLEANING_DEFAULTS,waterLimit:10,crews:1,machines:1,shift:480,minutes:60 })
+const params = reactive({ ...CLEANING_DEFAULTS,method:'wet',robotDepreciation:360,mechanicalWater:3,mechanicalEquipment:270,depositionRate:0.005,maintenance:40,waterLimit:10,crews:1,machines:1,shift:480,minutes:60 })
 const saving=ref(false)
 const useHistory = ref(true)
 const ctx = ref(null)
@@ -183,7 +195,11 @@ async function load() {
   }
 }
 
-const invalid = computed(() => params.rainDay > params.days || !Number.isInteger(params.days) || !Number.isInteger(params.rainDay) || Object.values(params).some(x=>!Number.isFinite(x)))
+const invalid = computed(() => {
+  // method 等字符串选项不参与数值有限性校验，否则清洁方式选择后整页恒为空态。
+  const numericInvalid = Object.values(params).some(x => typeof x === 'number' && !Number.isFinite(x))
+  return params.rainDay > params.days || !Number.isInteger(params.days) || !Number.isInteger(params.rainDay) || numericInvalid
+})
 
 const result = computed(() => {
   if (!station.data || invalid.value) return null
@@ -277,7 +293,7 @@ const sensitivity=computed(()=>[0,1].map(rainDay=>{
 }).join(' / '))
 async function submit(){
   const t=result.value.best
-  const body={requestId:Date.now()+'-'+Math.random(),day:t.day,alarmId:station.data.scenarioEvents.dust,
+  const body={requestId:`wash-${station.data.scenarioEvents.dust}-${ctx.value.siteRevision}-${ctx.value.forecast?.revision}-${JSON.stringify(t.selected.map(x=>x.id))}`,day:t.day,alarmId:station.data.scenarioEvents.dust,
     assetRevision:station.data.assetBook.revision,siteRevision:ctx.value.siteRevision,weatherRevision:ctx.value.forecast?.revision,
     params:{...params},useHistory:useHistory.value,road:station.road,selected:t.selected.map(x=>({id:x.id,kwh:x.daily.reduce((a,b)=>a+b,0),loss:x.loss,eff:x.eff}))}
   saving.value=true

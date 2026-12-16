@@ -4,9 +4,17 @@ import { post, errorMessage, handleRelogin } from '@/utils/request'
 import { getToken } from '@/utils/auth'
 import * as offline from '@/utils/offlineQueue'
 import useTourStore from './tour'
+import useUserStore from './user'
 
 const SNAPSHOT_KEY = 'pvom-snapshot'
 const POLL_MS = 1500
+
+offline.setQueueIdentityProvider(() => {
+  try {
+    const identity = useUserStore()
+    return { username: identity.username, id: identity.id, siteId: identity.siteId }
+  } catch { return { username: 'anonymous', siteId: 'KQ-SIM' } }
+})
 
 export const findId = (items, id) => (items || []).find(x => x.id === id)
 
@@ -261,12 +269,13 @@ const useStationStore = defineStore('station', {
         action,
         note,
         ...extra,
-        requestId: Date.now() + '-' + Math.random(),
+        requestId: `wo-${id}-${action}-${this.workOrder(id)?.status || 'unknown'}`,
+        operationId: `wo-${id}-${action}-${this.workOrder(id)?.status || 'unknown'}`,
         expectedStatus: this.workOrder(id)?.status
       }
       // 离线或存在待补发记录时只入队，保证同一工单按顺序到达服务端
       if (this.offline || offline.queueLength()) {
-        if (offline.hasQueued(path)) {
+        if (offline.hasQueued(path, {id})) {
           ElMessage.warning('请先同步此工单的上一步')
           return null
         }
@@ -294,7 +303,7 @@ const useStationStore = defineStore('station', {
     },
     async uploadPhoto(file, workOrderId) {
       const photo = await compressPhoto(file)
-      const payload = { id: workOrderId, photo }
+      const payload = { id: workOrderId, photo, requestId:`photo-${workOrderId}-${await photoDigest(photo)}`, operationId:`photo-${workOrderId}-${await photoDigest(photo)}` }
       if (this.offline) {
         offline.stash('/api/photo', payload)
         ElMessage.info('照片已暂存本机，联网后同步')
@@ -367,6 +376,12 @@ export function compressPhoto(file) {
       resolve(canvas.toDataURL('image/jpeg', 0.78))
     }).catch(reject)
   })
+}
+
+async function photoDigest(value) {
+  const bytes = new TextEncoder().encode(value)
+  const hash = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(hash).slice(0, 12), x => x.toString(16).padStart(2, '0')).join('')
 }
 
 export default useStationStore

@@ -24,12 +24,12 @@
       </div>
       <div v-if="result" class="verdict" :class="{review:result.verdict==='review'}" aria-live="polite">
         <div><strong>{{result.title}}</strong>　{{result.reason}}</div>
-        <span>{{result.direct}} 路直接证据 · {{result.used.length-result.direct}} 路辅助信息 · {{result.ts}}</span>
+        <span>{{result.direct}} 路判读 · {{result.independentDirect ?? result.direct}} 份独立凭据<span v-if="result.duplicateCount"> · {{result.duplicateCount}} 路引用重复凭据</span> · {{result.used.length-result.direct}} 路辅助信息 · {{result.ts}}</span>
         <el-button v-if="user.can('defect:confirm') && result.verdict===kind && !archived" :disabled="busy || changed" type="primary" @click="archive">归档为待确认缺陷</el-button>
       </div>
       <div v-if="result" class="details">
         <div v-for="row in result.rows.filter(r=>r.status!=='已停用')" :key="row.id">
-          <b>{{row.name}}</b> {{row.detail}}
+          <b>{{row.name}}</b> {{row.detail}}<el-tag v-if="row.independent===false" size="small" type="warning">重复凭据 · 与 {{cfg.sources[row.duplicateOf] || row.duplicateOf}} 相同</el-tag>
         </div>
       </div>
       <div class="pv-note">开关即时试算，仅保存后影响后续自动诊断。历史缺陷保留原始证据。可见光、红外与 IV 样例在巡检完成后可用，天气、遥感和热异常只作辅助。停用不影响原始告警、飞行安全检查或验收。</div>
@@ -53,6 +53,9 @@
             <el-option v-for="(label,key) in signals" :key="key" :label="label" :value="key" />
           </el-select>
           <el-input v-model="reference" placeholder="证据编号或记录号" maxlength="120" />
+          <el-input v-model="originalEvidenceId" placeholder="原始观测 ID（同凭据跨来源请保持一致）" maxlength="120" />
+          <el-input v-model="observedAt" placeholder="采集时间 / 批次时间（可留空）" maxlength="64" />
+          <el-select v-model="quality" placeholder="资料质量"><el-option label="未评估" value="未评估"/><el-option label="合格" value="合格"/><el-option label="待复核" value="待复核"/><el-option label="失效" value="失效"/></el-select>
           <el-button :disabled="busy || !source || !reference.trim() || !signal || changed || !enabled.includes(source)" @click="record">登记本告警证据</el-button>
         </div>
       </details>
@@ -68,7 +71,7 @@ import useUserStore from '@/store/modules/user'
 import { ElMessage } from 'element-plus'
 const station=useStationStore(), user=useUserStore()
 const cfg=ref(null), enabled=ref([]), result=ref(null), kind=ref(''), error=ref(''), busy=ref(false)
-const source=ref(''), signal=ref(''), reference=ref(''), name=ref('')
+const source=ref(''), signal=ref(''), reference=ref(''), name=ref(''), originalEvidenceId=ref(''), observedAt=ref(''), quality=ref('未评估')
 const signals={fuse:'断路或接触异常',dust:'积灰或遮挡',normal:'未发现异常',review:'无法判定'}
 const manage=computed(()=>['local','admin'].includes(user.role))
 const active=computed(()=>station.activeAlarms.filter(a=>['dust','fuse'].includes(a.scenario) && station.scenario[a.scenario]))
@@ -131,8 +134,10 @@ function archive(){
 }
 function record(){
   run(async()=>{
-    await post('/api/v1/fusion/record',{kind:kind.value,alarmId:alarm.value.id,source:source.value,signal:signal.value,reference:reference.value})
+    await post('/api/v1/fusion/record',{kind:kind.value,alarmId:alarm.value.id,source:source.value,signal:signal.value,reference:reference.value,originalEvidenceId:originalEvidenceId.value||reference.value,observedAt:observedAt.value||new Date().toISOString(),quality:quality.value,scopeIds:alarm.value.scopes||[]})
     reference.value=''
+    originalEvidenceId.value=''
+    observedAt.value=''
     await preview()
   })
 }
@@ -143,7 +148,7 @@ onMounted(load)
 .fusion{display:grid;gap:16px;min-width:0}
 .tools,.source-top,.verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tools :deep(.el-button){margin:0}
-.tools :deep(.el-input),.tools :deep(.el-select){width:190px;max-width:100%}
+.tools :deep(.el-input),.tools :deep(.el-select){width:210px;max-width:100%}
 .sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
 .source{padding:10px 14px;background:var(--pv-accent-bg);border:1px solid var(--border-lighter);border-radius:9px;overflow-wrap:anywhere}
 .source-top,.verdict{justify-content:space-between}

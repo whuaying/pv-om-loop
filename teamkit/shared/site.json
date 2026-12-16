@@ -10,6 +10,7 @@
   "frame": "ENU-m",
   "verticalDatum": "local-demo-zero",
   "verified": false,
+  "groundOrigin": [0, 0],
   "arrays": [
     {
       "id": "A01",

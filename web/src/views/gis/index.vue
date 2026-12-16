@@ -6,7 +6,7 @@
     >
       <template #actions>
         <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">注入故障并上图</el-button>
-        <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', isDust ? 'A05-A06' : station.targetArray)">
+        <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', selectedAreas.join('-') || (isDust ? 'A05-A06' : station.targetArray))">
           派发复核航线
         </el-button>
       </template>
@@ -56,7 +56,7 @@
 
             <!-- 方阵：5×3 小板格，断路目标板行 3 列 2 标红；点击跳转方阵监控 -->
             <g v-for="a in station.arrays" :key="a.id" style="cursor: pointer" @click="station.openZone(a.id)">
-              <rect class="zone" :class="'zone-' + a.status" :x="a.x" :y="a.y" :width="a.w" :height="a.h" rx="10" />
+              <rect class="zone" :class="['zone-' + a.status, { 'zone-selected': selectedAreas.includes(a.id) }]" :x="a.x" :y="a.y" :width="a.w" :height="a.h" rx="10" />
               <text class="zone-code" :x="a.x + 12" :y="a.y + 24">{{ a.code }}</text>
               <text class="zone-meta" :x="a.x + 12" :y="a.y + 42">{{ a.stringCount }} 串 · {{ statusName(a.status) }}</text>
               <template v-for="r in 5" :key="a.id + '-r' + r">
@@ -135,6 +135,11 @@
 
       <!-- 右侧：移动导航 / 图层控制 / 复杂地形提示 -->
       <div class="pv-col-4 pv-stack">
+        <pv-panel-card title="异常与作业范围">
+          <el-checkbox-group v-model="selectedAreas" class="area-select"><el-checkbox v-for="a in station.arrays" :key="a.id" :value="a.id">{{a.id}}</el-checkbox></el-checkbox-group>
+          <el-button size="small" type="primary" @click="station.createMission('inspect',selectedAreas.join('-')||station.targetArray)">按选定范围生成巡检任务</el-button>
+          <p class="pv-note">已选 {{selectedAreas.length}} 个方阵；地图高亮与当前作业范围联动。</p>
+        </pv-panel-card>
         <pv-panel-card title="移动导航终点">
           <div class="asset-notice pv-note">{{ station.assetBook?.notice }}</div>
           <div class="nav-distance">{{ nav.distanceM ?? 1260 }}<small>m</small></div>
@@ -193,6 +198,7 @@ import { labRoute } from '@/utils/lab'
 import { errorMessage } from '@/utils/request'
 
 const station = useStationStore()
+const selectedAreas=ref([])
 
 const STATUS_NAMES = { normal: '正常', warning: '预警', fault: '故障' }
 function statusName(status) {
@@ -414,6 +420,8 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
     stroke-opacity: 0.7;
   }
 
+  .zone-selected { stroke:var(--pv-accent); stroke-width:4; stroke-opacity:1; }
+
   .zone-code {
     fill: var(--text-primary);
     font-size: 15px;
@@ -563,6 +571,8 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
   gap: var(--space-1);
   align-items: flex-start;
 }
+
+.area-select { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:12px; }
 
 .geo-upload {
   display: block;

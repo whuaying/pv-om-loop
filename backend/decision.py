@@ -154,6 +154,9 @@ def compare(ctx,tasks,devices,ref,road):
     from teamkit.terrain.planner import schedule
     required=[a["id"] for a in ctx["site"]["arrays"]]
     centers={a["id"]:a["center"] for a in ctx["site"]["arrays"]}
+    origin=ctx["site"].get("groundOrigin",ctx["site"].get("groundOriginXY",[0,0]))
+    if not isinstance(origin,list) or len(origin)<2 or not all(type(v) in (int,float) and math.isfinite(v) for v in origin[:2]):
+        raise ValueError("地面班组出发点坐标无效")
     alerts={j["arrayId"] for j in tasks if j["scenario"]!="survey"}
     all_jobs=tasks+[dict(id="survey-"+a,arrayId=a,scenario="survey",priority=3,reason="周期普查")
                     for a in required if a not in {t["arrayId"] for t in tasks}]
@@ -166,11 +169,17 @@ def compare(ctx,tasks,devices,ref,road):
             flight=schedule(ctx,air,devices,ref)
         ground=[a for a in required if a not in {j["arrayId"] for j in air}]
         driven=[] if road==2 else ground
-        km=sum(2*(sum(centers[a][:2])+ (920 if road==1 else 0))/1000 for a in driven)
+        km=sum(2*(abs(centers[a][0]-origin[0])+abs(centers[a][1]-origin[1])+ (920 if road==1 else 0))/1000 for a in driven)
         ground_hours=km/20+len(driven)*.5
         routes=flight["routes"]
         covered=set(driven)|{r["arrayId"] for r in routes}
-        result.append(dict(mode=mode,km=round(km,3),ground=driven,missed=sorted(set(required)-covered),
+        # Ground-only mandatory work remains blocked when roads are closed.
+        mandatory={j["arrayId"] for j in all_jobs if j.get("groundRequired")}
+        missed=sorted((set(required)-covered)|mandatory)
+        comparable_areas=sorted(covered)
+        quality_ok=not (mode!="人工全检" and air and any(j.get("qualityRequired",False) for j in air))
+        result.append(dict(mode=mode,km=round(km,3),ground=driven,missed=missed,workAreas=comparable_areas,qualityComparable=quality_ok,
+                           feasible=not missed and not flight["pending"],pending=flight["pending"],
                            flights=len(routes),minutes=round(sum(r["endSec"]-r["startSec"] for r in routes)/60,2),
                            hours=round(ground_hours*2+flight["makespanSec"]/3600,3),
                            elapsed=round(max(ground_hours*60,flight["makespanSec"]/60),2)))

@@ -1003,7 +1003,9 @@ def commit_plan(payload):
             if next(j for j in plan["jobs"] if j["id"]==route["jobId"])["scenario"]=="survey":
                 m.update(scenario=None,alarmId=None)
             m.update(planId=plan["planId"],jobId=route["jobId"],droneId=route["droneId"],
-                     routeIndex=index,duration=math.ceil((route["endSec"]-route["startSec"])/10))
+                     routeIndex=index,duration=math.ceil((route["endSec"]-route["startSec"])/10),
+                     coverage=dict(requiredAreaM2=next((a["sizeM"][0]*a["sizeM"][1] for a in decision.context(STATE)["site"]["arrays"] if a["id"]==route["arrayId"]),None),
+                                   footprints=[],validAreaM2=0,validCoveragePct=0,qualityStatus="待影像验收",missedAreaM2=None))
             plan["missionIds"].append(m["id"])
         STATE["kpi"]["activeMissions"]=sum(m["status"]!="completed" for m in STATE["missions"])
         DB.set_meta("plan:"+plan["planId"],plan)
@@ -1320,9 +1322,11 @@ def wash_batch(payload):
             STATE["defects"].insert(0,defect)
             order=create_work_order({"defectId":defect["id"]},batch=True)
             order.update(zone=area,title=area+" 分区清洗",batchId=key,
-                         estimate=dict(kwh=item["kwh"],cost=cost,days=payload["params"]["days"],
-                                       water=payload["params"]["water"],net=item["kwh"]*payload["params"]["price"]-cost),
-                         snapshot=payload)
+                          estimate=dict(kwh=item["kwh"],cost=cost,days=payload["params"]["days"],
+                                        water=payload["params"]["water"] if payload.get("params",{}).get("method","wet")=="wet" else payload.get("params",{}).get("mechanicalWater",0) if payload.get("params",{}).get("method")=="mechanical_wet" else 0,
+                                        net=item["kwh"]*payload["params"]["price"]-cost,predictedKwh=item["kwh"],predictedNet=item["kwh"]*payload["params"]["price"]-cost),
+                          snapshot=payload,cleaningMethod=payload.get("params",{}).get("method","legacy"),
+                          economicsBasis="模拟预算" if payload.get("simulation",True) else "现场输入待复核")
             ids.append(order["id"])
         alarm["status"]="处理中"
         DB.set_meta("wash:"+key,dict(hash=fingerprint,ids=ids))
@@ -1414,6 +1418,9 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
     if not wo:
         raise ValueError("工单不存在")
     options = options or {}
+    request_id=options.get("requestId")
+    if request_id and request_id in wo.get("processed",[]):
+        return wo
 
     flow = {
         "dispatch": ("待派发", "待接单", options.get("assignee") or "王建国 / 电气运维一班"),
@@ -1570,6 +1577,9 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
 
 def report_data():
     closed = [w for w in STATE["workOrders"] if w["status"] == "已关闭"]
+    history = [dict(id=d["id"],ts=d.get("ts"),alarmId=d.get("alarmId"),arrayId=d.get("arrayId"),
+                    stringId=d.get("stringId"),kind=d.get("thermalKind"),status=d.get("status"),
+                    summary=d.get("summary"),fusion=d.get("fusion")) for d in STATE["defects"]]
     return {
         "generatedAt": ts(),
         "kpi": STATE["kpi"],
@@ -1579,6 +1589,7 @@ def report_data():
         "missions": STATE["missions"],
         "workOrders": STATE["workOrders"],
         "defects": STATE["defects"],
+        "inspectionHistory": history,
         "connectors": STATE.get("connectors", []),
         "integrationLogs": STATE.get("integrationLogs", []),
         "conclusion": "演示闭环覆盖 SCADA 触发、GIS 定位、空中复核、AI诊断、EAM工单、移动处置、复飞验证和电量恢复。",
@@ -1892,9 +1903,25 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("仅可验收已完成且未核验的计划任务")
                     if not isinstance(proof,str) or not 1<=len(proof.strip())<=160 or payload.get("accepted") is not True:
                         raise ValueError("请确认全区覆盖并提供证据编号")
+                    coverage=payload.get("coverage")
+                    if coverage is None:
+                        raise ValueError("请提供合格影像覆盖面积，任务航迹不构成影像验收")
+                    if coverage is not None:
+                        if (not isinstance(coverage,dict) or type(coverage.get("requiredAreaM2")) not in (int,float)
+                                or type(coverage.get("validAreaM2")) not in (int,float)
+                                or not math.isfinite(coverage["requiredAreaM2"]) or coverage["requiredAreaM2"]<=0
+                                or not math.isfinite(coverage["validAreaM2"]) or coverage["validAreaM2"]<0
+                                or coverage["validAreaM2"]>coverage["requiredAreaM2"]):
+                            raise ValueError("有效影像面积无效")
+                        pct=100*coverage["validAreaM2"]/coverage["requiredAreaM2"]
+                        if pct<99.99:
+                            raise ValueError("影像未覆盖全部应检面积，请完成补拍后再验收")
                     if any(x.get("evidence",{}).get("reference")==proof.strip() for x in STATE["missions"]):
                         raise ValueError("证据编号已登记")
                     m["evidence"]=dict(reference=proof.strip(),ts=ts(),actor=self.identity.get("username",self.role))
+                    if coverage is not None:
+                        m["coverage"].update(validAreaM2=coverage["validAreaM2"],validCoveragePct=round(pct,2),
+                                             qualityStatus="合格",missedAreaM2=0,footprints=coverage.get("footprints",[]))
                     save_state()
                     return self._json({"code":0,"data":m["evidence"]})
                 if path=="/api/v1/cleaning/commit":

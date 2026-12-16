@@ -59,7 +59,21 @@ def record(db, payload, alarm, actor, stamp):
     if (not isinstance(ref,str) or not 1<=len(ref.strip())<=120 or not isinstance(signal,str)
             or signal not in LABELS):
         raise ValueError("请填写有效判读与证据编号")
-    item = dict(signal=signal, reference=ref.strip(), actor=actor, ts=stamp, name=cfg["extra"][key])
+    observed_at=payload.get("observedAt",stamp)
+    if not isinstance(observed_at,str) or not 1<=len(observed_at)<=64:
+        raise ValueError("采集时间无效")
+    original_id=payload.get("originalEvidenceId") or " ".join(ref.strip().casefold().split())
+    if not isinstance(original_id,str) or not 1<=len(original_id.strip())<=160:
+        raise ValueError("原始观测 ID 无效")
+    scope_ids=payload.get("scopeIds",[])
+    if not isinstance(scope_ids,list) or len(scope_ids)>100 or any(not isinstance(x,str) or len(x)>80 for x in scope_ids):
+        raise ValueError("证据范围无效")
+    quality=payload.get("quality","未评估")
+    if quality not in ("未评估","合格","待复核","失效"):
+        raise ValueError("资料质量无效")
+    item = dict(signal=signal, reference=ref.strip(), originalEvidenceId=original_id,
+                observedAt=observed_at, receivedAt=stamp, scopeIds=scope_ids,
+                quality=quality, actor=actor, ts=stamp, name=cfg["extra"][key])
     with db.conn:
         db.set_meta("fusion:"+alarm["id"]+":"+key, item)
     return item
@@ -78,16 +92,34 @@ def evaluate(cfg, enabled, kind, providers):
             if not sample:
                 row.update(status="缺数据", detail="本次无有效样本")
                 continue
-            signal, detail = sample
+            signal, detail = sample[:2]
+            evidence_ref = sample[2] if len(sample) > 2 else None
             if signal not in (*LABELS, "context") or not detail:
                 raise ValueError()
             if signal!="context":
                 votes.add(signal)
             row.update(status="辅助" if signal=="context" else "已采用", signal=signal, detail=detail)
+            if evidence_ref:
+                row["evidenceRef"] = str(evidence_ref).strip()
         except Exception:
             row.update(status="异常", detail="样本不可用，已跳过")
     used = [r["id"] for r in rows if r["status"] in ("已采用","辅助")]
     direct = [r for r in rows if r["status"]=="已采用"]
+    # A shared, explicitly supplied evidence reference is one observation even
+    # when several adapters independently register a reading of that evidence.
+    identities = {}
+    independent = []
+    for row in direct:
+        ref = row.get("evidenceRef")
+        identity = " ".join(ref.casefold().split()) if ref else None
+        if identity and identity in identities:
+            row["independent"] = False
+            row["duplicateOf"] = identities[identity]
+        else:
+            row["independent"] = True
+            independent.append(row)
+            if identity:
+                identities[identity] = row["id"]
     if not votes:
         verdict, reason = "review", "缺少直接证据，请补充测量或现场复核"
     elif len(votes)>1 or (votes-{"normal","review",kind}):
@@ -96,9 +128,16 @@ def evaluate(cfg, enabled, kind, providers):
         verdict, reason = "review", "异常特征不足以区分原因"
     else:
         verdict = next(iter(votes))
-        reason = ("单源初筛" if len(direct)==1 else "多源一致") + " · " + "、".join(r["name"] for r in direct)
+        independent_names = "、".join(r["name"] for r in independent)
+        if len(independent) <= 1:
+            reason = "单源初筛" + (" · " + independent_names if independent_names else "")
+        elif len(independent) < len(direct):
+            reason = f"{len(direct)} 路判读一致，{len(independent)} 份独立凭据 · " + independent_names
+        else:
+            reason = "多源一致 · " + independent_names
     return dict(revision=cfg["revision"], enabled=enabled, rows=rows, used=used,
-                direct=len(direct), verdict=verdict, title=LABELS[verdict], reason=reason)
+                direct=len(direct), independentDirect=len(independent), duplicateCount=len(direct)-len(independent),
+                verdict=verdict, title=LABELS[verdict], reason=reason)
 
 
 def dust_current(strings, areas):
@@ -145,5 +184,4 @@ def contextual(ctx, key, areas):
 def extension(db, alarm, key, name):
     item = db.get_meta("fusion:"+alarm["id"]+":"+key)
     if item and item["name"]==name:
-        return item["signal"], f'{LABELS[item["signal"]]} · {item["reference"]} · {item["ts"]} · {item["actor"]}'
-
+        return item["signal"], f'{LABELS[item["signal"]]} · {item["reference"]} · 采集 {item.get("observedAt",item["ts"])} · {item["actor"]}', item.get("originalEvidenceId",item["reference"])
