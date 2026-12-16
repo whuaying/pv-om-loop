@@ -4,7 +4,7 @@ from json import loads as _json_loads
 from math import cos, radians
 from pathlib import Path
 
-_CACHE = Path(__file__).resolve().parents[2] / "backend" / "data" / "remote" / "ndvi-latest.json"
+_CACHE = Path(__file__).resolve().parents[2] / "data" / "remote" / "ndvi-latest.json"
 
 
 def _load_cache():
