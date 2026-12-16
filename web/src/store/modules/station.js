@@ -199,6 +199,11 @@ const useStationStore = defineStore('station', {
       this.selectedWO = this.defect(id)?.workOrderId || null
     },
     followAlarm(id) {
+      const alarm = this.alarms.find(a => a.id === id)
+      if (alarm?.kind === 'weather') {
+        router.push('/inspection/weather')
+        return
+      }
       const w = this.workOrders.find(o => o.alarmId === id)
       const d = this.defects.find(x => x.alarmId === id)
       this.orderFilter = ''
@@ -215,6 +220,13 @@ const useStationStore = defineStore('station', {
     async trigger(kind) {
       return this.run(post('/api/sim/trigger', { scenario: kind }), kind === 'fuse' ? '已注入组串断路异常' : '已注入积灰异常')
     },
+    async injectWeather(kind, hours = 2) {
+      const labels = { sandstorm: '沙尘暴', gale: '大风', rain: '降水', heatwave: '高温热浪', coldwave: '寒潮降温' }
+      return this.run(post('/api/sim/weather', { action: 'inject', kind, hours }), `已注入${labels[kind] || '气象'}过程`)
+    },
+    async clearWeatherProcess() {
+      return this.run(post('/api/sim/weather', { action: 'clear' }), '气象过程已清除，恢复正常')
+    },
     async resetDemo() {
       const tour = useTourStore()
       tour.stop(true)
@@ -230,6 +242,7 @@ const useStationStore = defineStore('station', {
       try {
         const m = await this.api('/api/missions', { type, target, workOrderId })
         ElMessage.success('巡检任务已创建：' + m.id)
+        if (m.weatherHold) ElMessage.warning({ message: '气象暂缓：' + m.weatherHold, duration: 6000 })
         router.push('/inspection/missions')
         return m
       } catch (err) {

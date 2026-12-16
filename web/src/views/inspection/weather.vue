@@ -1,0 +1,564 @@
+<template>
+  <div class="app-container pv-page pv-weather">
+    <pv-page-header title="气象监测" description="模拟气象站 · ECMWF(EC) 预报 · 预警与作业门槛">
+      <template #actions>
+        <el-dropdown
+          v-if="userStore.can('sim:trigger')"
+          trigger="click"
+          @command="onInject"
+        >
+          <el-button type="warning" plain>
+            注入气象过程<el-icon class="el-icon--right"><arrow-down /></el-icon>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="p in PROCESS_KINDS"
+                :key="p.value"
+                :command="p.value"
+                :disabled="isEc"
+              >
+                {{ p.label }} · 2 小时
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-button
+          v-if="userStore.can('sim:trigger')"
+          :disabled="!hasProcess || isEc"
+          @click="onClear"
+        >恢复正常</el-button>
+        <el-button type="primary" plain @click="router.push('/analysis/decision')">巡检决策 →</el-button>
+      </template>
+    </pv-page-header>
+
+    <div class="pv-strip">
+      <b>{{ sourceText }}</b>
+      <span v-if="series?.note" class="pv-note">{{ series.note }}</span>
+      <span class="pv-note attribution">{{ series?.attribution }}</span>
+    </div>
+
+    <el-alert v-if="error" type="error" :title="error" show-icon :closable="false" class="pv-alert-bar" />
+
+    <div class="pv-grid">
+      <!-- 当前实况 -->
+      <pv-panel-card class="pv-col-4" title="当前实况" :tag="cur?.condition || '—'">
+        <div class="wx-now">
+          <div class="wx-main">
+            <span class="wx-temp">{{ fmtNum(cur?.temperature, 1) }}<i>℃</i></span>
+            <span class="wx-desc">{{ cur?.condition || '—' }} · {{ cur?.windDirText || '—' }} {{ fmtNum(cur?.windSpeed, 1) }} m/s</span>
+          </div>
+          <ul class="pv-kv">
+            <li><span>辐照度</span><b>{{ fmtNum(cur?.irradiance, 0) }} W/m²</b></li>
+            <li><span>组件温度</span><b>{{ fmtNum(cur?.moduleTempC, 1) }} ℃</b></li>
+            <li><span>阵风</span><b>{{ fmtNum(cur?.gustMs, 1) }} m/s（{{ windLevel(cur?.windSpeed) }}）</b></li>
+            <li><span>湿度</span><b>{{ fmtNum(cur?.humidity, 0) }} %</b></li>
+            <li><span>气压</span><b>{{ fmtNum(cur?.pressureHPa, 0) }} hPa</b></li>
+            <li><span>能见度</span><b>{{ fmtNum(cur?.visibilityKm, 1) }} km</b></li>
+            <li><span>小时降水</span><b>{{ fmtNum(cur?.precipRateMmH, 1) }} mm</b></li>
+            <li><span>更新时刻</span><b>{{ cur?.ts || '—' }}</b></li>
+          </ul>
+        </div>
+      </pv-panel-card>
+
+      <!-- 作业窗口 -->
+      <pv-panel-card class="pv-col-4" title="作业窗口" tag="限值可在参数设置调整">
+        <div class="hold-row">
+          <span>无人机巡检 / 复飞</span>
+          <el-tag :type="op?.flight?.hold ? 'danger' : 'success'" size="small" effect="light">
+            {{ op?.flight?.hold ? '暂缓' : '可飞' }}
+          </el-tag>
+        </div>
+        <p v-if="op?.flight?.reasons?.length" class="pv-note">{{ op.flight.reasons.join('；') }}</p>
+        <div class="hold-row">
+          <span>地面清洗</span>
+          <el-tag :type="op?.cleaning?.hold ? 'danger' : 'success'" size="small" effect="light">
+            {{ op?.cleaning?.hold ? '暂缓' : '可作业' }}
+          </el-tag>
+        </div>
+        <p v-if="op?.cleaning?.reasons?.length" class="pv-note">{{ op.cleaning.reasons.join('；') }}</p>
+        <div class="wx-cells">
+          <i
+            v-for="(c, i) in op?.windows24 || []"
+            :key="i"
+            :class="{ ok: c.flightOk && c.cleaningOk, clean: c.flightOk && !c.cleaningOk, bad: !c.flightOk }"
+            :title="`${c.local} ${!c.flightOk ? '无人机暂缓' : c.cleaningOk ? '均可作业' : '仅地面作业'}`"
+          />
+        </div>
+        <p class="pv-note">未来 24 小时逐时：绿 = 均可作业，黄 = 仅地面，红 = 均不可。</p>
+        <p v-if="op?.note" class="pv-note">{{ op.note }}</p>
+      </pv-panel-card>
+
+      <!-- 气象预警 -->
+      <pv-panel-card class="pv-col-4" title="气象预警" tag="当前 + 未来 3 小时" flush>
+        <template v-if="alerts.length">
+          <div v-for="a in alerts" :key="a.key" class="wx-alert">
+            <el-tag :type="alertTag(a.color)" size="small" effect="dark">{{ a.title }}</el-tag>
+            <p class="pv-note">{{ a.detail }}</p>
+          </div>
+        </template>
+        <app-empty-state v-else text="当前无气象预警" icon="Sunny" />
+      </pv-panel-card>
+
+      <!-- 曲线：过去 24h + 未来 120h -->
+      <pv-panel-card class="pv-col-6" title="辐照度" tag="过去 24h + 未来 120h · W/m²" flush>
+        <pv-e-chart :option="ghiOption" :height="230" />
+      </pv-panel-card>
+      <pv-panel-card class="pv-col-6" title="温度" tag="环境 / 组件温度 · ℃" flush>
+        <pv-e-chart :option="tempOption" :height="230" />
+      </pv-panel-card>
+      <pv-panel-card class="pv-col-6" title="风速与阵风" tag="m/s · 虚线为无人机门槛" flush>
+        <pv-e-chart :option="windOption" :height="230" />
+      </pv-panel-card>
+      <pv-panel-card class="pv-col-6" title="降水与能见度" tag="mm/h · km" flush>
+        <pv-e-chart :option="rainOption" :height="230" />
+      </pv-panel-card>
+
+      <!-- 逐日预报 -->
+      <pv-panel-card class="pv-col-6" title="逐日预报" tag="北京时间" flush>
+        <el-table :data="daily" size="small">
+          <el-table-column prop="date" label="日期" width="90" />
+          <el-table-column prop="weekday" label="星期" width="70" />
+          <el-table-column prop="condition" label="天气" min-width="90" />
+          <el-table-column label="气温" width="110">
+            <template #default="{ row }">{{ row.tminC }} ~ {{ row.tmaxC }} ℃</template>
+          </el-table-column>
+          <el-table-column label="降水" width="90" align="right">
+            <template #default="{ row }">{{ row.rainMm > 0 ? row.rainMm + ' mm' : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="最大风" width="100" align="right">
+            <template #default="{ row }">{{ row.windMaxMs }} m/s</template>
+          </el-table-column>
+        </el-table>
+      </pv-panel-card>
+
+      <!-- 气象过程 -->
+      <pv-panel-card class="pv-col-6" title="气象过程" tag="演示注入 · 前后 30 分钟过渡">
+        <template v-if="processes.length">
+          <div v-for="p in processes" :key="p.id" class="wx-process">
+            <el-tag size="small" type="warning" effect="light">{{ p.label }}</el-tag>
+            <span class="pv-note">{{ p.startLocal }} ~ {{ p.endLocal }}（北京时间）</span>
+          </div>
+        </template>
+        <p v-else class="pv-note">当前无注入过程，气象按气候基线跟随真实时间运行。</p>
+        <p class="pv-note">注入仅影响模拟气象站；切换为 EC 数据源后不可注入。过程会同步影响组串电流、作业门槛与排程窗口。</p>
+      </pv-panel-card>
+
+      <!-- 气象修正诊断 -->
+      <pv-panel-card class="pv-col-12" title="气象修正诊断" tag="按辐照与组件温度归一化到标准测试条件">
+        <div class="wx-norm">
+          <span>辐照 <b>{{ fmtNum(norm?.irradiance, 0) }}</b> W/m²</span>
+          <span>组件温度 <b>{{ fmtNum(norm?.moduleTempC, 1) }}</b> ℃</span>
+          <span>温度系数 <b>{{ fmtNum(norm?.tempFactor, 3) }}</b></span>
+          <span>归一化系数 <b>{{ norm?.ok ? fmtNum(norm.factor, 3) : '—' }}</b></span>
+          <el-tag v-if="norm && !norm.ok" type="warning" size="small">{{ norm.reason }}，比值暂不可比</el-tag>
+          <el-tag v-else-if="kpi.livePr != null" type="success" size="small" effect="plain">实时 PR（归一）{{ kpi.livePr }}%</el-tag>
+        </div>
+        <el-table :data="arrayRows" size="small" class="wx-arrays">
+          <el-table-column prop="id" label="方阵" width="80" />
+          <el-table-column label="状态" width="90">
+            <template #default="{ row }">{{ statusName(row.status) }}</template>
+          </el-table-column>
+          <el-table-column label="归一化电流比" width="120" align="right">
+            <template #default="{ row }">{{ row.normRatio == null ? '—' : row.normRatio }}</template>
+          </el-table-column>
+          <el-table-column label="相对对照串损失" min-width="140">
+            <template #default="{ row }">{{ row.lossText }}</template>
+          </el-table-column>
+        </el-table>
+        <p class="pv-note">
+          归一化电流比 = 归一化组串电流 ÷ 基准电流，再相对正常对照串中位数；已消除辐照与组件温度影响，低辐照时段仍可比较积灰程度。
+          组串断路判据、积灰证据、复飞验证与「数据接入」回放均已按此口径修正。夜间与低辐照（&lt;200 W/m²）不做归一化比较，诊断给出“辐照不足”提示。
+        </p>
+      </pv-panel-card>
+    </div>
+  </div>
+</template>
+
+<script setup name="Weather">
+import { ArrowDown } from '@element-plus/icons-vue'
+import useStationStore from '@/store/modules/station'
+import useUserStore from '@/store/modules/user'
+import { getWeatherSeries, injectWeather, clearWeatherProcess } from '@/api/weather'
+import { errorMessage } from '@/utils/request'
+import { PROCESS_KINDS, windLevel, alertTag, sourceLine, dailyRows } from '@/utils/weather'
+import { useChartTheme } from '@/utils/chartTheme'
+
+const router = useRouter()
+const station = useStationStore()
+const userStore = useUserStore()
+
+const series = ref(null)
+const error = ref('')
+let timer = null
+
+const cur = computed(() => series.value?.current || {})
+const op = computed(() => series.value?.operational || {})
+const alerts = computed(() => series.value?.alerts || [])
+const norm = computed(() => series.value?.normalize || {})
+const daily = computed(() => dailyRows(series.value?.daily || []))
+const processes = computed(() => series.value?.processes || [])
+const isEc = computed(() => series.value?.source === 'ec')
+const hasProcess = computed(() => processes.value.length > 0)
+const kpi = computed(() => station.kpi)
+
+const sourceText = computed(() => (series.value ? sourceLine(series.value) : '正在加载气象数据…'))
+const arrayRows = computed(() => station.arrays.map(a => ({
+  id: a.id,
+  status: a.status,
+  normRatio: a.normRatio,
+  lossText: a.normRatio == null
+    ? '—'
+    : Math.max(0, (1 - a.normRatio) * 100) < 0.05
+      ? '与对照一致'
+      : `约 ${Math.round(Math.max(0, (1 - a.normRatio) * 100) * 10) / 10}%`
+})))
+
+function statusName(status) {
+  return { normal: '正常', warning: '预警', fault: '故障' }[status] || status
+}
+
+function fmtNum(v, digits = 1) {
+  return Number.isFinite(Number(v)) ? Number(v).toFixed(digits) : '—'
+}
+
+async function load() {
+  try {
+    const res = await getWeatherSeries()
+    series.value = res.data
+    error.value = ''
+  } catch (err) {
+    error.value = errorMessage(err)
+  }
+}
+
+async function onInject(kind) {
+  const data = await station.injectWeather(kind, 2)
+  if (data !== null) load()
+}
+
+async function onClear() {
+  const data = await station.clearWeatherProcess()
+  if (data !== null) load()
+}
+
+onMounted(() => {
+  load()
+  timer = setInterval(load, 60000)
+})
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
+// keep-alive 页签切回时立即刷新
+onActivated(load)
+
+/* ---------- 图表 ---------- */
+const chartTheme = useChartTheme()
+
+const timeline = computed(() => {
+  const hist = series.value?.history || []
+  const fut = series.value?.hourly || []
+  return {
+    labels: [...hist.map(p => (p.ts || '').slice(11, 16)), ...fut.map(p => (p.ts || '').slice(11, 16))],
+    histLen: hist.length,
+    hist,
+    fut
+  }
+})
+
+function baseAxis() {
+  const t = chartTheme.value
+  const tl = timeline.value
+  return {
+    grid: { left: 42, right: 16, top: 22, bottom: 26 },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: t.tooltipBg,
+      borderColor: t.axis,
+      textStyle: { color: t.text, fontSize: 12 }
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: tl.labels,
+      axisLabel: { color: t.text, fontSize: 11, interval: Math.max(1, Math.round(tl.labels.length / 12)) },
+      axisLine: { lineStyle: { color: t.axis } },
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      nameTextStyle: { color: t.text },
+      axisLabel: { color: t.text, fontSize: 11 },
+      splitLine: { lineStyle: { color: t.line } }
+    }
+  }
+}
+
+function nowMark() {
+  const t = chartTheme.value
+  return {
+    silent: true,
+    symbol: 'none',
+    data: [{ xAxis: timeline.value.histLen - 1 }],
+    lineStyle: { color: t.axis, type: 'dashed', width: 1 },
+    label: { color: t.text, formatter: '现在', fontSize: 11 }
+  }
+}
+
+const ghiOption = computed(() => {
+  const tl = timeline.value
+  const opt = baseAxis()
+  opt.yAxis.name = 'W/m²'
+  opt.series = [{
+    type: 'line',
+    smooth: true,
+    showSymbol: false,
+    data: [...tl.hist.map(p => p.ghi), ...tl.fut.map(p => p.ghi)],
+    lineStyle: { color: '#f59e0b', width: 2 },
+    itemStyle: { color: '#f59e0b' },
+    areaStyle: { color: 'rgba(245, 158, 11, 0.12)' },
+    markLine: nowMark()
+  }]
+  return opt
+})
+
+const tempOption = computed(() => {
+  const tl = timeline.value
+  const t = chartTheme.value
+  const opt = baseAxis()
+  opt.legend = { data: ['环境温度', '组件温度'], textStyle: { color: t.text }, top: 0, right: 8, itemWidth: 14 }
+  opt.yAxis.name = '℃'
+  opt.series = [
+    {
+      name: '环境温度',
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      data: [...tl.hist.map(p => p.tempC), ...tl.fut.map(p => p.tempC)],
+      lineStyle: { color: t.series[0], width: 2 },
+      itemStyle: { color: t.series[0] }
+    },
+    {
+      name: '组件温度',
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      data: [...tl.hist.map(p => p.moduleTempC), ...tl.fut.map(p => p.moduleTempC)],
+      lineStyle: { color: '#ef4444', width: 1.5, type: 'dashed' },
+      itemStyle: { color: '#ef4444' }
+    }
+  ]
+  opt.series[0].markLine = nowMark()
+  return opt
+})
+
+const windOption = computed(() => {
+  const tl = timeline.value
+  const t = chartTheme.value
+  const opt = baseAxis()
+  opt.legend = { data: ['平均风', '阵风'], textStyle: { color: t.text }, top: 0, right: 8, itemWidth: 14 }
+  opt.yAxis.name = 'm/s'
+  opt.series = [
+    {
+      name: '平均风',
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      data: [...tl.hist.map(p => p.windMs), ...tl.fut.map(p => p.windMs)],
+      lineStyle: { color: t.series[0], width: 2 },
+      itemStyle: { color: t.series[0] },
+      markLine: {
+        silent: true,
+        symbol: 'none',
+        lineStyle: { color: '#ef4444', type: 'dashed', width: 1 },
+        label: { color: '#ef4444', fontSize: 10, formatter: '{b} {c}' },
+        data: [{ yAxis: 8, name: '平均风上限' }, { yAxis: 12, name: '阵风上限' }]
+      }
+    },
+    {
+      name: '阵风',
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      data: [...tl.hist.map(p => p.gustMs), ...tl.fut.map(p => p.gustMs)],
+      lineStyle: { color: '#a855f7', width: 1.5, type: 'dashed' },
+      itemStyle: { color: '#a855f7' },
+      markLine: nowMark()
+    }
+  ]
+  return opt
+})
+
+const rainOption = computed(() => {
+  const tl = timeline.value
+  const t = chartTheme.value
+  const opt = baseAxis()
+  opt.legend = { data: ['降水', '能见度'], textStyle: { color: t.text }, top: 0, right: 8, itemWidth: 14 }
+  opt.yAxis.name = 'mm/h'
+  opt.yAxis.max = v => Math.max(2, Math.ceil(v.max + 1))
+  opt.series = [
+    {
+      name: '降水',
+      type: 'bar',
+      data: [...tl.hist.map(p => p.precipMm), ...tl.fut.map(p => p.precipMm)],
+      itemStyle: { color: '#38bdf8' },
+      barMaxWidth: 6
+    },
+    {
+      name: '能见度',
+      type: 'line',
+      yAxisIndex: 0,
+      smooth: true,
+      showSymbol: false,
+      data: [...tl.hist.map(p => p.visKm), ...tl.fut.map(p => p.visKm)],
+      lineStyle: { color: t.series[1], width: 1.5, type: 'dotted' },
+      itemStyle: { color: t.series[1] }
+    }
+  ]
+  opt.series[1].markLine = nowMark()
+  return opt
+})
+</script>
+
+<style lang="scss" scoped>
+.pv-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+
+  .attribution {
+    margin-inline-start: auto;
+  }
+}
+
+.pv-alert-bar {
+  margin-bottom: var(--space-4);
+}
+
+.wx-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+
+  .wx-temp {
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    color: var(--text-primary);
+
+    i {
+      margin-left: 2px;
+      font-size: var(--pv-size);
+      font-style: normal;
+      color: var(--text-secondary);
+    }
+  }
+
+  .wx-desc {
+    font-size: var(--pv-small);
+    color: var(--text-secondary);
+  }
+}
+
+.pv-kv li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--border-lighter);
+  font-size: var(--pv-small);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  span {
+    color: var(--text-secondary);
+  }
+
+  b {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+}
+
+.hold-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  font-size: var(--pv-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.wx-cells {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  margin: var(--space-2) 0;
+
+  i {
+    height: 14px;
+    border-radius: 3px;
+
+    &.ok {
+      background: var(--pv-ok, #22c55e);
+    }
+
+    &.clean {
+      background: var(--pv-warn, #f59e0b);
+    }
+
+    &.bad {
+      background: var(--pv-danger, #ef4444);
+    }
+  }
+}
+
+.wx-alert {
+  padding: var(--space-2) 0;
+
+  + .wx-alert {
+    border-top: 1px solid var(--border-lighter);
+  }
+
+  .pv-note {
+    margin: var(--space-1) 0 0;
+  }
+}
+
+.wx-process {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.wx-norm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+  font-size: var(--pv-size);
+  color: var(--text-secondary);
+
+  b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .wx-cells {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+
+    i {
+      height: 10px;
+    }
+  }
+}
+</style>

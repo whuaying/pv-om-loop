@@ -35,7 +35,13 @@ def context(state):
         for p in [a["center"] for a in site["arrays"]]+[d["dock"] for d in site["fleet"]]:
             if len(p)!=3 or not all(type(n) in (float,int) and math.isfinite(n) for n in p):
                 raise ValueError()
-        ctx.update(asOf=json.loads((SHARED/"request.json").read_text(encoding="utf-8-sig"))["asOf"],site=site,siteId=site["siteId"],siteRevision=site["siteRevision"])
+        try:
+            from teamkit.weather import provider as _wp
+            live_as_of = _wp.as_of()
+        except Exception:
+            live_as_of = None
+        # 在线模式由服务器提供当前 UTC（快照按 15 分钟整刻对齐）；独立脚手架回退 request.asOf
+        ctx.update(asOf=live_as_of or json.loads((SHARED/"request.json").read_text(encoding="utf-8-sig"))["asOf"],site=site,siteId=site["siteId"],siteRevision=site["siteRevision"])
         modules["场地"]=site["source"]
     except Exception:
         modules["场地"]="配置异常，暂停排程"
@@ -113,7 +119,7 @@ def preview(state,ctx,payload):
         tasks=sorted(tasks,key=lambda j:j["scenario"]!="fuse")
     try:
         from teamkit.terrain.planner import schedule
-        ref=json.loads((SHARED/"request.json").read_text(encoding="utf-8-sig"))["asOf"]
+        ref=ctx.get("asOf")
         if "jobs" in payload:
             ref=payload["asOf"]
         result=schedule(ctx,tasks,[d for d in available if FLEET[d] not in busy],ref)

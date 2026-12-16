@@ -28,6 +28,19 @@
         <p class="pv-note inject-note">所有异常、影像、IV 曲线、人员和工单均为模拟数据；接口按真实设备接入设计。</p>
       </pv-panel-card>
 
+      <!-- 气象过程注入 -->
+      <pv-panel-card class="pv-col-4" title="气象过程注入">
+        <div class="inject-list">
+          <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="injectWeather('sandstorm')">沙尘暴（能见度骤降）</el-button>
+          <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="injectWeather('gale')">大风（无人机暂缓）</el-button>
+          <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="injectWeather('rain')">降水（低温转降雪）</el-button>
+          <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="injectWeather('heatwave')">高温热浪</el-button>
+          <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="injectWeather('coldwave')">寒潮降温</el-button>
+          <el-button v-hasPermi="['sim:trigger']" @click="clearWeather">恢复正常气象</el-button>
+        </div>
+        <p class="pv-note inject-note">气象过程持续 2 小时，前后 30 分钟过渡；会触发预警告警与作业暂缓。仅模拟气象站模式可用，EC 数据源下不可注入。</p>
+      </pv-panel-card>
+
       <!-- 演示脚本：点击跳到对应页面 -->
       <pv-panel-card class="pv-col-4" title="演示脚本">
         <div class="script-list">
@@ -91,6 +104,14 @@ async function stopTour() {
     return
   }
   tour.stop()
+}
+
+function injectWeather(kind) {
+  station.injectWeather(kind, 2)
+}
+
+function clearWeather() {
+  station.clearWeatherProcess()
 }
 
 async function resetDemo() {

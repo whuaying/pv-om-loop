@@ -10,6 +10,13 @@
         <p class="welcome-desc">
           光伏装机 {{ kpi.capacityMw }} MW　·　{{ arrays.length }} 个方阵　·　{{ strings.length }} 路组串　·　目标巡检周期 {{ kpi.targetCycleDays }} 天
         </p>
+        <button type="button" class="welcome-weather" title="查看气象监测" @click="router.push('/inspection/weather')">
+          <el-icon><sunny /></el-icon>
+          <span>{{ weatherLine }}</span>
+          <el-tag v-if="weatherAlert" :type="weatherAlert.level === '紧急' ? 'danger' : 'warning'" size="small" effect="dark">
+            {{ weatherAlert.title }}
+          </el-tag>
+        </button>
       </div>
       <div class="welcome-actions">
         <el-button type="primary" plain @click="router.push('/analysis/decision')">智能巡检决策</el-button>
@@ -78,7 +85,7 @@
             <p>{{ a.location }}</p>
             <div v-if="a.scenario === 'fuse' && a.detail" class="pv-proof">{{ a.detail }}</div>
             <div v-if="orderOf(a.id)" class="pv-alert-meta pv-note">工单 {{ orderOf(a.id).code }} · 创建于 {{ orderOf(a.id).ts }}</div>
-            <el-button size="small" @click="station.followAlarm(a.id)">{{ orderOf(a.id) ? '查看处理进度' : defectOf(a.id) ? '查看诊断' : '查看巡检任务' }}　→</el-button>
+            <el-button size="small" @click="station.followAlarm(a.id)">{{ a.kind === 'weather' ? '查看气象' : orderOf(a.id) ? '查看处理进度' : defectOf(a.id) ? '查看诊断' : '查看巡检任务' }}　→</el-button>
           </div>
         </template>
         <app-empty-state v-else text="当前无活动告警" icon="Bell">
@@ -126,7 +133,7 @@
 </template>
 
 <script setup name="Index">
-import { ArrowDown } from '@element-plus/icons-vue'
+import { ArrowDown, Sunny } from '@element-plus/icons-vue'
 import useStationStore from '@/store/modules/station'
 import useTourStore from '@/store/modules/tour'
 import useUserStore from '@/store/modules/user'
@@ -148,6 +155,15 @@ const activeAlarms = computed(() => station.activeAlarms)
 const openOrders = computed(() => station.openOrders)
 const runningMissions = computed(() => station.runningMissions)
 const target = computed(() => station.target)
+
+// 气象速览：来自 /api/state 的 station.weather（随轮询刷新）
+const wx = computed(() => station.station.weather || {})
+const weatherLine = computed(() => {
+  const w = wx.value
+  if (w.irradiance == null) return '气象数据加载中…'
+  return `${w.condition || '—'}　${w.temperature ?? '—'}℃　风 ${w.windSpeed ?? '—'} m/s　辐照 ${Math.round(w.irradiance)} W/m²`
+})
+const weatherAlert = computed(() => activeAlarms.value.find(a => a.kind === 'weather'))
 
 const urgent = computed(() => activeAlarms.value.some(a => a.level === '紧急'))
 const alarmSummary = computed(() => {
@@ -294,6 +310,25 @@ const trendOption = computed(() => {
     margin: var(--space-1) 0 0;
     font-size: var(--pv-small);
     color: rgba(255, 255, 255, 0.86);
+  }
+
+  .welcome-weather {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: var(--pv-small);
+    color: rgba(255, 255, 255, 0.92);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   .welcome-actions {

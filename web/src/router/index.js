@@ -76,6 +76,12 @@ export const dynamicRoutes = [
     meta: { title: '巡检作业', icon: 'eye-open' },
     children: [
       {
+        path: 'weather',
+        component: () => import('@/views/inspection/weather'),
+        name: 'Weather',
+        meta: { title: '气象监测', icon: 'sunny' }
+      },
+      {
         path: 'gis',
         component: () => import('@/views/gis/index'),
         name: 'Gis',

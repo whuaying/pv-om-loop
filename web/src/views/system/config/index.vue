@@ -19,6 +19,15 @@
               controls-position="right"
               style="width: 100%"
             />
+            <el-select v-else-if="it.type === 'select'" v-model="it.value" style="width: 100%">
+              <el-option
+                v-for="o in it.options || []"
+                :key="o"
+                :label="it.optionNames?.[o] || o"
+                :value="o"
+              />
+            </el-select>
+            <el-input v-else-if="it.type === 'string'" v-model="it.value" clearable />
             <el-switch v-else-if="it.type === 'boolean'" v-model="it.value" />
             <span v-else>{{ it.value }}</span>
             <div v-if="it.remark" class="pv-note param-remark">{{ it.remark }}</div>

@@ -87,10 +87,10 @@
       <!-- 模块接入状态 -->
       <pv-panel-card class="pv-col-12" title="模块接入状态">
         <div class="pv-toolbar">
-          <el-tag v-for="(v, k) in ctx?.modules || {}" :key="k" size="small" effect="plain">{{ k }} · {{ v === 'mock' ? '模拟' : v }}</el-tag>
+          <el-tag v-for="(v, k) in ctx?.modules || {}" :key="k" size="small" effect="plain">{{ k }} · {{ moduleLabel(v) }}</el-tag>
         </div>
         <p>{{ forecastText }}</p>
-        <p class="pv-note">数据均按样例时钟联调。场地和设备编号待企业确认，降级时可返回原巡检任务。</p>
+        <p class="pv-note">时钟为服务器实时 UTC（可在参数设置固定回放时刻）。场地和设备编号待企业确认，降级时可返回原巡检任务。</p>
       </pv-panel-card>
     </div>
   </div>
@@ -119,9 +119,22 @@ const pendingAlarms = computed(() => station.alarms.filter(a => a.status === '�
 
 const why = { BATTERY: '超出模拟续航', NO_DEVICE: '无空闲设备', WINDOW_END: '窗口不足', WEATHER_REVIEW: '天气待复核' }
 
+function moduleLabel(v) {
+  return v === 'mock' ? '模拟' : v === 'forecast' ? 'ECMWF 预报' : v
+}
+
 const forecastText = computed(() => {
-  const slots = ctx.value?.forecast?.windows || []
-  let text = slots.map(w => `预报回放　${w.start} 至 ${w.end} · 风速 ${w.wind10mMs ?? '缺测'} m/s`).join('；') || '预报不可用'
+  const f = ctx.value?.forecast
+  if (!f) return '预报不可用'
+  const src = f.source === 'forecast'
+    ? `ECMWF ${f.model || 'IFS'}${f.provider ? '（' + f.provider + ' 转发）' : ''}`
+    : '模拟预报'
+  const slots = f.windows || []
+  let text = slots.slice(0, 2)
+    .map(w => `${src}　${w.start} ~ ${w.end} · 风 ${w.wind10mMs ?? '缺测'} m/s${w.advisory !== 'normal' ? ' · ' + w.reason : ''}`)
+    .join('；')
+  if (slots.length > 2) text += `　等共 ${slots.length} 个窗口`
+  if (f.note) text += `　⚠ ${f.note}`
   if (plan.value) text += `　计算时刻 ${plan.value.asOf}`
   return text
 })

@@ -1,3 +1,11 @@
+# 库布齐光伏巡检 V4.3 · 气象接入
+
+[气象说明](docs/气象.md) · 巡检作业 → 气象监测
+
+模拟气象站跟随真实时间（昼夜与季节按真实日期计算），总览显示天气速览。演示控制台可注入沙尘暴、大风、降水、高温、寒潮五种气象过程，触发蓝黄橙红预警告警、无人机/清洗作业暂缓与协同排程“天气待复核”。组串断路判据、积灰证据、复飞验证与数据接入回放均按辐照与组件温度归一化，低辐照时段仍可正确诊断。参数设置可将气象数据源切换为 ECMWF IFS（EC，经 Open-Meteo 转发，CC BY 4.0）；获取失败或过期时显式回退模拟预报并标注，禁止静默回退为晴天。夜间与低辐照不作放飞限制；夜间路演可把“固定回放时刻”设为白天。
+
+---
+
 # 库布齐光伏巡检 V4.2 · 新版前端
 
 启动方式不变：双击 [start-v4.bat](start-v4.bat)（或 `start-demo.bat`）。服务优先托管 `web/dist` 中的新版前端；旧版原生前端保留在 `/legacy/`，`web/dist` 不存在时自动回退旧版。
@@ -128,6 +136,7 @@ python backend\server.py
 | GET | `/api/report` | 获取报告数据 |
 | POST | `/api/sim/trigger` | 注入 `fuse` 或 `dust` 场景 |
 | POST | `/api/sim/reset` | 重置数据库和演示状态 |
+| POST | `/api/sim/weather` | 注入 / 清除气象过程（沙尘暴、大风、降水、高温、寒潮） |
 | POST | `/api/missions` | 创建无人机/机器人任务 |
 | POST | `/api/defects/{id}/confirm` | 确认缺陷并生成工单 |
 | POST | `/api/work-orders` | 手动创建工单 |
@@ -140,6 +149,7 @@ python backend\server.py
 | POST | `/api/webhooks/scada-alarm` | 模拟接收外部 SCADA/PMS 告警 Webhook |
 | POST | `/api/webhooks/eam-callback` | 模拟接收 EAM 工单状态回调 |
 | POST | `/api/webhooks/telemetry` | 接收带时间戳的遥测批次（单资产，最多 5000 点） |
+| GET | `/api/weather/series` | 气象实况、EC 预报、预警与作业窗口 |
 | GET | `/api/feed` | 获取最近一批遥测诊断结果 |
 | POST | `/api/replay` | 对历史遥测只做计算，不产生工单 |
 | GET | `/api/gateway/events` | 拉取待外部确认的网关消息（需配置通道） |
@@ -238,7 +248,8 @@ pv-om-demo/
 ├─ backend/
 │  ├─ server.py          # 零依赖 Web 服务、SQLite、模拟引擎、状态机、网关与权限，同源托管 web/dist 与 /legacy/
 │  ├─ admin.py           # 会话登录、用户、角色矩阵、操作日志、通知公告、参数设置
-│  ├─ pilot.py           # 遥测导入、诊断规则与历史回放
+│  ├─ pilot.py           # 遥测导入、诊断规则与历史回放（支持辐照归一化）
+│  ├─ weather.py         # 模拟气象站、EC 预报接入、预警与作业门槛
 │  ├─ smoke_test.py      # API 闭环自检
 │  ├─ check_web.py       # 新版前端托管冒烟（静态资源 / SPA 回退 / 登录模式 / 接口闭环）
 │  ├─ test_server.py     # 幂等、状态机、返工、经济性测算和 Outbox 单元测试

@@ -123,6 +123,7 @@ const station = useStationStore()
 | 路由 | name | 文件 | 旧版来源（frontend/app.js 等） |
 |---|---|---|---|
 | /index | Index | views/index.vue | overviewView |
+| /inspection/weather | Weather | views/inspection/weather.vue | 新增（气象监测） |
 | /inspection/gis | Gis | views/gis/index.vue | gisView / gisMap / geoJsonOverlay |
 | /inspection/monitor | Monitor | views/monitor/index.vue | monitorView / currentBars / trendChart |
 | /inspection/missions | Missions | views/monitor/missions.vue | missionsView |

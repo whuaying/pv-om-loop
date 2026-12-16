@@ -15,11 +15,14 @@
         <div v-for="m in station.missions" :key="m.id" class="mission">
           <div class="mission-title">
             <span>{{ m.id }} · {{ m.target }}</span>
-            <pv-status-tag :status="m.status === 'completed' ? '已完成' : m.status" />
+            <span class="mission-tags">
+              <el-tag v-if="m.weatherHold" type="warning" size="small" effect="light">气象暂缓</el-tag>
+              <pv-status-tag :status="m.status === 'completed' ? '已完成' : m.status" />
+            </span>
           </div>
           <div class="pv-note">{{ m.drone }} · {{ m.ts }}</div>
           <el-progress class="mission-progress" :percentage="Math.round(m.progress)" :stroke-width="8" :show-text="false" />
-          <div class="pv-note">{{ m.result || '任务执行中，实时回传位置与采集状态...' }}</div>
+          <div class="pv-note">{{ m.weatherHold ? '气象暂缓 · ' + m.weatherHold : m.result || '任务执行中，实时回传位置与采集状态...' }}</div>
         </div>
       </pv-panel-card>
 
@@ -79,6 +82,12 @@ const units = computed(() => [
   font-size: var(--pv-size);
   font-weight: 600;
   color: var(--text-primary);
+}
+
+.mission-tags {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .mission-progress {
