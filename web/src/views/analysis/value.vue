@@ -1,6 +1,6 @@
 <template>
   <div class="app-container pv-page pv-value">
-    <pv-page-header title="降本增效驾驶舱" description="六方阵演示站 · 可编辑假设 · 未经企业验证">
+    <pv-page-header title="降本增效驾驶舱" :description="`工程总装机 ${station.station.project?.totalCapacityMw || '—'} MW；当前价值测算基于六方阵、${station.kpi.capacityMw} MW 光伏模拟模型和可编辑假设，未经工程实绩验证。`">
       <template #actions>
         <el-button @click="router.push('/analysis/cleaning')">清洗决策 →</el-button>
       </template>

@@ -31,8 +31,9 @@
 
         <div class="pv-grid ai-body">
           <div class="pv-col-6" v-if="d.ivCurve?.length">
-            <h4 class="ai-sub-title">IV 曲线特征 <span class="pv-note iv-hint">对比健康参考曲线判读异常形态</span></h4>
+            <h4 class="ai-sub-title">IV 曲线形态对比 <span class="pv-note iv-hint">模拟样本 · 归档 {{ d.fusion?.ts || d.ts }}</span></h4>
             <pv-e-chart :option="ivOption" :height="250" />
+            <p class="pv-note iv-source-note">曲线来源：{{ curveSource }}。仅供形态演示，不等同于现场组件电气参数或厂家 IV 测试结论。</p>
           </div>
           <div :class="d.ivCurve?.length?'pv-col-6':'pv-col-12'">
             <h4 class="ai-sub-title">已归档结论</h4>
@@ -103,6 +104,12 @@ const chartTheme = useChartTheme()
 const d = computed(() => station.defect(station.selectedDefect) || station.defects[0])
 
 const has = key => d.value?.fusion?.used.includes(key) ?? !d.value?.zone
+const curveSource = computed(() => {
+  const rows=d.value?.fusion?.rows || []
+  const used=d.value?.fusion?.used || []
+  const labels=rows.filter(r=>used.includes(r.id) && (r.id==='iv' || /IV/i.test(r.name))).map(r=>r.name)
+  return labels.length ? labels.join('、') : '缺少 IV 来源标识'
+})
 const ivOption = computed(() => {
   const t = chartTheme.value
   const curve = d.value?.ivCurve || []
@@ -110,6 +117,8 @@ const ivOption = computed(() => {
   const kind = d.value?.thermalKind
   const seriesColor = kind === 'fuse' ? (t.series[4] || '#dc2626') : kind === 'dust' ? (t.series[2] || '#f59e0b') : '#facc15'
   const seriesName = kind === 'fuse' ? '实测 · 疑似断路' : kind === 'dust' ? '实测 · 疑似积灰' : '实测曲线'
+  const peak = curve.reduce((best, point) => point[1] > (best?.[1] ?? -Infinity) ? point : best, null)
+  const knee = peak ? curve.find(point => point[0] > peak[0] && peak[1] - point[1] >= Math.max(0.8, peak[1] * 0.2)) : null
   return {
     grid: { left: 46, right: 18, top: 36, bottom: 38 },
     legend: {
@@ -163,6 +172,16 @@ const ivOption = computed(() => {
         lineStyle: { color: seriesColor, width: 2.5 },
         itemStyle: { color: seriesColor },
         areaStyle: reference.length ? { color: seriesColor, opacity: 0.08 } : undefined,
+        markPoint: {
+          symbol: 'circle',
+          symbolSize: 8,
+          itemStyle: { color: seriesColor, borderColor: t.tooltipBg, borderWidth: 2 },
+          label: { color: t.text, fontSize: 10, formatter: p => p.name },
+          data: [
+            ...(peak ? [{ name: '峰值采样', coord: peak, symbolOffset: [0, -10] }] : []),
+            ...(knee ? [{ name: '明显下降点', coord: knee, symbolOffset: [0, 10] }] : [])
+          ]
+        },
         z: 2
       }
     ]

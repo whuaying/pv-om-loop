@@ -44,7 +44,7 @@
 
           <!-- 处理步骤与拍照 -->
           <pv-panel-card>
-            <el-collapse class="pv-safety">
+            <el-collapse class="pv-safety" v-model="openSafety">
               <el-collapse-item title="现场安全与处置建议">
                 <p class="pv-safety-text">按现场安全规程执行断电验电等必要确认。{{ o.recommendation }}</p>
               </el-collapse-item>
@@ -73,13 +73,17 @@
 
           <!-- 通知中心 -->
           <pv-panel-card title="通知中心" flush>
-            <ul v-if="notifications.length" class="pv-msg-list">
-              <li v-for="(l, i) in notifications" :key="l.id + i" class="pv-msg-item">
-                <b>{{ l.action }}</b>
-                <span class="pv-note">{{ l.summary }}</span>
-              </li>
-            </ul>
-            <div v-else class="pv-note pv-msg-empty">暂无通知</div>
+            <el-collapse v-model="openNotifications">
+              <el-collapse-item name="notifications" :title="`通知与同步消息 · ${notifications.length} 条`">
+                <ul v-if="notifications.length" class="pv-msg-list">
+                  <li v-for="(l, i) in notifications" :key="l.id + i" class="pv-msg-item">
+                    <b>{{ l.action }}</b>
+                    <span class="pv-note">{{ l.summary }}</span>
+                  </li>
+                </ul>
+                <div v-else class="pv-note pv-msg-empty">暂无通知</div>
+              </el-collapse-item>
+            </el-collapse>
           </pv-panel-card>
         </template>
 
@@ -92,15 +96,19 @@
       <pv-panel-card class="pv-col-7" title="演示操作说明">
         <p class="pv-note">本页与工单中心同步。可按“派发 → 接单 → 到达 → 处理 → 复飞 → 关闭”逐步点击，也可在演示控制台启动自动巡演。</p>
         <template v-if="o">
-          <pv-order-detail :order="o" />
-          <h3 class="pv-section-title">流转时间线</h3>
-          <div class="pv-timeline">
-            <div v-for="(e, i) in o.events" :key="e.ts + i" class="pv-tl-item">
-              <div class="pv-tl-time">{{ e.ts }}</div>
-              <b>{{ e.action }}</b>
-              <div v-if="e.note" class="pv-note">{{ e.note }}</div>
-            </div>
-          </div>
+          <el-collapse v-model="openHistory" class="mobile-secondary-details">
+            <el-collapse-item name="history" title="工单详情与流转历史">
+              <pv-order-detail :order="o" />
+              <h3 class="pv-section-title">流转时间线</h3>
+              <div class="pv-timeline">
+                <div v-for="(e, i) in o.events" :key="e.ts + i" class="pv-tl-item">
+                  <div class="pv-tl-time">{{ e.ts }}</div>
+                  <b>{{ e.action }}</b>
+                  <div v-if="e.note" class="pv-note">{{ e.note }}</div>
+                </div>
+              </div>
+            </el-collapse-item>
+          </el-collapse>
         </template>
       </pv-panel-card>
     </div>
@@ -123,6 +131,9 @@ import { getPhoto } from '@/api/station'
 import { errorMessage } from '@/utils/request'
 
 const station = useStationStore()
+const openSafety = ref([])
+const openHistory = ref([])
+const openNotifications = ref([])
 
 const o = computed(() => station.workOrder(station.selectedWO) || station.workOrders[0])
 

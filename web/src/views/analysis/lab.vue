@@ -1,6 +1,6 @@
 <template>
   <div class="app-container pv-page pv-lab">
-    <pv-page-header title="巡检调度与经济性" description="独立规划沙盘 · 参数均为可修改假设 · 道路选择同步至本机 GIS 和移动导航">
+    <pv-page-header title="巡检调度与经济性" :description="`工程总装机 ${station.station.project?.totalCapacityMw || '—'} MW；本页成本与资源结果基于 ${station.kpi.capacityMw} MW 光伏演示模型和可修改假设，不代表工程报价。道路状态同步至本机 GIS 和移动导航。`">
       <template #actions>
         <el-button @click="resetAssumptions">恢复假设</el-button>
       </template>

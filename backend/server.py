@@ -40,6 +40,18 @@ DATA_DIR = BASE_DIR / "data"
 DB_PATH = Path(os.environ.get("PVOM_DB", str(DATA_DIR / "demo.db")))
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
+# Confirmed project facts supplied for this deployment profile. Site layout,
+# wind/PV split, field telemetry and imagery remain explicitly unverified.
+PROJECT_PROFILE = {
+    "id": "KUBUQI-INTEGRATED-PROJECT",
+    "projectName": "库布其防沙治沙和风电光伏一体化工程项目",
+    "location": "内蒙古自治区鄂尔多斯市杭锦旗吉日嘎朗图镇库布其沙漠",
+    "totalCapacityMw": 1000,
+    "capacityBasis": "用户提供的工程总装机容量；风电/光伏拆分待核实",
+    "assetModel": "演示台账：6 个示范方阵；非工程实际设备清单",
+    "dataMode": "模拟数据",
+}
+
 LOCK = threading.RLock()
 RNG = random.Random(20261215)
 WEBHOOK_SECRET = os.environ.get("PVOM_WEBHOOK_SECRET", "")
@@ -350,10 +362,11 @@ def seed_state():
 
     return {
         "station": {
-            "id": "DEMO-PV-BASE",
-            "name": "某沙戈荒光伏基地（演示）",
-            "baseName": "沙戈荒风光储一体化智能运维示范基地",
-            "location": "中国西北·沙戈荒地区",
+            "id": PROJECT_PROFILE["id"],
+            "name": PROJECT_PROFILE["projectName"],
+            "baseName": PROJECT_PROFILE["projectName"],
+            "location": PROJECT_PROFILE["location"],
+            "project": dict(PROJECT_PROFILE),
             "weather": {
                 "irradiance": 842,
                 "temperature": 45.8,
@@ -434,6 +447,15 @@ def load_state():
                     state[key] = rows[0]
                 else:
                     state[key] = rows if key in ("arrays","strings") else sorted(rows,key=lambda r:r.get("ts",""),reverse=True)
+        # Apply verified project identity/capacity fields to existing demo DBs
+        # without overwriting their simulation weather, equipment or operations.
+        state["station"].update({
+            "id": PROJECT_PROFILE["id"],
+            "name": PROJECT_PROFILE["projectName"],
+            "baseName": PROJECT_PROFILE["projectName"],
+            "location": PROJECT_PROFILE["location"],
+            "project": dict(PROJECT_PROFILE),
+        })
         state["scenario"] = DB.get_meta("scenario", state["scenario"])
         state["scenarioEvents"] = DB.get_meta("scenarioEvents", state.get("scenarioEvents", {}))
         state["kpi"] = DB.get_meta("kpi", state["kpi"])

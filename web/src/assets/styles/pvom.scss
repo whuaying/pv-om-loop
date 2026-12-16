@@ -501,6 +501,21 @@ html:not(.dark) .pv-page .el-tag.el-tag--light {
 
   .warning::before { background: var(--pv-warn); }
   .fault::before { background: var(--pv-danger); }
+
+  .status-pattern {
+    display: inline-block;
+    width: 13px;
+    height: 10px;
+    margin: 0 5px 0 1px;
+    vertical-align: -1px;
+    border-radius: 2px;
+  }
+
+  .warning-pattern { border: 2px dashed var(--pv-warn-edge); background: var(--pv-warn-bg); }
+  .fault-pattern {
+    border: 1px solid var(--pv-danger-edge);
+    background: repeating-linear-gradient(135deg, var(--pv-danger-bg) 0 3px, var(--pv-danger) 3px 5px);
+  }
 }
 
 .pv-alert {

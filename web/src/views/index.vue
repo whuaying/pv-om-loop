@@ -5,17 +5,16 @@
       <div class="welcome-text">
         <h2 class="welcome-title">
           {{ station.baseName || '光伏基地运行总览' }}
-          <span class="welcome-badge">V4.5</span>
+          <span class="welcome-badge">模拟运行</span>
         </h2>
         <p class="welcome-desc">
-          光伏装机 {{ kpi.capacityMw }} MW　·　{{ arrays.length }} 个方阵　·　{{ strings.length }} 路组串　·　目标巡检周期 {{ kpi.targetCycleDays }} 天
+          工程总装机 {{ project.totalCapacityMw }} MW　·　{{ project.location }}
         </p>
       </div>
       <div class="welcome-actions">
-        <el-button type="primary" plain @click="router.push('/analysis/decision')">智能巡检决策</el-button>
         <el-dropdown v-hasPermi="['sim:trigger']" trigger="click" class="welcome-btn" @command="onTool">
-          <el-button>演示工具<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
-          <template #dropdown>
+          <el-button plain>演示工具<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
+        <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="fuse">注入组串故障</el-dropdown-item>
               <el-dropdown-item command="dust">注入沙尘积灰</el-dropdown-item>
@@ -23,15 +22,29 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
-        <el-button type="primary" @click="goOrders">{{ openOrders.length ? '查看待办工单' : '进入工单中心' }}　→</el-button>
+        <el-button type="primary" plain @click="router.push('/analysis/decision')">巡检决策 →</el-button>
+        <el-button type="primary" @click="goOrders">{{ openOrders.length ? `处理待办 ${openOrders.length} 单` : '工单中心' }}　→</el-button>
       </div>
     </section>
 
     <!-- 台账口径提示 -->
-    <div class="pv-strip">
-      <b>{{ assetBook?.notice || '模拟台账，现场映射待确认' }}</b>
-      <el-button link type="primary" @click="router.push('/system/assets')">设备台账 ↗</el-button>
+    <div class="project-model-strip">
+      <div class="project-fact"><span class="project-fact-label">工程档案</span><b>{{ project.projectName }}</b><span>{{ project.totalCapacityMw }} MW · {{ project.location }}</span></div>
+      <div class="project-model"><el-tag type="warning" effect="plain">运行沙盘 / 模拟数据</el-tag><span>光伏演示子系统 {{ kpi.capacityMw }} MW · 容量分项未核实 · {{ arrays.length }} 个示范方阵 / {{ strings.length }} 路示范组串</span><el-button link type="primary" @click="router.push('/system/assets')">核对设备台账 ↗</el-button></div>
     </div>
+
+    <section class="priority-focus" :class="primaryAlarm ? 'has-alarm' : openOrders.length ? 'has-orders' : 'is-clear'" aria-live="polite">
+      <div class="priority-focus-icon" aria-hidden="true">{{ primaryAlarm ? (primaryAlarm.level === '紧急' ? '!' : '△') : openOrders.length ? '↗' : '✓' }}</div>
+      <div class="priority-focus-copy">
+        <strong>{{ primaryAlarm ? `${primaryAlarm.level} · ${primaryAlarm.title}` : openOrders.length ? '有待处理工单' : '当前无待处置告警' }}</strong>
+        <span>{{ primaryAlarm ? `${primaryAlarm.location} · ${orderOf(primaryAlarm.id)?.status || primaryAlarm.status}` : openOrders.length ? `${openOrders.length} 单待办，处理中 ${processingCount} 单` : '方阵运行状态正常；监测数据按页面标注的模拟口径显示。' }}</span>
+      </div>
+      <el-button v-if="primaryAlarm" :type="primaryAlarm.level === '紧急' ? 'danger' : 'warning'" @click="station.followAlarm(primaryAlarm.id)">
+        {{ orderOf(primaryAlarm.id) ? '查看处置进度' : defectOf(primaryAlarm.id) ? '查看诊断' : '查看巡检任务' }} →
+      </el-button>
+      <el-button v-else-if="openOrders.length" type="primary" @click="goOrders">处理工单 →</el-button>
+      <span v-else class="focus-clear-label">运行正常</span>
+    </section>
 
     <!-- 核心指标 -->
     <section class="stat-grid">
@@ -47,8 +60,8 @@
         <template #extra>
           <span class="pv-legend">
             <span>正常 {{ countOf('normal') }}</span>
-            <span class="warning">预警 {{ countOf('warning') }}</span>
-            <span class="fault">故障 {{ countOf('fault') }}</span>
+            <span class="warning"><i class="status-pattern warning-pattern" aria-hidden="true" />预警 {{ countOf('warning') }}</span>
+            <span class="fault"><i class="status-pattern fault-pattern" aria-hidden="true" />故障 {{ countOf('fault') }}</span>
           </span>
         </template>
         <div class="pv-zones">
@@ -67,9 +80,9 @@
       </pv-panel-card>
 
       <!-- 优先处理 -->
-      <pv-panel-card class="pv-col-5" title="优先处理" tag="按紧急程度排序" flush>
-        <template v-if="activeAlarms.length">
-          <div v-for="a in activeAlarms" :key="a.id" class="pv-alert">
+      <pv-panel-card class="pv-col-5" title="其他活动告警" tag="优先级排序" flush>
+        <template v-if="otherAlarms.length">
+          <div v-for="a in otherAlarms" :key="a.id" class="pv-alert">
             <div class="pv-alert-top">
               <el-tag :type="a.level === '紧急' ? 'danger' : 'warning'" size="small">{{ a.level }} · {{ orderOf(a.id)?.status || a.status }}</el-tag>
               <time>{{ a.ts }}</time>
@@ -81,10 +94,7 @@
             <el-button size="small" @click="station.followAlarm(a.id)">{{ orderOf(a.id) ? '查看处理进度' : defectOf(a.id) ? '查看诊断' : '查看巡检任务' }}　→</el-button>
           </div>
         </template>
-        <app-empty-state v-else text="当前无活动告警" icon="Bell">
-          <el-button v-hasPermi="['sim:trigger']" type="primary" plain size="small" @click="station.trigger('fuse')">注入组串故障</el-button>
-          <el-button v-hasPermi="['sim:trigger']" size="small" @click="station.trigger('dust')">注入沙尘积灰</el-button>
-        </app-empty-state>
+        <app-empty-state v-else :text="primaryAlarm ? '其余告警已在顶部突出显示' : '当前无活动告警'" icon="Bell" />
       </pv-panel-card>
 
       <!-- 目标组串电流趋势 -->
@@ -110,7 +120,7 @@
       </pv-panel-card>
 
       <!-- 最近动态 -->
-      <pv-panel-card class="pv-col-12 pv-hide-show" title="最近动态" :tag="`${fmt(kpi.panelCount, 0)} 块组件 · 风电 ${kpi.windMw} MW`" flush>
+      <pv-panel-card class="pv-col-12 pv-hide-show" title="最近动态" :tag="`模拟台账 · 工程总容量 ${project.totalCapacityMw} MW`" flush>
         <ul class="event-feed">
           <li v-for="(e, i) in recentEvents" :key="e.ts + i" class="pv-feed-item">
             <time>{{ e.ts }}</time>
@@ -141,10 +151,18 @@ const userStore = useUserStore()
 const notice = useNoticeStore()
 
 const kpi = computed(() => station.kpi)
+const project = computed(() => station.station.project || {
+  projectName: station.station.baseName || '项目档案待配置',
+  location: station.station.location || '项目地点待确认',
+  totalCapacityMw: '—',
+  dataMode: '模拟数据'
+})
 const arrays = computed(() => station.arrays)
 const strings = computed(() => station.strings)
 const assetBook = computed(() => station.assetBook)
 const activeAlarms = computed(() => station.activeAlarms)
+const primaryAlarm = computed(() => activeAlarms.value[0] || null)
+const otherAlarms = computed(() => activeAlarms.value.slice(primaryAlarm.value ? 1 : 0))
 const openOrders = computed(() => station.openOrders)
 const runningMissions = computed(() => station.runningMissions)
 const target = computed(() => station.target)
@@ -330,6 +348,51 @@ const trendOption = computed(() => {
   }
 }
 
+.priority-focus {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 78px;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-base);
+  border-left: 5px solid var(--pv-ok);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+
+  &.has-alarm { border-left-color: var(--pv-danger); background: var(--pv-danger-bg); }
+  &.has-orders { border-left-color: var(--pv-warn); background: var(--pv-warn-bg); }
+  &.is-clear { border-left-color: var(--pv-ok); }
+}
+
+.priority-focus-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: var(--pv-ok);
+  font-size: 20px;
+  font-weight: 800;
+
+  .has-alarm & { color: var(--pv-danger); }
+  .has-orders & { color: var(--pv-warn); }
+}
+
+.priority-focus-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+
+  strong { color: var(--text-primary); font-size: var(--pv-size); overflow-wrap: anywhere; }
+  span { color: var(--text-secondary); font-size: var(--pv-small); overflow-wrap: anywhere; }
+}
+
+.focus-clear-label { color: var(--pv-ok); font-weight: 700; }
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -390,6 +453,15 @@ const trendOption = computed(() => {
 }
 
 @media screen and (max-width: 600px) {
+  .priority-focus {
+    grid-template-columns: 36px minmax(0, 1fr);
+    padding: var(--space-3);
+
+    :deep(.el-button), .focus-clear-label { grid-column: 2; justify-self: start; }
+  }
+
+  .priority-focus-icon { width: 32px; height: 32px; font-size: 17px; }
+
   .stat-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);

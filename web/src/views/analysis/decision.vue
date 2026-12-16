@@ -1,6 +1,6 @@
 <template>
   <div class="app-container pv-page pv-decision">
-    <pv-page-header title="智能巡检决策" description="模拟排程 · 故障优先 · 只生成站内任务">
+    <pv-page-header title="智能巡检决策" :description="`工程档案：${station.station.project?.projectName || station.station.baseName} · 总装机 ${station.station.project?.totalCapacityMw || '—'} MW；下方仅为 ${station.kpi.capacityMw} MW 光伏演示模型排程，不代表工程实绩。`">
       <template #actions>
         <el-button @click="load">重新加载</el-button>
         <el-button @click="router.push('/inspection/missions')">巡检任务 →</el-button>

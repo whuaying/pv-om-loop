@@ -71,6 +71,19 @@ class GroundMileageTest(unittest.TestCase):
             decision.compare(ctx, [], [], None, 0)
 
 
+class ProjectProfileTest(unittest.TestCase):
+    def test_project_capacity_does_not_replace_demo_model_capacity(self):
+        server.reset_state()
+        state = server.load_state()
+        project = state["station"]["project"]
+
+        self.assertEqual(project["id"], "KUBUQI-INTEGRATED-PROJECT")
+        self.assertEqual(project["totalCapacityMw"], 1000)
+        self.assertIn("风电/光伏拆分待核实", project["capacityBasis"])
+        self.assertEqual(state["kpi"]["capacityMw"], 120)
+        self.assertEqual(len(state["arrays"]), 6)
+
+
 class CleaningMethodGuardTest(unittest.TestCase):
     def setUp(self):
         server.reset_state()

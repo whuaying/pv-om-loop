@@ -1,6 +1,6 @@
 <template>
   <div class="app-container pv-page pv-cleaning">
-    <pv-page-header title="积灰清洗决策" description="模拟测算 · 多工艺比较 · 预测与实绩分开核验">
+    <pv-page-header title="积灰清洗决策" :description="`工程：${station.station.project?.projectName || station.station.baseName} · 工程总装机 ${station.station.project?.totalCapacityMw || '—'} MW。清洗测算使用 ${station.kpi.capacityMw} MW 光伏示范台账及模拟运行数据。`">
       <template #actions>
         <el-button @click="load">刷新预报</el-button>
         <el-button @click="router.push('/analysis/value')">降本增效</el-button>
@@ -23,18 +23,18 @@
           />
         </el-form-item>
       </el-form>
-      <el-form label-position="top" class="pv-params">
+      <el-form label-position="top" class="pv-params method-picker" @submit.prevent>
         <el-form-item label="清洁方式"><el-select v-model="params.method"><el-option v-for="m in CLEANING_METHODS" :key="m.id" :label="m.label" :value="m.id"/></el-select></el-form-item>
-        <el-form-item label="机器人折旧与维护 元/区"><el-input-number v-model="params.robotDepreciation" :min="0" :max="100000"/></el-form-item>
-        <el-form-item label="机械湿洗用水 m³/区"><el-input-number v-model="params.mechanicalWater" :min="0" :max="100000" :precision="2"/></el-form-item>
-        <el-form-item label="积灰沉降系数 %/日"><el-input-number v-model="params.depositionRate" :min="0" :max="100" :precision="3"/></el-form-item>
-      </el-form>
-      <el-form label-position="top" class="pv-params">
-        <el-form-item label="道路通行"><el-select v-model="station.road"><el-option v-for="(v,i) in ['通畅','绕行 · 运输费 ×1.84','中断']" :key="i" :value="i" :label="v"/></el-select></el-form-item>
-        <el-form-item v-for="(label,k) in resources" :key="k" :label="label"><el-input-number v-model="params[k]" :min="k==='minutes'?1:0" :max="100000" :precision="k==='waterLimit'?2:0" controls-position="right"/></el-form-item>
       </el-form>
       <el-collapse class="pv-more">
-        <el-collapse-item title="清洗成本、用水与降雨情景" name="more">
+        <el-collapse-item title="高级假设 · 资源、成本与天气" name="more">
+          <el-form label-position="top" class="pv-params">
+            <el-form-item label="道路通行"><el-select v-model="station.road"><el-option v-for="(v,i) in ['通畅','绕行 · 运输费 ×1.84','中断']" :key="i" :value="i" :label="v"/></el-select></el-form-item>
+            <el-form-item v-for="(label,k) in resources" :key="k" :label="label"><el-input-number v-model="params[k]" :min="k==='minutes'?1:0" :max="100000" :precision="k==='waterLimit'?2:0" controls-position="right"/></el-form-item>
+            <el-form-item label="机器人折旧与维护 元/区"><el-input-number v-model="params.robotDepreciation" :min="0" :max="100000"/></el-form-item>
+            <el-form-item label="机械湿洗用水 m³/区"><el-input-number v-model="params.mechanicalWater" :min="0" :max="100000" :precision="2"/></el-form-item>
+            <el-form-item label="积灰沉降系数 %/日"><el-input-number v-model="params.depositionRate" :min="0" :max="100" :precision="3"/></el-form-item>
+          </el-form>
           <el-form label-position="top" class="pv-params">
             <el-form-item v-for="f in costFields" :key="f.key" :label="f.label">
               <el-input-number
@@ -128,11 +128,7 @@
           <el-table-column prop="net" label="净收益 · 元" min-width="100" />
         </el-table>
         <p v-else>无可评估区域</p>
-        <el-form label-position="top" class="pv-params">
-        <el-form-item label="道路通行"><el-select v-model="station.road"><el-option v-for="(v,i) in ['通畅','绕行 · 运输费 ×1.84','中断']" :key="i" :value="i" :label="v"/></el-select></el-form-item>
-        <el-form-item v-for="(label,k) in resources" :key="k" :label="label"><el-input-number v-model="params[k]" :min="k==='minutes'?1:0" :max="100000" :precision="k==='waterLimit'?2:0" controls-position="right"/></el-form-item>
-      </el-form>
-      <el-collapse class="pv-more">
+        <el-collapse class="pv-more">
           <el-collapse-item title="逐日收益与降雨依据" name="daily">
             <el-table :data="dailyRows">
               <el-table-column prop="day" label="周期日" min-width="70" />

@@ -2,7 +2,7 @@
   <div class="app-container pv-page">
     <pv-page-header
       title="GIS 数字孪生与移动导航"
-      description="方阵按场地真实坐标（米制 ENU）等比例投影；缺陷坐标、机巢航线、道路软基区和现场导航一张图。装饰性地形/道路仍为示意，可替换天地图/Cesium。"
+      :description="`工程位置：${station.station.project?.location || station.station.location}。当前方阵坐标、道路、机巢和软基层均为演示布局，待导入工程测绘数据后校准。`"
     >
       <template #actions>
         <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">注入故障并上图</el-button>
@@ -64,7 +64,7 @@
             </template>
 
             <!-- 方阵：5×3 小板格，断路目标板行 3 列 2 标红；点击跳转方阵监控 -->
-            <g v-for="a in projected" :key="a.id" style="cursor: pointer" @click="station.openZone(a.id)">
+            <g v-for="a in projected" :key="a.id" style="cursor: pointer" @click="selectArea(a.id)">
               <rect class="zone-shadow" :x="a.x + 3" :y="a.y + 5" :width="a.w" :height="a.h" rx="10" />
               <rect class="zone" :class="['zone-' + a.status, { 'zone-selected': selectedAreas.includes(a.id) }]" :x="a.x" :y="a.y" :width="a.w" :height="a.h" rx="10" />
               <text class="zone-code" :x="a.x + 12" :y="a.y + 22">{{ a.code }}</text>
@@ -84,6 +84,8 @@
               </template>
             </g>
 
+            <!-- 方阵上方的展示图层不参与命中，避免装饰元素挡住方阵点击 -->
+            <g class="map-overlay">
             <!-- 多期巡检变化：新增/复发/状态变化角标，与分析报告页的基准/本期选择联动 -->
             <template v-if="station.gisLayers.compare">
               <g v-for="a in projected" :key="'chg-' + a.id" class="change-badge">
@@ -141,39 +143,52 @@
                 <text class="dev-team-text" x="86" y="429">运维一班</text>
               </g>
             </template>
+            </g>
           </svg>
         </div>
 
         <div class="pv-legend gis-legend">
-          <span>正常方阵</span>
-          <span class="warning">积灰·预警</span>
-          <span class="fault">断路·热斑</span>
-          <span class="nest">机巢·机器人</span>
-          <span class="soft">软基·围栏风险</span>
+          <span class="legend-group-title">业务状态</span>
+          <span class="normal">正常方阵 · 模型状态</span>
+          <span class="warning">积灰预警 · 模拟</span>
+          <span class="fault">故障热斑 · 模拟</span>
           <template v-if="station.gisLayers.compare && station.inspectionChangeByArray.size">
             <span class="change-legend"><i class="change-key change-key-new">!</i>新增</span>
             <span class="change-legend"><i class="change-key change-key-relapse">↻</i>复发</span>
             <span class="change-legend"><i class="change-key change-key-shift">~</i>状态变化</span>
           </template>
+          <span class="legend-group-title is-demo">演示示意图层</span>
+          <span class="nest">机巢 / 机器人示意</span>
+          <span class="soft">软基 / 围栏示意</span>
         </div>
         <p v-if="station.gisLayers.compare && station.inspectionChangeRows.length" class="pv-note coord-note">
           多期对比：{{ compareLabel }}　<el-button link type="primary" @click="router.push('/analysis/report')">更改批次 ↗</el-button>
         </p>
         <p class="pv-note coord-note">
-          <template v-if="ctx?.site?.arrays">方阵按 {{ ctx.site.siteId }} 场地坐标（{{ ctx.site.frame || 'ENU-m' }}）等比例投影，版本 {{ ctx.site.siteRevision }}。</template>
-          <template v-else-if="ctxError">场地坐标获取失败（{{ ctxError }}），已回退为网格示意布局，方阵相对位置不代表真实场地。</template>
-          <template v-else>正在加载场地坐标…</template>
+          <b>场区布局待测绘校准。</b> 当前 ENU 坐标 {{ ctx?.site?.siteId || 'KQ-SIM' }} / {{ ctx?.site?.siteRevision || 'sim-01' }} 仅用于巡检算法回放，不能用于现场导航或作业派发。工程总装机 {{ station.station.project?.totalCapacityMw || '—' }} MW。
+          <template v-if="ctxError">场地上下文状态：{{ ctxError }}。</template>
         </p>
       </pv-panel-card>
 
       <!-- 右侧：移动导航 / 图层控制 / 复杂地形提示 -->
       <div class="pv-col-4 pv-stack">
         <pv-panel-card title="异常与作业范围">
-          <el-checkbox-group v-model="selectedAreas" class="area-select"><el-checkbox v-for="a in projected" :key="a.id" :value="a.id">{{a.id}}</el-checkbox></el-checkbox-group>
+          <el-checkbox-group v-model="selectedAreas" class="area-select" @change="onAreasChange"><el-checkbox v-for="a in projected" :key="a.id" :value="a.id">{{a.id}}</el-checkbox></el-checkbox-group>
           <el-button size="small" type="primary" @click="station.createMission('inspect',selectedAreas.join('-')||station.targetArray)">按选定范围生成巡检任务</el-button>
           <p class="pv-note">已选 {{selectedAreas.length}} 个方阵；地图高亮与当前作业范围联动。</p>
         </pv-panel-card>
-        <pv-panel-card title="移动导航终点">
+        <pv-panel-card v-if="selectedArea" title="方阵详情" :tag="selectedArea.id">
+          <div class="zone-detail-status" :class="'status-' + selectedArea.status">
+            <span class="zone-status-mark" aria-hidden="true">{{ selectedArea.status === 'fault' ? '!' : selectedArea.status === 'warning' ? '△' : '✓' }}</span>
+            <b>{{ statusName(selectedArea.status) }}</b>
+            <span>{{ selectedArea.stringCount }} 路组串 · {{ stringsOf(selectedArea.id).filter(s => s.status === 'fault').length }} 路故障 · {{ stringsOf(selectedArea.id).filter(s => s.status === 'warning').length }} 路预警</span>
+          </div>
+          <div class="zone-detail-kv"><span>异常范围</span><b>{{ areaIssueText }}</b></div>
+          <div class="zone-detail-kv"><span>巡检变化</span><b>{{ station.inspectionChangeByArray.get(selectedArea.id)?.change || '无可比变化记录' }}</b></div>
+          <p class="pv-note">当前状态来自模拟运行台账；方阵坐标为待测绘校准的演示布局。</p>
+          <el-button size="small" type="primary" plain @click="station.openZone(selectedArea.id)">查看组串监测 →</el-button>
+        </pv-panel-card>
+        <pv-panel-card title="演示导航路线" tag="非现场导航">
           <div class="asset-notice pv-note">{{ station.assetBook?.notice }}</div>
           <div class="nav-distance">{{ nav.distanceM ?? 1260 }}<small>m</small></div>
           <div class="pv-note nav-eta">预计 {{ nav.etaMin ?? 18 }} 分钟 · 车辆+步行</div>
@@ -185,18 +200,21 @@
             <div class="pv-kv-key">设备/区域</div>
             <div>{{ deviceCode }}</div>
           </div>
-          <el-button type="primary" class="nav-btn" @click="pushNavigation">推送至移动端导航</el-button>
+          <el-button type="primary" class="nav-btn" @click="pushNavigation">查看沙盘路线</el-button>
+          <p class="pv-note nav-boundary">真实工程道路、机巢和方阵经纬度待测绘接入；此路线仅用于交互演示，不可用于现场导航。</p>
         </pv-panel-card>
 
         <pv-panel-card title="图层控制">
           <div class="layer-list">
-            <el-checkbox v-model="station.gisLayers.terrain" label="地形/沙地纹理" />
-            <el-checkbox v-model="station.gisLayers.roads" label="检修道路与线缆" />
-            <el-checkbox v-model="station.gisLayers.heat" label="缺陷热力" />
-            <el-checkbox v-model="station.gisLayers.route" label="巡检/导航航线" />
-            <el-checkbox v-model="station.gisLayers.devices" label="机巢/机器人/升压站" />
-            <el-checkbox v-model="station.gisLayers.fence" label="电子围栏/软基区" />
-            <el-checkbox v-model="station.gisLayers.compare" label="多期巡检变化角标" />
+            <b class="layer-group-title">业务数据</b>
+            <el-checkbox v-model="station.gisLayers.heat" label="模拟缺陷热力" />
+            <el-checkbox v-model="station.gisLayers.compare" label="多期档案变化角标" />
+            <b class="layer-group-title is-demo">演示示意（非测绘数据）</b>
+            <el-checkbox v-model="station.gisLayers.terrain" label="地形/沙地纹理示意" />
+            <el-checkbox v-model="station.gisLayers.roads" label="道路与线缆示意" />
+            <el-checkbox v-model="station.gisLayers.route" label="模拟巡检/导航航线" />
+            <el-checkbox v-model="station.gisLayers.devices" label="机巢/机器人位置示意" />
+            <el-checkbox v-model="station.gisLayers.fence" label="软基/围栏风险示意" />
           </div>
           <el-upload
             v-hasPermi="['gis:import']"
@@ -210,7 +228,7 @@
           </el-upload>
           <div class="pv-note geo-note">
             <template v-if="station.gis.geoJsonName">已导入：{{ station.gis.geoJsonName }}（{{ station.gis.geoJson?.features?.length || 0 }} 个要素）</template>
-            <template v-else>支持点、线、面要素，按经纬度包围盒叠加到示意图。</template>
+            <template v-else>导入的 GeoJSON 作为独立空间图层叠加显示；当前底图仍是演示布局。</template>
           </div>
         </pv-panel-card>
 
@@ -235,6 +253,7 @@ import { getContext } from '@/api/v1'
 const station = useStationStore()
 const router = useRouter()
 const selectedAreas=ref([])
+const selectedAreaId=ref('')
 const ctx = ref(null)
 const ctxError = ref('')
 const compareLabel = computed(() => {
@@ -244,7 +263,7 @@ const compareLabel = computed(() => {
   return older && newer ? `${older.ts} → ${newer.ts}` : '未选择可比较批次'
 })
 
-/** 真实场地坐标（米制 ENU）加载一次；巡检/清洗页改坐标后刷新版本时重新拉取 */
+/** 加载配置中的 ENU 布局坐标；当前库布其工程坐标尚待测绘核实。 */
 async function loadContext() {
   try {
     ctx.value = (await getContext()).data
@@ -259,8 +278,8 @@ watch(() => station.assetBook?.revision, loadContext)
 const MAP_W = 820, MAP_H = 470, MAP_PAD = 56
 
 /**
- * 方阵真实布局：以 context.site.arrays[].center/sizeM（米制 ENU，与调度测算、地形轴测同一坐标系）
- * 等比例投影到画布，替代旧版按行列写死的 x/y/w/h 示意网格。
+ * 方阵配置布局：以 context.site.arrays[].center/sizeM（米制 ENU，与调度测算、地形轴测同一坐标系）
+ * 等比例投影到画布。当前坐标属于 KQ-SIM 演示场地配置，不能代表库布其工程实测位置。
  * 场地坐标不可用时（context 未加载/站点未配置）回退到 station.arrays 自带的网格坐标，保证地图始终可渲染。
  */
 const projected = computed(() => {
@@ -286,6 +305,24 @@ const projected = computed(() => {
     return { ...match, id: a.id, code: match.code || a.id, x, y, w, h }
   })
 })
+
+const selectedArea = computed(() => projected.value.find(a => a.id === selectedAreaId.value) || projected.value.find(a => a.id === station.zone) || projected.value[0] || null)
+const stringsOf = arrayId => station.stringsOf(arrayId)
+const defectForArea = computed(() => station.defects.find(d => String(d.arrayId || '').split(/[/-]/).includes(selectedArea.value?.id) && !['已关闭','已分区'].includes(d.status)))
+const alarmForArea = computed(() => station.activeAlarms.find(a => {
+  const location = String(a.location || a.stringId || a.zone || '')
+  return location.includes(selectedArea.value?.id)
+}))
+const areaIssueText = computed(() => defectForArea.value?.type || alarmForArea.value?.title || '当前无关联缺陷或活动告警')
+function selectArea(id) {
+  selectedAreaId.value = id
+  selectedAreas.value = selectedAreas.value.includes(id) ? selectedAreas.value : [...selectedAreas.value, id]
+  station.zone = id
+}
+function onAreasChange(ids) {
+  if (!ids.includes(selectedAreaId.value)) selectedAreaId.value = ids[0] || ''
+  if (selectedAreaId.value) station.zone = selectedAreaId.value
+}
 
 const STATUS_NAMES = { normal: '正常', warning: '预警', fault: '故障' }
 function statusName(status) {
@@ -464,6 +501,10 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
 /* ---------- SVG 图层配色：全部走主题变量，亮暗主题均可读 ---------- */
 .pv-gis-svg {
+  .map-overlay {
+    pointer-events: none;
+  }
+
   .grid-line {
     stroke: var(--text-disabled);
     stroke-opacity: 0.08;
@@ -710,6 +751,48 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
 .nav-btn {
   margin-top: var(--space-3);
+}
+
+.zone-detail-status {
+  display: grid;
+  grid-template-columns: 32px auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  color: var(--text-regular);
+
+  &.status-warning { border-left: 4px dashed var(--pv-warn); }
+  &.status-fault { border-left: 4px solid var(--pv-danger); background: var(--pv-danger-bg); }
+  &.status-normal { border-left: 4px solid var(--pv-ok); }
+}
+
+.zone-status-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: var(--pv-ok);
+  font-weight: 800;
+
+  .zone-detail-status.status-warning & { color: var(--pv-warn); }
+  .zone-detail-status.status-fault & { color: var(--pv-danger); }
+}
+
+.zone-detail-kv {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-lighter);
+  font-size: var(--pv-small);
+
+  span { color: var(--text-secondary); }
+  b { color: var(--text-primary); overflow-wrap: anywhere; }
 }
 
 /* ---------- 图层控制 ---------- */
