@@ -2,7 +2,7 @@
   <div class="app-container pv-page">
     <pv-page-header
       title="GIS 数字孪生与移动导航"
-      description="方阵边界、缺陷坐标、机巢航线、道路软基区和现场导航一张图；当前为离线示意坐标，可替换天地图/Cesium。"
+      description="方阵按场地米制坐标等比投影（公开参考区，非测绘数据）；缺陷坐标、机巢航线、道路软基区和现场导航一张图，可替换天地图/Cesium。"
     >
       <template #actions>
         <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">注入故障并上图</el-button>
@@ -20,7 +20,16 @@
         </template>
 
         <div class="pv-map-scroll">
-          <svg v-if="map" class="pv-gis-svg" viewBox="0 0 820 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="场区 GIS 态势示意图">
+          <svg
+            v-if="map"
+            class="pv-gis-svg"
+            viewBox="0 0 820 470"
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label="场区 GIS 态势示意图"
+            @mousemove="onMapMove"
+            @mouseleave="onMapLeave"
+          >
             <defs>
               <pattern id="pvSand" width="30" height="30" patternUnits="userSpaceOnUse">
                 <circle cx="4" cy="5" r="1.1" fill="rgba(220,190,140,.18)" />
@@ -54,8 +63,8 @@
               <path class="road-cable" d="M382,70 L382,430" />
             </template>
 
-            <!-- 方阵：5×3 小板格，断路目标板行 3 列 2 标红；点击跳转方阵监控 -->
-            <g v-for="a in station.arrays" :key="a.id" style="cursor: pointer" @click="station.openZone(a.id)">
+            <!-- 方阵：按场地米制坐标等比投影（site.json），5×3 小板格随方阵尺寸排布；点击跳转方阵监控 -->
+            <g v-for="a in layout.cells" :key="a.id" style="cursor: pointer" @click="station.openZone(a.id)">
               <rect class="zone" :class="'zone-' + a.status" :x="a.x" :y="a.y" :width="a.w" :height="a.h" rx="10" />
               <text class="zone-code" :x="a.x + 12" :y="a.y + 24">{{ a.code }}</text>
               <text class="zone-meta" :x="a.x + 12" :y="a.y + 42">{{ a.stringCount }} 串 · {{ statusName(a.status) }}</text>
@@ -65,10 +74,10 @@
                   :key="a.id + '-r' + r + '-c' + c"
                   class="cell"
                   :class="{ 'cell-hot': a.id === map.targetId && a.status === 'fault' && r === 3 && c === 2 }"
-                  :x="a.x + 14 + (c - 1) * 62"
-                  :y="a.y + 56 + (r - 1) * 14"
-                  width="49"
-                  height="8"
+                  :x="a.x + a.w * 0.08 + (c - 1) * a.w * 0.28"
+                  :y="a.y + a.h * 0.42 + (r - 1) * a.h * 0.1"
+                  :width="a.w * 0.2"
+                  :height="Math.max(5, a.h * 0.055)"
                   rx="1.5"
                 />
               </template>
@@ -106,12 +115,20 @@
               <circle class="nav-drone-dot" :cx="map.dx" :cy="map.dy" r="6" />
             </template>
 
-            <!-- 机巢/机器人/升压站/班组 -->
+            <!-- 机巢（米制模式取 site.json 真实位置）/ 升压站 / 班组 -->
             <template v-if="station.gisLayers.devices">
-              <g>
-                <rect class="dev-nest" x="650" y="330" width="76" height="46" rx="10" />
-                <text class="dev-nest-text" x="664" y="358">机巢02</text>
-              </g>
+              <template v-if="layout.mode === 'metric' && layout.docks?.length">
+                <g v-for="d in layout.docks" :key="d.id">
+                  <rect class="dev-nest" :x="d.xy[0] - 28" :y="d.xy[1] - 14" width="56" height="30" rx="8" />
+                  <text class="dev-nest-text" :x="d.xy[0] - 20" :y="d.xy[1] + 6">{{ d.id }} 机巢</text>
+                </g>
+              </template>
+              <template v-else>
+                <g>
+                  <rect class="dev-nest" x="650" y="330" width="76" height="46" rx="10" />
+                  <text class="dev-nest-text" x="664" y="358">机巢02</text>
+                </g>
+              </template>
               <g>
                 <rect class="dev-sub" x="322" y="392" width="112" height="34" rx="8" />
                 <text class="dev-sub-text" x="338" y="414">升压站/机器人</text>
@@ -122,6 +139,9 @@
               </g>
             </template>
           </svg>
+          <div v-if="cursorLonLat" class="geo-cursor">
+            {{ cursorLonLat[0].toFixed(5) }}°E · {{ cursorLonLat[1].toFixed(5) }}°N
+          </div>
         </div>
 
         <div class="pv-legend gis-legend">
@@ -143,11 +163,14 @@
             <div class="pv-kv-key">路线</div>
             <div>{{ nav.route }}</div>
             <div class="pv-kv-key">坐标</div>
-            <div>CGCS2000 接入后显示真实经纬度</div>
+            <div v-if="navLonLat" class="pv-mono">{{ navLonLat[0].toFixed(5) }}°E · {{ navLonLat[1].toFixed(5) }}°N</div>
+            <div v-else class="pv-note">{{ coordinateNote }}</div>
             <div class="pv-kv-key">设备/区域</div>
             <div>{{ deviceCode }}</div>
           </div>
           <el-button type="primary" class="nav-btn" @click="pushNavigation">推送至移动端导航</el-button>
+          <el-button v-if="layout.mode === 'metric'" class="nav-btn" @click="exportExtent">导出场区范围 GeoJSON</el-button>
+          <p class="pv-note">{{ coordinateNote }}</p>
         </pv-panel-card>
 
         <pv-panel-card title="图层控制">
@@ -191,6 +214,9 @@ import useStationStore from '@/store/modules/station'
 import { arrayCode } from '@/utils/format'
 import { labRoute } from '@/utils/lab'
 import { errorMessage } from '@/utils/request'
+import { getContext } from '@/api/v1'
+import { downloadJson } from '@/utils/download'
+import { enuToLonLat, siteProjection, projectToEnu, siteExtentGeoJson } from '@/utils/geo'
 
 const station = useStationStore()
 
@@ -198,6 +224,41 @@ const STATUS_NAMES = { normal: '正常', warning: '预警', fault: '故障' }
 function statusName(status) {
   return STATUS_NAMES[status] || status
 }
+
+/* ---------- 场地米制投影：读取 /api/v1/context，不可用时回退像素网格 ---------- */
+const siteCtx = ref(null)
+
+async function loadSite() {
+  try {
+    const res = await getContext()
+    siteCtx.value = res.data
+  } catch {
+    siteCtx.value = null
+  }
+}
+onMounted(loadSite)
+onActivated(loadSite)
+
+// 统一布局：米制模式（真实等比）或像素模式（站点种子网格）；两组字段名一致（x/y/w/h）
+const layout = computed(() => {
+  const site = siteCtx.value?.site
+  const proj = site ? siteProjection(site.arrays || [], site.fleet || [], 820, 470) : null
+  if (proj && site?.arrays?.length) {
+    const byId = new Map(site.arrays.map(a => [a.id, a]))
+    const cells = station.arrays
+      .map(a => {
+        const s = byId.get(a.id)
+        if (!s) return null
+        const [x, y] = proj.project([s.center[0] - s.sizeM[0] / 2, s.center[1] + s.sizeM[1] / 2])
+        const [x2, y2] = proj.project([s.center[0] + s.sizeM[0] / 2, s.center[1] - s.sizeM[1] / 2])
+        return { ...a, x, y, w: x2 - x, h: y2 - y, enu: s.center }
+      })
+      .filter(Boolean)
+    const docks = (site.fleet || []).map(d => ({ id: d.id, name: d.name || d.id, xy: proj.project([d.dock[0], d.dock[1]]), enu: d.dock }))
+    return { mode: 'metric', cells, docks, proj, origin: site.originLonLat }
+  }
+  return { mode: 'pixel', cells: station.arrays, docks: null, proj: null, origin: null }
+})
 
 /** GeoJSON geometry 里展开全部 [x, y] 坐标（Point/LineString/Polygon/MultiPolygon 通用） */
 function geoJsonCoords(geometry, out = []) {
@@ -257,14 +318,17 @@ const map = computed(() => {
   const warningString = station.strings.find(s => s.status === 'warning') || null
   const isDust = defect ? defect.thermalKind === 'dust' : station.scenario.dust && !station.scenario.fuse
   const targetId = String(defect?.arrayId || '').match(/A\d{2}/)?.[0] || faultString?.arrayId || warningString?.arrayId || station.targetArray
-  const target = station.arrays.find(a => a.id === targetId) || station.arrays[2]
+  const cells = layout.value.cells
+  const target = cells.find(a => a.id === targetId) || cells[2]
   if (!target) return null
   const activeMission = station.missions.find(
     m => ['飞行中', '执行中'].includes(m.status) && arrayCode(m.target, station.targetArray) === targetId
   )
   const p = activeMission ? Math.min(1, activeMission.progress / 100) : 1
-  const sx = 690
-  const sy = 365
+  // 起飞点：米制模式取 U01 机巢真实位置；像素模式沿用示意机巢02
+  const docks = layout.value.docks
+  const sx = docks?.length ? docks[0].xy[0] : 690
+  const sy = docks?.length ? docks[0].xy[1] : 365
   const tx = target.x + target.w / 2
   const ty = target.y + target.h / 2
   const dx = sx + (tx - sx) * p
@@ -277,7 +341,7 @@ const map = computed(() => {
   const routePoints = `110,425 ${station.road === 1 ? '28,408 28,55 532,55' : '288,370 532,370'} 532,${ty} ${tx},${ty}`
   const dustAreas = isDust
     ? ['A05', 'A06']
-        .map(code => station.arrays.find(x => x.id === code))
+        .map(code => cells.find(x => x.id === code))
         .filter(Boolean)
         .map(a => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2 }))
     : []
@@ -289,6 +353,44 @@ const isDust = computed(() => map.value?.isDust || false)
 /** 移动导航路线：随道路通行状态与积灰场景变化（调度测算页共用同一状态） */
 const nav = computed(() => labRoute(station.road, isDust.value))
 const deviceCode = computed(() => (isDust.value ? 'A05-A06 清洁通道 / 组串区' : station.target?.deviceCode || '未映射'))
+
+/* ---------- 真实坐标：导航终点经纬度、鼠标读数与场区范围导出 ---------- */
+const navLonLat = computed(() => {
+  const t = map.value && layout.value.cells.find(a => a.id === map.value.targetId)
+  if (!t?.enu || !layout.value.origin) return null
+  return enuToLonLat([t.enu[0], t.enu[1]], layout.value.origin)
+})
+
+const cursorLonLat = ref(null)
+
+function onMapMove(evt) {
+  const proj = layout.value.proj
+  if (!proj) return
+  const svg = evt.currentTarget
+  const rect = svg.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  const vx = (evt.clientX - rect.left) * (820 / rect.width)
+  const vy = (evt.clientY - rect.top) * (470 / rect.height)
+  const enu = projectToEnu([vx, vy], proj)
+  if (enu) cursorLonLat.value = enuToLonLat(enu, layout.value.origin)
+}
+
+function onMapLeave() {
+  cursorLonLat.value = null
+}
+
+function exportExtent() {
+  const site = siteCtx.value?.site
+  if (!site) return
+  const geo = siteExtentGeoJson(site.arrays || [], site.fleet || [], site.originLonLat)
+  if (!geo) return
+  downloadJson(geo, '场区范围.geojson')
+  ElMessage.success('场区范围 GeoJSON 已导出（WGS84，示意边界）')
+}
+
+const coordinateNote = computed(() => (layout.value.mode === 'metric'
+  ? '由公开参考区原点 109°E / 40°N 推算（site.json 示意坐标），非企业授权位置'
+  : '场地坐标不可用，按示意网格显示'))
 
 function pushNavigation() {
   ElMessage.info(nav.value.route)
@@ -314,6 +416,25 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <style lang="scss" scoped>
+/* 鼠标经纬度读数：悬浮在地图右下角 */
+.geo-cursor {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+/* 地图容器需为定位父级 */
+.pv-map-scroll {
+  position: relative;
+}
+
 /* ---------- 图例 ---------- */
 .gis-legend {
   display: flex;

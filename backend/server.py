@@ -194,8 +194,8 @@ def integration_catalog():
         }
     ]
     gis = {
-        "mode": "offline-schematic",
-        "coordinateSystem": "演示用方阵局部坐标；真实项目转换为 CGCS2000/WGS84",
+        "mode": "enu-projected",
+        "coordinateSystem": "前端按 site.json 米制 ENU 坐标等比投影并换算 WGS84 经纬度（公开参考区 109°E/40°N）；真实项目替换为 CGCS2000 测绘数据",
         "layers": ["地形地貌", "方阵边界", "巡检航线", "机巢/机器人", "缺陷热力", "道路与软基区", "电子围栏"],
         "navigation": {
             "distanceM": 1260,
