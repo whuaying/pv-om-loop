@@ -63,3 +63,36 @@ export function sourceLine(series = {}) {
   const suffix = series.status === 'fallback' ? '（EC 不可用，已显式回退）' : ' · 跟随真实时间'
   return `模拟气象站${suffix}`
 }
+
+/**
+ * 移动端天气条一行文案：天气 · 气温 · 风级 · 辐照。
+ * @param w station.weather（/api/state 的 station.station.weather）
+ */
+export function mobileWeatherLine(w = {}) {
+  if (w.irradiance == null && !w.condition) return '气象数据加载中…'
+  const bits = [
+    w.condition || '—',
+    Number.isFinite(Number(w.temperature)) ? `${Math.round(w.temperature)}℃` : null,
+    Number.isFinite(Number(w.windSpeed)) ? `风 ${w.windSpeed} m/s（${windLevel(w.windSpeed)}）` : null,
+    Number.isFinite(Number(w.irradiance)) ? `辐照 ${Math.round(w.irradiance)} W/m²` : null
+  ].filter(Boolean)
+  return bits.join('　')
+}
+
+/**
+ * 移动端作业状态摘要：{ flightOk, cleaningOk, worst }。
+ * worst 为最严预警标题（橙/红才提示），无预警为 ''。
+ * @param w station.weather（含 operational / alerts）
+ */
+export function mobileWorkStatus(w = {}) {
+  const op = w.operational || {}
+  const rank = { 蓝: 1, 黄: 2, 橙: 3, 红: 4 }
+  const worst = (w.alerts || [])
+    .filter(a => (rank[a.color] || 0) >= 3)
+    .sort((a, b) => (rank[b.color] || 0) - (rank[a.color] || 0))[0]
+  return {
+    flightOk: !op.flight?.hold,
+    cleaningOk: !op.cleaning?.hold,
+    worst: worst ? worst.title : ''
+  }
+}

@@ -1559,6 +1559,8 @@ def apply_weather():
     """把气象模块实况写入 STATE（station.weather 与实时 PR），并同步气象预警告警。"""
     cur = weather_mod.current()
     w = STATE["station"]["weather"]
+    op = weather_mod.operational()
+    alerts = weather_mod.alerts()
     w.update(
         irradiance=cur.get("irradiance", 0),
         temperature=cur.get("temperature"),
@@ -1577,6 +1579,9 @@ def apply_weather():
         status=cur.get("status", "ok"),
         note=cur.get("note", ""),
         normalize=weather_mod.normalize(cur.get("irradiance"), cur.get("moduleTempC")),
+        # 移动端等轻量消费者直接读 /api/state 即可获得作业窗口与预警，不必再拉 /api/weather/series
+        operational={"flight": op["flight"], "cleaning": op["cleaning"], "note": op["note"]},
+        alerts=[{k: a[k] for k in ("key", "name", "color", "level", "title", "detail")} for a in alerts],
         ts=ts(),
     )
     # 实时 PR：按辐照归一的组串电流比（辐照不足时为 None）

@@ -7,7 +7,9 @@ import {
   holdSummary,
   dailyRows,
   alertTag,
-  sourceLine
+  sourceLine,
+  mobileWeatherLine,
+  mobileWorkStatus
 } from '../src/utils/weather.js'
 
 test('windLevel 蒲福风级边界', () => {
@@ -71,4 +73,27 @@ test('PROCESS_KINDS 覆盖五种注入过程', () => {
     assert.ok(p.label)
     assert.ok(p.desc)
   }
+})
+
+test('mobileWeatherLine 移动端天气一行文案', () => {
+  assert.equal(mobileWeatherLine({}), '气象数据加载中…')
+  const line = mobileWeatherLine({ condition: '晴', temperature: -11.2, windSpeed: 3.2, irradiance: 0 })
+  assert.match(line, /晴/)
+  assert.match(line, /-11℃/)
+  assert.match(line, /风 3\.2 m\/s/)
+  assert.match(line, /辐照 0 W\/m²/)
+})
+
+test('mobileWorkStatus 作业状态与最严预警', () => {
+  const clear = mobileWorkStatus({ operational: { flight: { hold: false }, cleaning: { hold: false } }, alerts: [] })
+  assert.equal(clear.flightOk, true)
+  assert.equal(clear.cleaningOk, true)
+  assert.equal(clear.worst, '')
+  const held = mobileWorkStatus({
+    operational: { flight: { hold: true, reasons: ['x'] }, cleaning: { hold: true, reasons: ['y'] } },
+    alerts: [{ color: '黄', title: '大风黄色预警' }, { color: '橙', title: '沙尘暴橙色预警' }]
+  })
+  assert.equal(held.flightOk, false)
+  assert.equal(held.cleaningOk, false)
+  assert.equal(held.worst, '沙尘暴橙色预警') // 黄色不提示，取最严的橙
 })

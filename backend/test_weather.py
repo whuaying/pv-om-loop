@@ -165,6 +165,25 @@ class AlertAndHoldTest(unittest.TestCase):
         self.assertIsNone(wx.hold_reason("inspect"))
         self.assertIsNone(wx.hold_reason("clean"))
 
+    def test_state_weather_carries_operational_and_alerts(self):
+        """移动端从 /api/state 读作业窗口与预警：字段必须与 weather 模块口径一致。"""
+        wx.clear()
+        server.reset_state()
+        wx.inject("gale", 2)
+        server.apply_weather()
+        w = server.STATE["station"]["weather"]
+        self.assertEqual(w["operational"]["flight"]["hold"], bool(wx.hold_reason("inspect")))
+        self.assertEqual(w["operational"]["flight"]["reasons"], wx.operational()["flight"]["reasons"])
+        live = [(a["key"], a["level"]) for a in wx.alerts()]
+        published = [(a["key"], a["level"]) for a in w["alerts"]]
+        self.assertEqual(published, live)
+        self.assertTrue(any(a["key"] == "gale" for a in w["alerts"]))
+        wx.clear()
+        server.apply_weather()
+        self.assertEqual(server.STATE["station"]["weather"]["alerts"], [])
+        self.assertFalse(server.STATE["station"]["weather"]["operational"]["flight"]["hold"])
+        server.reset_state()
+
 
 class NightClosureTest(unittest.TestCase):
     """问题回归：夜间低辐照下熔断闭环仍能复飞通过并关单。"""
