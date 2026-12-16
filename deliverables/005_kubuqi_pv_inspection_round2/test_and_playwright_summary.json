@@ -1,0 +1,788 @@
+{
+  "schema_version": "1.0",
+  "task_id": "005_kubuqi_pv_inspection_round2",
+  "boundary_status": "unverified_boundary",
+  "unit_tests": {
+    "total": 81,
+    "passed": 81,
+    "failures": 0,
+    "errors": 0,
+    "baseline_71_passed": true,
+    "round2_new_tests": 10
+  },
+  "cli_verification": {
+    "airground_kubuqi_exit": 0,
+    "airground_kubuqi_override_config_exit": 0,
+    "airground_12array_exit": 0,
+    "blender_scene_exit": 0
+  },
+  "m1_scene_verification": {
+    "blender_version": "5.3.1",
+    "enu_max_alignment_error_m": 3.51e-05,
+    "enu_gate_lt_0_001m_passed": true,
+    "terrain_quad_faces": 33750,
+    "terrain_upward_normal_fraction": 1.0,
+    "all_normals_plus_z": true,
+    "pv_engineering_model": {
+      "azimuth_deg": 180.0,
+      "box_transformers_35kv": 6,
+      "cluster_meshes_in_glb": 36,
+      "combiner_boxes": 36,
+      "pile_embed_depth_m": 1.25,
+      "rack_instances_total": 1639,
+      "rack_slant_height_m": 4.4,
+      "rack_width_m": 22.0,
+      "row_pitch_m": 8.0,
+      "tilt_deg": 33.0
+    },
+    "glb_size_bytes": 8969284
+  },
+  "m3_playwright_verification": {
+    "browser": "144.0.3719.104",
+    "playwright": "1.56.1",
+    "summary": {
+      "total": 59,
+      "passed": 59,
+      "failed": 0
+    },
+    "three_state": {
+      "ready": true,
+      "webgl": true,
+      "glbLoaded": true,
+      "activeCase": "baseline",
+      "spectrumMode": "dual",
+      "pitchDeg": -60,
+      "modalSpectrum": null,
+      "mainView": "map",
+      "meshCount": 116
+    },
+    "viewport_checks": {
+      "1366x768": {
+        "#map": {
+          "top": 162,
+          "bottom": 646,
+          "visibleHeight": 484
+        },
+        "#timeline": {
+          "top": 685,
+          "bottom": 701,
+          "visibleHeight": 16
+        },
+        "#camGrid": {
+          "top": 185,
+          "bottom": 395,
+          "visibleHeight": 210
+        },
+        ".cam canvas": {
+          "top": 211,
+          "bottom": 368,
+          "visibleHeight": 157
+        }
+      },
+      "1440x900": {
+        "#map": {
+          "top": 179,
+          "bottom": 687,
+          "visibleHeight": 508
+        },
+        "#timeline": {
+          "top": 725,
+          "bottom": 741,
+          "visibleHeight": 16
+        },
+        "#camGrid": {
+          "top": 202,
+          "bottom": 420,
+          "visibleHeight": 217
+        },
+        ".cam canvas": {
+          "top": 228,
+          "bottom": 393,
+          "visibleHeight": 165
+        }
+      },
+      "1920x1080": {
+        "#map": {
+          "top": 179,
+          "bottom": 799,
+          "visibleHeight": 620
+        },
+        "#timeline": {
+          "top": 838,
+          "bottom": 854,
+          "visibleHeight": 16
+        },
+        "#camGrid": {
+          "top": 202,
+          "bottom": 457,
+          "visibleHeight": 255
+        },
+        ".cam canvas": {
+          "top": 228,
+          "bottom": 431,
+          "visibleHeight": 202
+        }
+      }
+    },
+    "camera_enu_centres": [
+      {
+        "uav": "V01-U01",
+        "t_s": 400,
+        "expected_xy_m": [
+          705.6998196129881,
+          262.5
+        ],
+        "display_xy_m": [
+          705.6998196129881,
+          262.5
+        ],
+        "error_m": 0,
+        "pitch_deg": -90,
+        "spectrum": "rgb"
+      },
+      {
+        "uav": "V02-U01",
+        "t_s": 400,
+        "expected_xy_m": [
+          450,
+          437.5
+        ],
+        "display_xy_m": [
+          450,
+          437.5
+        ],
+        "error_m": 0,
+        "pitch_deg": -90,
+        "spectrum": "thermal"
+      }
+    ],
+    "errors": [],
+    "network_requests": [],
+    "checks": [
+      {
+        "name": "m3_threejs_webgl_active",
+        "passed": true,
+        "detail": {
+          "ready": true,
+          "webgl": true,
+          "glbLoaded": true,
+          "activeCase": "baseline",
+          "spectrumMode": "dual",
+          "pitchDeg": -60,
+          "modalSpectrum": null,
+          "mainView": "map",
+          "meshCount": 116
+        }
+      },
+      {
+        "name": "m3_glb_loaded_with_36_clusters",
+        "passed": true,
+        "detail": {
+          "ready": true,
+          "webgl": true,
+          "glbLoaded": true,
+          "activeCase": "baseline",
+          "spectrumMode": "dual",
+          "pitchDeg": -60,
+          "modalSpectrum": null,
+          "mainView": "map",
+          "meshCount": 116
+        }
+      },
+      {
+        "name": "idle_no_fake_feeds",
+        "passed": true,
+        "detail": 0
+      },
+      {
+        "name": "no_credit_at_zero",
+        "passed": true,
+        "detail": "0 / 5"
+      },
+      {
+        "name": "unique_car_denominator",
+        "passed": true,
+        "detail": "2 / 2"
+      },
+      {
+        "name": "timeline_includes_recovery",
+        "passed": true,
+        "detail": [
+          1455.132,
+          1455.132
+        ]
+      },
+      {
+        "name": "deferred_marked",
+        "passed": true,
+        "detail": "R11-C14本轮暂缓未计入本轮覆盖R11-C15L3拼单待查模拟证据 0 / 1R11-C16待复核模拟证据 0 / 1R12-C14本轮暂缓未计入本轮覆盖R12-C15待复核拼单任务 · 证据 0 / 2R12-C16待复核模拟证据 0 / 1"
+      },
+      {
+        "name": "first_flight_jump",
+        "passed": true
+      },
+      {
+        "name": "dual_flight_jump",
+        "passed": true
+      },
+      {
+        "name": "dual_uavs_active_at_400s",
+        "passed": true,
+        "detail": {
+          "visible": 2,
+          "expected": [
+            "V01-U01",
+            "V02-U01"
+          ]
+        }
+      },
+      {
+        "name": "map_and_cameras_visible_all_desktops",
+        "passed": true,
+        "detail": {
+          "1366x768": {
+            "#map": {
+              "top": 162,
+              "bottom": 646,
+              "visibleHeight": 484
+            },
+            "#timeline": {
+              "top": 685,
+              "bottom": 701,
+              "visibleHeight": 16
+            },
+            "#camGrid": {
+              "top": 185,
+              "bottom": 395,
+              "visibleHeight": 210
+            },
+            ".cam canvas": {
+              "top": 211,
+              "bottom": 368,
+              "visibleHeight": 157
+            }
+          },
+          "1440x900": {
+            "#map": {
+              "top": 179,
+              "bottom": 687,
+              "visibleHeight": 508
+            },
+            "#timeline": {
+              "top": 725,
+              "bottom": 741,
+              "visibleHeight": 16
+            },
+            "#camGrid": {
+              "top": 202,
+              "bottom": 420,
+              "visibleHeight": 217
+            },
+            ".cam canvas": {
+              "top": 228,
+              "bottom": 393,
+              "visibleHeight": 165
+            }
+          },
+          "1920x1080": {
+            "#map": {
+              "top": 179,
+              "bottom": 799,
+              "visibleHeight": 620
+            },
+            "#timeline": {
+              "top": 838,
+              "bottom": 854,
+              "visibleHeight": 16
+            },
+            "#camGrid": {
+              "top": 202,
+              "bottom": 457,
+              "visibleHeight": 255
+            },
+            ".cam canvas": {
+              "top": 228,
+              "bottom": 431,
+              "visibleHeight": 202
+            }
+          }
+        }
+      },
+      {
+        "name": "enu_camera_alignment_lt_1mm",
+        "passed": true,
+        "detail": [
+          {
+            "uav": "V01-U01",
+            "t_s": 400,
+            "expected_xy_m": [
+              705.6998196129881,
+              262.5
+            ],
+            "display_xy_m": [
+              705.6998196129881,
+              262.5
+            ],
+            "error_m": 0,
+            "pitch_deg": -90,
+            "spectrum": "rgb"
+          },
+          {
+            "uav": "V02-U01",
+            "t_s": 400,
+            "expected_xy_m": [
+              450,
+              437.5
+            ],
+            "display_xy_m": [
+              450,
+              437.5
+            ],
+            "error_m": 0,
+            "pitch_deg": -90,
+            "spectrum": "thermal"
+          }
+        ]
+      },
+      {
+        "name": "m3_pitch_toggle_changes_3d_view",
+        "passed": true,
+        "detail": {
+          "hPitch90": "1497cf3591ab",
+          "hPitch60": "ea05f9eaa872"
+        }
+      },
+      {
+        "name": "m3_spectrum_toggle_rgb_vs_thermal",
+        "passed": true,
+        "detail": {
+          "hRgb": "ea05f9eaa872",
+          "hTherm": "2bb8f1a0fdac"
+        }
+      },
+      {
+        "name": "m3_dual_spectrum_shows_rgb_and_thermal",
+        "passed": true,
+        "detail": [
+          "3D RGB",
+          "SIM THERMAL"
+        ]
+      },
+      {
+        "name": "m3_3d_orbit_tab_visible",
+        "passed": true
+      },
+      {
+        "name": "m3_3d_orbit_renders_scene",
+        "passed": true
+      },
+      {
+        "name": "static_3d_tab",
+        "passed": true
+      },
+      {
+        "name": "back_to_overview",
+        "passed": true
+      },
+      {
+        "name": "click_zoom_and_close_0",
+        "passed": true
+      },
+      {
+        "name": "click_zoom_and_close_1",
+        "passed": true
+      },
+      {
+        "name": "m3_modal_thermal_toggle",
+        "passed": true
+      },
+      {
+        "name": "zoom_live_play_pause",
+        "passed": true
+      },
+      {
+        "name": "zoom_frame_changes",
+        "passed": true
+      },
+      {
+        "name": "modal_seek_updates_master",
+        "passed": true
+      },
+      {
+        "name": "escape_closes_modal",
+        "passed": true
+      },
+      {
+        "name": "keyboard_enter_opens_modal",
+        "passed": true
+      },
+      {
+        "name": "landing_hides_ended_camera_and_closes_modal",
+        "passed": true,
+        "detail": {
+          "firstEnd": 462.788
+        }
+      },
+      {
+        "name": "boundary_0",
+        "passed": true,
+        "detail": {
+          "time": 0,
+          "air": "0 / 4",
+          "expLive": 0,
+          "ev": "0 / 5",
+          "expEv": 0,
+          "activeIds": "",
+          "expIds": ""
+        }
+      },
+      {
+        "name": "boundary_168.332",
+        "passed": true,
+        "detail": {
+          "time": 168.332,
+          "air": "0 / 4",
+          "expLive": 0,
+          "ev": "0 / 5",
+          "expEv": 0,
+          "activeIds": "",
+          "expIds": ""
+        }
+      },
+      {
+        "name": "boundary_168.333",
+        "passed": true,
+        "detail": {
+          "time": 168.333,
+          "air": "1 / 4",
+          "expLive": 1,
+          "ev": "0 / 5",
+          "expEv": 0,
+          "activeIds": "V01-U01",
+          "expIds": "V01-U01"
+        }
+      },
+      {
+        "name": "boundary_178.332",
+        "passed": true,
+        "detail": {
+          "time": 178.332,
+          "air": "1 / 4",
+          "expLive": 1,
+          "ev": "0 / 5",
+          "expEv": 0,
+          "activeIds": "V01-U01",
+          "expIds": "V01-U01"
+        }
+      },
+      {
+        "name": "boundary_178.333",
+        "passed": true,
+        "detail": {
+          "time": 178.333,
+          "air": "2 / 4",
+          "expLive": 2,
+          "ev": "0 / 5",
+          "expEv": 0,
+          "activeIds": "V01-U01,V02-U01",
+          "expIds": "V01-U01,V02-U01"
+        }
+      },
+      {
+        "name": "boundary_400",
+        "passed": true,
+        "detail": {
+          "time": 400,
+          "air": "2 / 4",
+          "expLive": 2,
+          "ev": "0 / 5",
+          "expEv": 0,
+          "activeIds": "V01-U01,V02-U01",
+          "expIds": "V01-U01,V02-U01"
+        }
+      },
+      {
+        "name": "boundary_462.787",
+        "passed": true,
+        "detail": {
+          "time": 462.787,
+          "air": "2 / 4",
+          "expLive": 2,
+          "ev": "0 / 5",
+          "expEv": 0,
+          "activeIds": "V01-U01,V02-U01",
+          "expIds": "V01-U01,V02-U01"
+        }
+      },
+      {
+        "name": "boundary_462.788",
+        "passed": true,
+        "detail": {
+          "time": 462.788,
+          "air": "1 / 4",
+          "expLive": 1,
+          "ev": "1 / 5",
+          "expEv": 1,
+          "activeIds": "V02-U01",
+          "expIds": "V02-U01"
+        }
+      },
+      {
+        "name": "boundary_628.333",
+        "passed": true,
+        "detail": {
+          "time": 628.333,
+          "air": "1 / 4",
+          "expLive": 1,
+          "ev": "1 / 5",
+          "expEv": 1,
+          "activeIds": "V02-U01",
+          "expIds": "V02-U01"
+        }
+      },
+      {
+        "name": "boundary_781.798",
+        "passed": true,
+        "detail": {
+          "time": 781.798,
+          "air": "1 / 4",
+          "expLive": 1,
+          "ev": "1 / 5",
+          "expEv": 1,
+          "activeIds": "V02-U01",
+          "expIds": "V02-U01"
+        }
+      },
+      {
+        "name": "boundary_781.799",
+        "passed": true,
+        "detail": {
+          "time": 781.799,
+          "air": "0 / 4",
+          "expLive": 0,
+          "ev": "4 / 5",
+          "expEv": 4,
+          "activeIds": "",
+          "expIds": ""
+        }
+      },
+      {
+        "name": "boundary_871.799",
+        "passed": true,
+        "detail": {
+          "time": 871.799,
+          "air": "0 / 4",
+          "expLive": 0,
+          "ev": "4 / 5",
+          "expEv": 4,
+          "activeIds": "",
+          "expIds": ""
+        }
+      },
+      {
+        "name": "boundary_995.131",
+        "passed": true,
+        "detail": {
+          "time": 995.131,
+          "air": "0 / 4",
+          "expLive": 0,
+          "ev": "4 / 5",
+          "expEv": 4,
+          "activeIds": "",
+          "expIds": ""
+        }
+      },
+      {
+        "name": "boundary_995.132",
+        "passed": true,
+        "detail": {
+          "time": 995.132,
+          "air": "1 / 4",
+          "expLive": 1,
+          "ev": "4 / 5",
+          "expEv": 4,
+          "activeIds": "V02-U01",
+          "expIds": "V02-U01"
+        }
+      },
+      {
+        "name": "boundary_1209.548",
+        "passed": true,
+        "detail": {
+          "time": 1209.548,
+          "air": "1 / 4",
+          "expLive": 1,
+          "ev": "4 / 5",
+          "expEv": 4,
+          "activeIds": "V02-U01",
+          "expIds": "V02-U01"
+        }
+      },
+      {
+        "name": "boundary_1209.549",
+        "passed": true,
+        "detail": {
+          "time": 1209.549,
+          "air": "0 / 4",
+          "expLive": 0,
+          "ev": "5 / 5",
+          "expEv": 5,
+          "activeIds": "",
+          "expIds": ""
+        }
+      },
+      {
+        "name": "boundary_1455.132",
+        "passed": true,
+        "detail": {
+          "time": 1455.132,
+          "air": "0 / 4",
+          "expLive": 0,
+          "ev": "5 / 5",
+          "expEv": 5,
+          "activeIds": "",
+          "expIds": ""
+        }
+      },
+      {
+        "name": "boundary_400",
+        "passed": true,
+        "detail": {
+          "time": 400,
+          "air": "2 / 4",
+          "expLive": 2,
+          "ev": "0 / 5",
+          "expEv": 0,
+          "activeIds": "V01-U01,V02-U01",
+          "expIds": "V01-U01,V02-U01"
+        }
+      },
+      {
+        "name": "boundary_0",
+        "passed": true,
+        "detail": {
+          "time": 0,
+          "air": "0 / 4",
+          "expLive": 0,
+          "ev": "0 / 5",
+          "expEv": 0,
+          "activeIds": "",
+          "expIds": ""
+        }
+      },
+      {
+        "name": "play_pause",
+        "passed": true
+      },
+      {
+        "name": "reset_to_zero",
+        "passed": true
+      },
+      {
+        "name": "finish_shortcut",
+        "passed": true
+      },
+      {
+        "name": "ends_no_uav_and_last_vehicle_event",
+        "passed": true,
+        "detail": "24:15 / 24:15"
+      },
+      {
+        "name": "recovery_and_ground_6_of_6",
+        "passed": true,
+        "detail": "地面检查完成 6 / 6　已到访并降落 4 / 6 区　拼单架次 1　暂缓 2 区"
+      },
+      {
+        "name": "rubric_anomaly1_road_block_detour",
+        "passed": true,
+        "detail": {
+          "rbBanner": "异常演示 1 · SIM-H2 道路中断绕行：车辆动态改道至可达停靠点，空中任务 5/5 全部通过（航程 10.13 km）；不可达地检显式保持未分配（2/6），闭环状态诚实降级为 needs_review。",
+          "visibleCams": 2
+        }
+      },
+      {
+        "name": "rubric_anomaly2_evidence_rejected_immutable_rework",
+        "passed": true,
+        "detail": {
+          "rwBanner": "异常演示 2 · t=463.8s 复核驳回 RECHECK-PV-CAND-R11-C16（Attempt #1）：在途重排完整保留事件前起飞日志（2→2，记录 1 次 sortie_interrupted），自动派飞 Attempt #2 二次通过（闭环 ready_for_review）。"
+        }
+      },
+      {
+        "name": "rubric_anomaly3_stage0_false_alarm_filter",
+        "passed": true,
+        "detail": {
+          "s0Banner": "异常演示 3 · 第 0 关气象与工况清洗：注入 AGC 限电（拦截 2 帧）与跨逆变器 32% 云团共模骤降（拦截 1 帧）→ 输出 0 误告警、0 盲飞架次（杜绝无人机瞎飞），大风/沙尘工况同步触发灾后 L0 体检建议。",
+          "sorties": "0 / 0"
+        }
+      },
+      {
+        "name": "rubric_external_config_modal_visible",
+        "passed": true
+      },
+      {
+        "name": "rubric_config_modal_escape",
+        "passed": true
+      },
+      {
+        "name": "rubric_back_to_baseline_ok",
+        "passed": true
+      },
+      {
+        "name": "offline_and_no_errors",
+        "passed": true,
+        "detail": {
+          "errors": [],
+          "network": []
+        }
+      }
+    ]
+  },
+  "m4_v1_contract": {
+    "schema_version": "1.0",
+    "status": "frozen_v1_contract_hold_main_station_merge",
+    "coordinate_convention": "local_ENU_m (East +X, North +Y, Up +Z; EPSG:32648 single affine)",
+    "required_environment_fields": [
+      "schema_version",
+      "scenario_id",
+      "data_source",
+      "coordinate_system",
+      "terrain",
+      "assets",
+      "bases",
+      "uavs",
+      "tasks"
+    ],
+    "required_plan_fields": [
+      "schema_version",
+      "plan_id",
+      "plan_version",
+      "scenario_id",
+      "plan_status",
+      "missions",
+      "metrics",
+      "unassigned_tasks"
+    ],
+    "required_airground_fields": [
+      "schema_version",
+      "plan_id",
+      "plan_version",
+      "scenario_id",
+      "plan_status",
+      "launch_mode",
+      "mobile_bases",
+      "sorties",
+      "missions",
+      "interrupted_sorties",
+      "vehicle_segments",
+      "ground_tasks",
+      "evidence",
+      "evidence_rejected",
+      "followup_tasks",
+      "closed_loop",
+      "events",
+      "metrics",
+      "unassigned_tasks"
+    ],
+    "event_sourcing_policy": "append_only_immutable; prior events and takeoffs at timestamp_s <= replan.timestamp_s are never overwritten or deleted; in-flight sorties emit sortie_interrupted"
+  }
+}

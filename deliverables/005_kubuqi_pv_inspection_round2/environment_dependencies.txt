@@ -1,0 +1,24 @@
+# 库布其六方阵光伏空地协同巡检系统 — 验证环境依赖清单
+# 实测基线环境: Windows 11 x64 | Conda env: pv-inspection-stage3
+
+[Python Runtime & Core Packages]
+python==3.12.16
+numpy==2.5.5
+scipy==1.18.1
+rasterio==1.4.4
+Pillow==13.0.0
+shapely==2.2.0
+pyproj==3.8.0
+
+[3D Modeling & Offline Rendering]
+# 仅在需要重新生成 3D GLB 与 Blender 渲染图时需要；直接打开离线 HTML 工作台无需安装
+Blender==5.3.1 (build 2026-12-08, --background --factory-startup --disable-autoexec)
+
+[Frontend 3D Engine (Offline Bundled - Zero Network Required)]
+# 已通过 esbuild 离线内联至 pv_inspection_sim/airground/vendor/three_bundle.min.js (731 KB)
+three==0.170.0
+
+[Automated Browser Verification (Optional - For CI / QA)]
+node==24.16.0
+playwright-core==1.56.1
+Microsoft Edge==144.0.3719.104 (or Chromium/Chrome with WebGL enabled)

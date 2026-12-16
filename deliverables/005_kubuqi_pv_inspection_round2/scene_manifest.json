@@ -1,0 +1,156 @@
+{
+  "asset_ids": [
+    "PV-CAND-R11-C14",
+    "PV-CAND-R11-C15",
+    "PV-CAND-R11-C16",
+    "PV-CAND-R12-C14",
+    "PV-CAND-R12-C15",
+    "PV-CAND-R12-C16"
+  ],
+  "blender_version": "5.3.1",
+  "boundary_status": "unverified_boundary",
+  "console": {
+    "camera_view": "Real-time Three.js WebGL perspective cameras bound to active UAV ENU (x,y,z,yaw) with -90/-60 pitch and RGB/SIMULATED THERMAL toggle.",
+    "plan_id": "AIRGROUND-mobile-screened-mr",
+    "sortie_count": 3,
+    "uav_camera_count": 2,
+    "view": "Unified-ENU 2D bird-eye + Three.js 3D free-orbit + real-time 3D dual-spectrum (RGB / Simulated Thermal) onboard UAV camera wall"
+  },
+  "coordinate_convention": "Direct local ENU (East +X, North +Y, Up +Z relative to vertical_origin_m); glTF exports standard Y-up (X, Z, -Y)",
+  "coordinate_reference": {
+    "alignment_verification": {
+      "dem_half_pixel_shift_eliminated": true,
+      "gate_lt_0_001m_passed": true,
+      "legacy_geojson_retired": true,
+      "max_alignment_error_m": 3.51e-05,
+      "max_dem_pixel_center_error_m": 3.51e-05,
+      "max_imagery_crop_error_m": 0.0,
+      "max_polygon_affine_error_m": 0.0,
+      "y_axis_convention": "north_positive_ENU"
+    },
+    "axes": "East +X, North +Y, Up +Z (local ENU, metres)",
+    "boundary_status": "unverified_boundary",
+    "horizontal_crs": "EPSG:32648",
+    "legacy_geojson_retired": true,
+    "local_origin_utm_m": [
+      725940.0,
+      4503820.0
+    ],
+    "origin": {
+      "origin_height_m": 1047.7425,
+      "origin_lat_deg": 40.65433168,
+      "origin_lon_deg": 107.67245262,
+      "vertical_datum": "EGM2008"
+    },
+    "type": "local_ENU_m",
+    "utm_bounds_m": [
+      725940.0,
+      4503820.0,
+      726840.0,
+      4504420.0
+    ],
+    "y_axis": "north"
+  },
+  "files": [
+    "kubuqi_6array_inspection.blend",
+    "kubuqi_6array_inspection.glb",
+    "m1_render_top.png",
+    "m1_render_oblique.png",
+    "m1_render_closeup.png",
+    "kubuqi_6array_preview.png",
+    "kubuqi_3d_scene_preview.png",
+    "inspection_console.html",
+    "kubuqi_satellite_crop.png",
+    "scenario.json",
+    "plan_D.json",
+    "comparison.json",
+    "replay.html"
+  ],
+  "glb_size_bytes": 8969284,
+  "pv_engineering_model": {
+    "azimuth_deg": 180.0,
+    "box_transformers_35kv": 6,
+    "cluster_meshes_in_glb": 36,
+    "combiner_boxes": 36,
+    "pile_embed_depth_m": 1.25,
+    "rack_instances_total": 1639,
+    "rack_slant_height_m": 4.4,
+    "rack_width_m": 22.0,
+    "row_pitch_m": 8.0,
+    "tilt_deg": 33.0
+  },
+  "scene_id": "KUBUQI-EXP11-AIRGROUND-6CANDIDATES",
+  "schema_version": "1.0",
+  "terrain_provenance": {
+    "alignment_verification": {
+      "dem_half_pixel_shift_eliminated": true,
+      "gate_lt_0_001m_passed": true,
+      "legacy_geojson_retired": true,
+      "max_alignment_error_m": 3.51e-05,
+      "max_dem_pixel_center_error_m": 3.51e-05,
+      "max_imagery_crop_error_m": 0.0,
+      "max_polygon_affine_error_m": 0.0,
+      "y_axis_convention": "north_positive_ENU"
+    },
+    "boundary_status": "unverified_boundary",
+    "candidate_asset_ids": [
+      "PV-CAND-R11-C14",
+      "PV-CAND-R11-C15",
+      "PV-CAND-R11-C16",
+      "PV-CAND-R12-C14",
+      "PV-CAND-R12-C15",
+      "PV-CAND-R12-C16"
+    ],
+    "candidate_bounds_utm_m": [
+      725940.0,
+      4503820.0,
+      726840.0,
+      4504420.0
+    ],
+    "candidate_bounds_xy_m": [
+      0.0,
+      0.0,
+      900.0,
+      600.0
+    ],
+    "capacity_is_measured": false,
+    "capacity_mw_assumption": 20.0,
+    "coordinate_source": "Single EPSG:32648 rasterio Affine Transform (geo_enu.py); legacy EXP11 array_polygons.geojson retired",
+    "dem_resampling": "bicubic_pixel_center_aligned",
+    "dem_resolution_m": 30,
+    "fixed_base_binding": {
+      "node": "N001",
+      "xy_m": [
+        450.0,
+        0.0
+      ]
+    },
+    "highres_mesh_resolution_m": 4.0,
+    "image_resolution_m": 10,
+    "last_scan_age_days_assumption": [
+      2.1,
+      3.2,
+      2.8,
+      1.2,
+      6.5,
+      2.4
+    ],
+    "roads_status": "planar-snapped synthetic grid (connected_components=1, main=9.0m/s, spur=4.5m/s)",
+    "scan_due_threshold_days": 5.0,
+    "site_config_source": "D:\\LDfiles\\saidao_4\\kubuqi_round2\\work\\pv_inspection_sim\\configs\\kubuqi_site_config.json",
+    "site_profile_id": "KUBUQI-6ARRAY-PILOT-V2",
+    "source_crs": "EPSG:32648",
+    "source_dem": "raw/dem.tif",
+    "source_geotiff": "processed/kubuqi_satellite.tif",
+    "source_mask": "processed/EXP11/candidate_mask.tif",
+    "stops_status": "projected onto planar-snapped road graph",
+    "vertical_datum": "EGM2008"
+  },
+  "terrain_verification": {
+    "all_normals_plus_z": true,
+    "quad_faces": 33750,
+    "resolution_m": 4.0,
+    "upward_normal_fraction": 1.0
+  },
+  "vertical_exaggeration": 1.0
+}

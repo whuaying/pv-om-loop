@@ -1,0 +1,40 @@
+{
+  "config_schema_version": "1.0",
+  "site_profile_id": "ORDOS-LOWCOST-SINGLE-VEHICLE-EXAMPLE",
+  "site_name": "同类场站零代码迁移配置示例（单车低成本 + 更严告警阈值）",
+  "boundary_status": "unverified_boundary",
+  "site": {
+    "capacity_mw": 30.0,
+    "scan_due_threshold_days": 7.0
+  },
+  "roads": {
+    "main_speed_mps": 8.0,
+    "spur_speed_mps": 4.0
+  },
+  "fleet": {
+    "vehicle_count": 1,
+    "multirotor_per_vehicle": 2,
+    "deploy_s": 75.0,
+    "recover_s": 75.0,
+    "battery_turnaround_s": 150.0
+  },
+  "screening": {
+    "l1_drop_threshold": 0.45,
+    "l2_drop_threshold": 0.12,
+    "l3_drop_threshold": 0.04,
+    "extreme_wind_mps": 13.5
+  },
+  "dispatch": {
+    "allow_shared_evidence_merge": true,
+    "enable_spatial_bundling": true,
+    "use_string_cluster_recheck": true,
+    "max_rideshare_distance_m": 500.0
+  },
+  "unit_costs": {
+    "currency": "CNY",
+    "mobile_nest_kit_capex_cny": 32000.0,
+    "uav_multirotor_capex_cny": 25000.0,
+    "crew_labor_cny_per_hour": 100.0,
+    "annual_missions": 150.0
+  }
+}

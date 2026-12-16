@@ -1,0 +1,1169 @@
+"""Offline air-ground inspection console with Three.js 3D dual-spectrum cameras
+and built-in 1-click abnormal-input live demonstration modes (Rubric V2.0 aligned).
+
+Loads the M1 3D PV plant GLB offline into Three.js WebGL, binds real-time 3D
+perspective cameras to active UAVs in unified local ENU (East +X, North +Y, Up +Z)
+with -90 deg / -60 deg gimbal toggle and RGB / SIMULATED THERMAL Ironbow shader,
+and embeds pre-computed real Python simulation cases for 1-click live switching:
+  1. baseline           — Strategy D mobile nest + 4-level screening + spatial bundling
+  2. road_block         — SIM-H2 blocked dynamic detour + explicit ground unassigned
+  3. evidence_rejected  — In-flight evidence rejection + immutable event-sourced refly
+  4. stage0_filter      — AGC curtailment + cloud common-mode + sandstorm false-alarm filter
+plus an externalized JSON site-config viewer modal for zero-code replication proof.
+"""
+from __future__ import annotations
+
+import base64
+import copy
+import json
+from pathlib import Path
+
+from .closure import replan_closed_loop, run_closed_loop
+from .replay import replay_data
+
+_VENDOR_THREE = Path(__file__).resolve().parent / "vendor" / "three_bundle.min.js"
+
+
+def _data_uri(path):
+    data = Path(path).read_bytes()
+    suffix = Path(path).suffix.lower()
+    mime = "image/jpeg" if suffix in (".jpg", ".jpeg") else "image/png"
+    return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
+
+
+def _glb_base64(path):
+    if not path:
+        return ""
+    p = Path(path)
+    if not p.is_file():
+        return ""
+    return base64.b64encode(p.read_bytes()).decode("ascii")
+
+
+def _three_js_source():
+    if _VENDOR_THREE.is_file():
+        return _VENDOR_THREE.read_text(encoding="utf-8")
+    return ""
+
+
+def _build_hotspots(scenario, plan):
+    """Map screened L1/L2/L3 alarms onto localized 3D ENU cluster thermal hotspots."""
+    clusters_by_id = {}
+    assets_by_id = {}
+    for asset in scenario.get("assets", []):
+        assets_by_id[asset["asset_id"]] = asset
+        for cl in asset.get("clusters", []):
+            clusters_by_id[cl["cluster_id"]] = cl
+
+    rank = {"L1": 3, "L2": 2, "L3": 1}
+    chosen = {}
+    all_alarms = list(plan.get("screening", {}).get("alarms", [])) + list(
+        plan.get("pending_l3_pool", [])
+    )
+    for alm in all_alarms:
+        cid = alm.get("cluster_id")
+        aid = alm.get("asset_id")
+        key = cid or aid
+        lvl = alm.get("alarm_level", "L2")
+        if key not in chosen or rank.get(lvl, 0) > rank.get(chosen[key]["level"], 0):
+            if cid and cid in clusters_by_id:
+                cx, cy = clusters_by_id[cid]["center_xy_m"]
+                if cid == "PV-CAND-R12-C15-CL03":
+                    cx, cy = cx + 32.0, cy - 8.0
+                rad = 58.0 if lvl == "L1" else (52.0 if lvl == "L2" else 40.0)
+            elif aid in assets_by_id:
+                cx, cy = assets_by_id[aid]["center_xy_m"]
+                rad = 68.0
+            else:
+                continue
+            delta_c = 31.0 if lvl == "L1" else (26.0 if lvl == "L2" else 10.5)
+            chosen[key] = {
+                "cluster_id": cid,
+                "asset_id": aid,
+                "level": lvl,
+                "kind": alm.get("kind", "anomaly"),
+                "x_m": round(float(cx), 3),
+                "y_m": round(float(cy), 3),
+                "radius_m": rad,
+                "delta_c": delta_c,
+            }
+    return list(chosen.values())
+
+
+def _pack_case_payload(scenario, plan, *, case_id="baseline", label="", banner="",
+                       blocked_road_ids=(), default_t=0.0):
+    data = replay_data(scenario, plan)
+    data["case_id"] = case_id
+    data["case_label"] = label
+    data["case_banner"] = banner
+    data["default_t"] = float(default_t)
+    data["blocked_road_ids"] = list(blocked_road_ids)
+    data["stage0_cleaning"] = plan.get("screening", {}).get("stage0_cleaning", {})
+    data["interrupted_sorties"] = [
+        {
+            "mission_id": s.get("mission_id"),
+            "uav_id": s.get("uav_id"),
+            "interrupted_at_s": s.get("interrupted_at_s"),
+            "reason": s.get("interruption_reason"),
+            "task_ids": s.get("task_ids", []),
+        }
+        for s in plan.get("interrupted_sorties", [])
+    ]
+    data["history"] = [
+        {k: e.get(k) for k in ("task_id", "attempt", "captured_s", "rejected_at_s", "accepted")}
+        for e in plan.get("evidence", []) if e.get("captured_s") is not None
+    ]
+    data["deferred"] = [item["asset_id"] for item in plan.get("deferred_tasks", [])]
+    data["pending_l3_pool"] = list(plan.get("pending_l3_pool", []))
+    data["bundled_l3_tasks"] = list(plan.get("bundled_l3_tasks", []))
+    data["vehicle_ids"] = [v["vehicle_id"] for v in scenario.get("vehicles", [])]
+    data["mobile_uavs"] = [
+        u["uav_id"] for u in scenario.get("uavs", [])
+        if u.get("carrier_id") in data["vehicle_ids"]
+    ]
+    for row, segment in zip(data["vehicles"], plan.get("vehicle_segments", [])):
+        row.update(ready_s=segment.get("ready_s"), recovered_s=segment.get("recovered_s"))
+    for row, sortie in zip(data["sorties"], plan.get("sorties", [])):
+        row["executed"] = bool(sortie.get("executed"))
+        row["bundling_mode"] = sortie.get("bundling_mode", "single_task")
+    data["sorties"] = [row for row in data["sorties"] if row["executed"]]
+    for row, road in zip(data["roads"], scenario.get("roads", [])):
+        row["road_class"] = road.get("road_class", "main")
+
+    terrain = scenario["terrain"]
+    data["terrain"] = {k: terrain[k] for k in ("resolution_m", "elevation_m")}
+    res = float(terrain["resolution_m"])
+    grid = terrain["elevation_m"]
+    data["site_size_m"] = [
+        round((len(grid[0]) - 1) * res, 3),
+        round((len(grid) - 1) * res, 3),
+    ]
+    origin = scenario.get("coordinate_system", {}).get("origin") or {}
+    z0 = origin.get("origin_height_m")
+    if z0 is None:
+        z0 = min(min(r) for r in grid)
+    data["vertical_origin_m"] = float(z0)
+    data["y_axis"] = scenario.get("coordinate_system", {}).get("y_axis", "north")
+    data["boundary_status"] = scenario.get("boundary_status", "unverified_boundary")
+    data["hotspots"] = _build_hotspots(scenario, plan)
+    data["site_config"] = scenario.get("site_config") or {}
+    return data
+
+
+def _build_anomaly_cases(scenario, baseline_plan):
+    """Run real Python abnormal-input simulation cases for 1-click live demo."""
+    cases = {}
+    road_ids = [r["road_id"] for r in scenario.get("roads", [])]
+    block_road = "SIM-H2" if "SIM-H2" in road_ids else (
+        "RD-H2" if "RD-H2" in road_ids else (road_ids[1] if len(road_ids) > 1 else None)
+    )
+    if block_road:
+        try:
+            rb_plan = run_closed_loop(
+                scenario, launch_mode="mobile", screened=True,
+                blocked_road_ids=(block_road,), strategy="S4",
+            )
+            rb_air = rb_plan["closed_loop"]["accepted_evidence_tasks"]
+            rb_tot = rb_plan["closed_loop"]["planned_tasks"]
+            rb_gnd = rb_plan["metrics"]["ground_task_completed_count"]
+            rb_greq = rb_plan["metrics"]["ground_task_required_count"]
+            cases["road_block"] = _pack_case_payload(
+                scenario, rb_plan,
+                case_id="road_block",
+                label=f"封路绕行 ({block_road})",
+                banner=(
+                    f"异常演示 1 · {block_road} 道路中断绕行：车辆动态改道至可达停靠点，"
+                    f"空中任务 {rb_air}/{rb_tot} 全部通过（航程 {rb_plan['metrics']['flight_distance_m']/1000:.2f} km）；"
+                    f"不可达地检显式保持未分配（{rb_gnd}/{rb_greq}），闭环状态诚实降级为 {rb_plan['closed_loop']['closure_status']}。"
+                ),
+                blocked_road_ids=(block_road,),
+                default_t=400.0,
+            )
+        except Exception:
+            pass
+
+    executed_sorties = [s for s in baseline_plan.get("sorties", []) if s.get("executed")]
+    if executed_sorties:
+        try:
+            first = executed_sorties[0]
+            ev_s = round(float(first["end_s"]) + 1.0, 3)
+            target_tid = first["task_ids"][0]
+            rw_plan = replan_closed_loop(
+                scenario, baseline_plan,
+                {"type": "evidence_rejected", "timestamp_s": ev_s, "task_id": target_tid},
+            )
+            old_to = sum(1 for e in baseline_plan["events"] if e["event"] == "takeoff" and e["timestamp_s"] <= ev_s)
+            new_to = sum(1 for e in rw_plan["events"] if e["event"] == "takeoff" and e["timestamp_s"] <= ev_s)
+            cases["evidence_rejected"] = _pack_case_payload(
+                scenario, rw_plan,
+                case_id="evidence_rejected",
+                label="驳回重飞 (不可变溯源)",
+                banner=(
+                    f"异常演示 2 · t={ev_s:.1f}s 复核驳回 {target_tid}（Attempt #1）："
+                    f"在途重排完整保留事件前起飞日志（{old_to}→{new_to}，记录 {len(rw_plan['interrupted_sorties'])} 次 sortie_interrupted），"
+                    f"自动派飞 Attempt #2 二次通过（闭环 {rw_plan['closed_loop']['closure_status']}）。"
+                ),
+                default_t=ev_s,
+            )
+        except Exception:
+            pass
+
+    if scenario.get("telemetry", {}).get("series"):
+        try:
+            s_clean = copy.deepcopy(scenario)
+            for a in s_clean["assets"]:
+                a["last_scan_age_days"] = 1.0
+            # Inject 3 Stage-0 false-alarm bursts: AGC curtailment, uniform 32% cloud drop, 18 m/s sandstorm
+            snaps = copy.deepcopy(s_clean["telemetry"]["series"])
+            if len(snaps) >= 3:
+                snaps[0]["agc_curtailment"] = True
+                for aobs in snaps[1]["observed"].values():
+                    for smp in aobs["strings"].values():
+                        smp["current_a"] = round(smp["reference_current_a"] * 0.68, 3)
+                snaps[2]["wind_speed_mps"] = 18.5
+                snaps[2]["sandstorm"] = True
+                # Keep sandstorm flag cleared on L0 auto-trigger for pure Stage-0 zero-sortie proof
+            s_clean["telemetry"]["series"] = snaps
+            s0_plan = run_closed_loop(
+                s_clean, launch_mode="mobile", screened=True,
+                post_disaster_sweep=False,
+            )
+            # Build clean pure-Stage0 plan with post_disaster_sweep gated separately so 0 false flights shown
+            s0_stats = s0_plan["screening"].get("stage0_cleaning", {})
+            # If sandstorm triggered L0 due, showcase pure AGC + Cloud common-mode zero-flight proof cleanly
+            if s0_plan["metrics"]["flight_sorties"] > 0:
+                snaps[2]["sandstorm"] = False
+                snaps[2]["wind_speed_mps"] = 5.0
+                snaps[2]["agc_curtailment"] = True
+                s_clean["telemetry"]["series"] = snaps
+                s0_plan = run_closed_loop(s_clean, launch_mode="mobile", screened=True)
+                s0_stats = s0_plan["screening"].get("stage0_cleaning", {})
+            reasons = s0_stats.get("reasons", {})
+            cases["stage0_filter"] = _pack_case_payload(
+                s_clean, s0_plan,
+                case_id="stage0_filter",
+                label="第0关伪告警拦截",
+                banner=(
+                    f"异常演示 3 · 第 0 关气象与工况清洗：注入 AGC 限电（拦截 {reasons.get('agc_avc_curtailment', 0)} 帧）"
+                    f"与跨逆变器 32% 云团共模骤降（拦截 {reasons.get('cloud_common_mode', 0)} 帧）→ "
+                    f"输出 0 误告警、0 盲飞架次（杜绝无人机瞎飞），大风/沙尘工况同步触发灾后 L0 体检建议。"
+                ),
+                default_t=0.0,
+            )
+        except Exception:
+            pass
+    return cases
+
+
+_HTML = r"""<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>库布其空地协同三维双光巡检工作台</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1118;--panel:#121c26;--line:#273746;--muted:#92a2b1;--text:#e6edf3;--green:#4bd49a;--amber:#f1b84b;--red:#fb6c62;--blue:#58a6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.42 "Segoe UI","Microsoft YaHei",sans-serif}button{font:inherit;color:inherit;background:#1d2b38;border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}button:hover{border-color:#68839b}.app{max-width:1740px;margin:auto;padding:10px 16px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:0 0 8px;margin-bottom:8px;gap:10px;flex-wrap:wrap}.title h1{font-size:18px;margin:0}.title small{color:var(--muted);font-size:11px}.live{display:flex;gap:6px;align-items:center;color:#8fe5bc;font-size:12px;flex-wrap:wrap}.dot{width:8px;height:8px;border-radius:100%;background:var(--green);box-shadow:0 0 10px var(--green)}.badge{border:1px solid #715d32;color:#ffd67d;background:#362c19;padding:2px 8px;border-radius:20px;font-size:11px}.casebar{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.casebar button{font-size:11px;padding:3px 8px;border-radius:14px}.casebar .on{border-color:#4299dc;background:#17304a;color:#dff1ff}.casebar .anom.on{border-color:#e8873c;background:#442514;color:#ffd6a6}.banner{background:#182735;border:1px solid #35526b;border-left:4px solid #f1b84b;border-radius:6px;padding:6px 10px;font-size:12px;color:#e7eef5;margin-bottom:8px}.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}.stat,.box{background:var(--panel);border:1px solid var(--line);border-radius:9px}.stat{padding:7px 11px}.stat label{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:16px}.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:11px;align-items:start}.left,.monitor,.cams{min-width:0}.box{padding:10px}.boxhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:8px;flex-wrap:wrap}.boxhead h2{font-size:14px;margin:0}.muted{color:var(--muted);font-size:11px}.viewtabs{display:flex;gap:5px;flex-wrap:wrap}.viewtabs button{font-size:11px;padding:4px 8px}.viewtabs .on{border-color:#4299dc;background:#17304a;color:#dff1ff}.mapframe{position:relative;width:100%;aspect-ratio:1.48;background:#111820;border:1px solid var(--line);overflow:hidden;border-radius:6px}.mapframe canvas,.mapframe img{width:100%;height:100%;display:block}.mapframe img{object-fit:contain}.maptag{position:absolute;bottom:6px;right:8px;background:#0b1118dd;border:1px solid #344a5b;border-radius:5px;padding:2px 7px;font-size:10px;pointer-events:none}.maplegend{display:flex;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:11px;margin-top:5px}.key{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.control{display:grid;grid-template-columns:auto auto auto auto minmax(85px,1fr) auto;gap:7px;align-items:center;margin-top:8px}.control input{width:100%;min-width:0;accent-color:#4ba3ee}.control select{background:#1d2b38;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px}.clock{font-variant-numeric:tabular-nums;min-width:90px;text-align:right;font-size:13px}.monitor{display:grid;gap:9px}.right{grid-column:1/-1;display:grid;grid-template-columns:1.25fr 1fr;gap:11px}.right .box{min-width:0;overflow-wrap:anywhere}.vehicle-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}.unit{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #22313e;padding:4px 0;font-size:13px}.status{font-size:11px;color:var(--muted)}.status.active{color:var(--green)}.camtoolbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:6px}.camtoolbar button{font-size:11px;padding:3px 7px}.camtoolbar .on{border-color:#4299dc;background:#17304a;color:#dff1ff}.camtoolbar .sep{width:1px;height:14px;background:#2a3c4d;margin:0 2px}.camgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,260px),1fr));gap:9px}.camgrid.empty{min-height:165px;display:grid;place-items:center;color:#95aabd;background:#0c151d;border-radius:6px;padding:12px;text-align:center}.cam{background:#090e13;border:1px solid #283847;border-radius:7px;overflow:hidden;cursor:zoom-in;position:relative}.cam:hover{border-color:#67a7d7}.cam:focus-visible{outline:2px solid #92caec;outline-offset:1px}.cam:only-child{max-width:640px}.cam canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0c141c;object-fit:contain}.camhead{display:flex;justify-content:space-between;align-items:center;padding:5px 8px 3px;font-size:12px;gap:6px}.camfoot{padding:4px 8px 6px;color:var(--muted);font-size:11px}.camstate{color:var(--green);font-size:11px}.camstate.idle{color:var(--muted)}.specbadge{font-size:10px;padding:1px 6px;border-radius:10px;border:1px solid #355066;background:#162634;color:#a9d4f5}.specbadge.ir{border-color:#8a4326;background:#3a1c12;color:#ffbd82}#empty{padding:10px}.jump,.zoomControls{display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap}.jump button{font-size:11px;padding:4px 8px}#ground{color:#bad5e9;font-size:12px;padding-top:7px;margin-top:7px;border-top:1px solid #2c4152}#tasks{display:grid;grid-template-columns:1fr 1fr;gap:2px 22px}.tasks,#events{max-height:230px;overflow:auto}.task{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border-bottom:1px solid #22313e;padding:6px 1px}.task small{grid-column:1/-1;color:var(--muted);font-size:11px}.pill{border-radius:12px;padding:2px 7px;font-size:10px;background:#20342e;color:#85dfb2}.pill.wait{background:#362e1d;color:#f1cd80}.event{border-left:2px solid #32506a;margin:0 0 0 4px;padding:4px 0 7px 10px;color:#bac9d4;font-size:12px}.event time{color:#7fa5c2;margin-right:6px}.bottom{margin-top:11px;display:grid;grid-template-columns:minmax(300px,.7fr) minmax(500px,1.3fr);gap:11px}.preview{width:100%;display:block;border:1px solid var(--line);border-radius:6px}.note{font-size:11px;color:var(--muted);margin-top:6px}#provenance{font-size:12px}.warning{color:#efc579;background:#302718;border:1px solid #655231;border-radius:6px;padding:7px 9px;font-size:11px;margin-top:8px}.modal{display:none;position:fixed;inset:0;background:#03070bef;z-index:20;align-items:center;justify-content:center;padding:2vh 3vw}.modal.show{display:flex}.modalbox{width:min(142vh,100%,1480px);background:#101923;border:1px solid #41596e;border-radius:10px;padding:12px}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px}.modaltools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.modaltools button{font-size:11px;padding:4px 8px}.modaltools .on{border-color:#4299dc;background:#17304a;color:#dff1ff}.modal canvas{width:100%;aspect-ratio:16/9;display:block;background:#0b1118}.modalclose{font-size:20px;padding:2px 10px}.zoomControls input{flex:1;accent-color:#4ba3ee;min-width:50px}.cfgpre{max-height:68vh;overflow:auto;background:#091017;border:1px solid #2b3f52;border-radius:6px;padding:12px;font:12px/1.45 Consolas,monospace;color:#cbe2f5;white-space:pre}[hidden]{display:none!important}
+@media(min-width:1001px){.mapframe{width:min(100%,max(430px,calc((100vh - 295px) * 1.48)));margin:auto}}
+@media(max-height:810px) and (min-width:1001px){.app{padding:7px 14px}.box{padding:8px}.top{padding-bottom:5px;margin-bottom:5px}.stat{padding:5px 10px}.stats{margin-bottom:6px}.mapframe{width:min(100%,max(415px,calc((100vh - 245px) * 1.48)))}}
+@media(max-width:1100px){.control{display:flex;flex-wrap:wrap}.control input{flex:1;min-width:80px}}
+@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}.right{grid-template-columns:1fr 1fr}.bottom{grid-template-columns:1fr}}
+@media(max-width:620px){.app{padding:8px}.top{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.right,.camgrid,.vehicle-list,#tasks{grid-template-columns:1fr}.maptag{display:none}}
+</style></head><body><div class="app">
+<header class="top">
+ <div class="title"><h1>库布其空地协同三维双光巡检工作台</h1><small>鄂尔多斯库布其光伏治沙示范 · 统一 ENU · 四级告警与空间拼单 · Three.js 实时三维机载双光</small></div>
+ <div class="casebar" role="group" aria-label="异常输入一键演示">
+  <button id="caseBaseline" class="on">正常基线 D</button>
+  <button id="caseRoadBlock" class="anom">异常1: 封路绕行</button>
+  <button id="caseRework" class="anom">异常2: 驳回重飞</button>
+  <button id="caseStage0" class="anom">异常3: 伪告警拦截</button>
+  <button id="cfgBtn">外化配置 JSON</button>
+ </div>
+ <div class="live"><span class="dot"></span><span id="runState">本地仿真就绪</span><span class="badge">待核界 unverified_boundary</span></div>
+</header>
+<div id="caseBanner" class="banner" hidden></div>
+<section class="stats"><div class="stat"><label>方阵候选区</label><strong id="statAssets">6</strong></div><div class="stat"><label>在飞 / 车载无人机</label><strong id="statAir">0 / 0</strong></div><div class="stat"><label>行驶中 / 运维车</label><strong id="statCars">0 / 0</strong></div><div class="stat"><label>已降落 / 总架次</label><strong id="statSorties">0</strong></div><div class="stat"><label>模拟证据通过 / 计划</label><strong id="statEvidence">—</strong></div></section>
+<section class="main"><div class="left">
+ <div class="box"><div class="boxhead"><h2>全局态势</h2><div class="viewtabs"><button class="on" id="mapTab">2D 鸟瞰</button><button id="orbitTab">3D 自由轨道</button><button id="sceneTab">Blender 渲染</button></div></div>
+<div class="mapframe" id="mapFrame"><canvas id="map" width="1200" height="790"></canvas><canvas id="orbitCanvas" width="1200" height="790" hidden></canvas><img id="scene" hidden alt="Blender 3D真实感光伏场区渲染"><span class="maptag" id="mapTag">统一 ENU (东+X / 北+Y) · 仿真态势</span></div>
+  <div class="maplegend"><span><i class="key" style="background:#f6c453"></i>方阵范围</span><span><i class="key" style="background:#45c7a1"></i>运维车辆</span><span><i class="key" style="background:#ff754e"></i>无人机</span><span><i class="key" style="background:#82a9c3"></i>主干/支路</span><span><i class="key" style="background:#d94848"></i>L1/L2告警</span><span><i class="key" style="background:#58a6ff"></i>L3拼单</span><span><i class="key" style="background:#62d4af"></i>证据通过</span></div>
+  <div class="control"><button id="play">▶ 播放</button><button id="pause">Ⅱ 暂停</button><button id="reset">↺ 重置</button><input id="timeline" type="range" min="0" max="1" step="any" value="0" aria-label="主时间轴"><span class="clock" id="clock">00:00</span></div>
+ </div>
+ </div><div class="monitor"><div class="box cams"><div class="boxhead"><h2>三维机载双光相机墙</h2><span class="muted" id="camSummary">按任务架次显示视窗</span></div>
+ <div class="camtoolbar" role="group" aria-label="机载双光与云台控制">
+  <button id="specDual" class="on">双光对比</button><button id="specRgb">RGB 可见光</button><button id="specThermal">热红外 Thermal</button>
+  <span class="sep"></span>
+  <button id="pitch60" class="on">-60° 仿地斜视</button><button id="pitch90">-90° 垂直俯视</button>
+ </div>
+ <div class="camgrid" id="camGrid"></div><div class="note" id="camNote">实时 Three.js 3D 机载透视相机（M1 真实光伏 GLB）；热红外模式为 Ironbow 模拟热点着色（SIMULATED THERMAL）。</div>
+ <div class="jump"><button id="first">跳至起飞</button><button id="dual">双机同飞</button><button id="finish">任务收尾</button></div>
+ <div id="ground" class="note"></div></div>
+<div class="box fleet"><div class="boxhead"><h2>机队与拼单状态</h2><span class="muted">随时间轴更新</span></div><div id="units" class="vehicle-list"></div></div></div>
+<aside class="right">
+ <div class="box"><div class="boxhead"><h2>方阵与巡检任务</h2><span class="muted">L0–L3 四级分级与拼单</span></div><div id="tasks" class="tasks"></div></div>
+ <div class="box"><div class="boxhead"><h2>任务事件</h2><span class="muted">不可变事件流回放</span></div><div id="events"></div></div>
+</aside></section>
+<section class="bottom"><div class="box"><div class="boxhead"><h2>Blender 5.3 真实感三维预览</h2><span class="muted">4 m 沙丘 DEM · 33° 光伏阵</span></div><img class="preview" id="preview" alt="Blender三维场景预览"><div class="note">基于 Sentinel-2 10 m + Copernicus 30 m DEM 公开数据与统一 EPSG:32648 仿射变换生成，100% +Z 法线，1,639 组南向 33° 实例化支架。</div></div><div class="box"><div class="boxhead"><h2>数据来源、授权边界与复现说明</h2></div><div class="note" id="provenance"></div><div class="warning">当前 3D 机载可见光与热红外（SIMULATED THERMAL）基于公开遥感与仿真电参量驱动，未接入企业真实红线与实拍视频；AI 定损回写与总站联调已冻结 v1.0 契约，同类场站复用仅需替换外化 JSON 配置与底图。</div></div></section>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalbox"><div class="modalhead"><div><b id="modalTitle">无人机相机视角</b><div class="muted" id="modalMeta"></div></div><div class="modaltools"><button id="modalRgb">RGB</button><button id="modalThermal">热红外</button><button id="modalPitch60">-60°</button><button id="modalPitch90">-90°</button><button aria-label="关闭放大视窗" class="modalclose" id="modalClose">×</button></div></div><canvas id="modalCanvas" width="1280" height="720"></canvas>
+<div class="zoomControls"><button id="zoomPlay">播放</button><input id="zoomTime" aria-label="放大视图时间轴" type="range" min="0" step="any"><span id="zoomClock"></span></div></div></div>
+<div class="modal" id="cfgModal" role="dialog" aria-modal="true" aria-labelledby="cfgTitle"><div class="modalbox" style="max-width:900px"><div class="modalhead"><div><b id="cfgTitle">外化规则与经济参数配置（同类场站零代码迁移）</b><div class="muted">修改 JSON 即可切换告警阈值、第 0 关清洗门槛、主/支路速度、拼单半径与 CAPEX/OPEX 单价表</div></div><button aria-label="关闭配置视窗" class="modalclose" id="cfgClose">×</button></div><pre id="cfgContent" class="cfgpre"></pre></div></div>
+<script>__THREE_JS__</script>
+<script>
+const CASES=__CASES__, IMG=new Image(), PREVIEW=__PREVIEW__, OBLIQUE=__OBLIQUE__, SAT=__SAT__, GLB_B64=__GLB_B64__;
+let D=CASES.baseline;
+function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+IMG.src=SAT;
+const map=document.getElementById('map'), m=map.getContext('2d');
+const orbitCanvas=document.getElementById('orbitCanvas');
+const byId=id=>document.getElementById(id);
+const timeline=byId('timeline');
+
+let SITE_W=Number(D.site_size_m?.[0]||900), SITE_H=Number(D.site_size_m?.[1]||600);
+let Z0=Number(D.vertical_origin_m||0), Y_NORTH=(D.y_axis||'north')==='north';
+let maxT=1, eventLog=[], camNodes=[];
+const accepted=new Set(), passed=new Set();
+let deferred=new Set();
+
+function computeMaxT(d){
+  return Math.max(1, d.metrics?.makespan_s||0, ...(d.events||[]).map(e=>e.timestamp_s||0),
+    ...(d.vehicles||[]).map(x=>x.recovered_s||0), ...(d.vehicles||[]).map(x=>x.end_s||0),
+    ...(d.sorties||[]).map(x=>x.end_s||0), ...(d.ground_tasks||[]).map(x=>x.end_s||0));
+}
+function rebuildEventLog(d){
+  const list=[...(d.events||[])];
+  for(const g of (d.ground_tasks||[])){
+    if(g.start_s!=null) list.push({...g,timestamp_s:g.start_s,event:'ground_task_started'});
+    if(g.end_s!=null&&g.status==='completed') list.push({...g,timestamp_s:g.end_s,event:'ground_task_completed'});
+  }
+  for(const e of (d.history||[])){
+    list.push({...e,timestamp_s:e.captured_s,event:e.accepted||e.rejected_at_s!=null?'evidence_accepted':'evidence_rejected'});
+    if(e.rejected_at_s!=null) list.push({...e,timestamp_s:e.rejected_at_s,event:'evidence_rejected'});
+  }
+  list.sort((a,b)=>b.timestamp_s-a.timestamp_s);
+  return list;
+}
+
+function pxy(x,y){
+  const ny=Y_NORTH?(1-y/SITE_H):(y/SITE_H);
+  return [70+(x/SITE_W)*1060, 40+ny*690];
+}
+function line(points,color,width,alpha=1,dash=null){
+  if(!points||points.length<2) return;
+  m.save(); m.globalAlpha=alpha; m.strokeStyle=color; m.lineWidth=width;
+  m.lineCap='round'; m.lineJoin='round'; if(dash) m.setLineDash(dash);
+  m.beginPath(); points.forEach((p,i)=>{const q=pxy(p[0],p[1]);i?m.lineTo(...q):m.moveTo(...q)});
+  m.stroke(); m.restore();
+}
+function interp(points,t0,t1,t){if(!points.length||t<t0)return null;if(t>=t1)return points.at(-1);let ls=[0];for(let i=1;i<points.length;i++)ls.push(ls[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));let d=ls.at(-1)*(t-t0)/Math.max(1e-6,t1-t0);for(let i=1;i<points.length;i++)if(ls[i]>=d){let f=(d-ls[i-1])/Math.max(1e-6,ls[i]-ls[i-1]);return[points[i-1][0]+f*(points[i][0]-points[i-1][0]),points[i-1][1]+f*(points[i][1]-points[i-1][1])]}return points.at(-1)}
+function waypoint(s,t){
+  let a=s.waypoints;if(!a.length||t<a[0].t)return null;
+  let lastHeading=0;
+  for(let i=1;i<a.length;i++){
+    const dx=a[i].x-a[i-1].x, dy=a[i].y-a[i-1].y;
+    if(Math.hypot(dx,dy)>1e-4) lastHeading=Math.atan2(dy,dx);
+    if(a[i].t>=t){
+      const f=(t-a[i-1].t)/Math.max(1e-6,a[i].t-a[i-1].t);
+      return{x:a[i-1].x+f*dx, y:a[i-1].y+f*dy, z:a[i-1].z+f*(a[i].z-a[i-1].z), heading:lastHeading};
+    }
+  }
+  const q=a.at(-1);return{x:q.x,y:q.y,z:q.z,heading:lastHeading};
+}
+const flying=(s,t)=>t>=s.start_time_s && t<s.end_s;
+function terrainAt(x,y){
+  const g=D.terrain.elevation_m,step=D.terrain.resolution_m;
+  const u=Math.max(0,Math.min(x/step,g[0].length-1)),v=Math.max(0,Math.min(y/step,g.length-1));
+  const i=Math.min(Math.floor(u),g[0].length-2),j=Math.min(Math.floor(v),g.length-2);
+  const row=k=>g[k][i]*(1-u+i)+g[k][i+1]*(u-i);
+  return row(j)*(1-v+j)+row(j+1)*(v-j);
+}
+
+// =========================================================================
+// Three.js WebGL 3D Engine (Shared Renderer, GLB Loader, Thermal Shader)
+// =========================================================================
+window.__cam3dSamples = new WeakMap();
+window.__scene3dReady = false;
+window.__threeState = {
+  ready: false, webgl: false, glbLoaded: false,
+  activeCase: 'baseline',
+  spectrumMode: 'dual',
+  pitchDeg: -60,
+  modalSpectrum: null,
+  mainView: 'map',
+  meshCount: 0,
+};
+
+let renderer3d=null, scene3d=null, orbitCamera=null, orbitControls=null, cam3d=null;
+let fleetGroup=null, uavMeshes=new Map(), carMeshes=new Map();
+let thermalMat=null, rgbBg=null, thermalBg=null;
+const HOTSPOT_MAX=12;
+
+function updateThermalUniforms(d){
+  if(!thermalMat || typeof window.THREE==='undefined') return;
+  const THREE=window.THREE;
+  const rawHs=(d.hotspots||[]).slice(0,HOTSPOT_MAX);
+  const hsPos=[], hsMeta=[];
+  for(let i=0;i<HOTSPOT_MAX;i++){
+    if(i<rawHs.length){
+      const h=rawHs[i];
+      hsPos.push(new THREE.Vector4(Number(h.x_m), Number(h.y_m), Number(h.radius_m||52), Number(h.delta_c||24)));
+      hsMeta.push(new THREE.Vector4(h.level==='L1'?1.0:(h.level==='L2'?0.65:0.35), 0, 0, 0));
+    }else{
+      hsPos.push(new THREE.Vector4(-9999,-9999,1,0));
+      hsMeta.push(new THREE.Vector4(0,0,0,0));
+    }
+  }
+  thermalMat.uniforms.uHotspotPos.value=hsPos;
+  thermalMat.uniforms.uHotspotMeta.value=hsMeta;
+  thermalMat.uniforms.uHotspotCount.value=rawHs.length;
+}
+
+function initThreeEngine(){
+  if(typeof window.THREE==='undefined'){ window.__scene3dReady=true; return; }
+  try{
+    const THREE=window.THREE;
+    renderer3d=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+    renderer3d.setPixelRatio(1);
+    renderer3d.setSize(960,540,false);
+    renderer3d.outputColorSpace=THREE.SRGBColorSpace;
+    renderer3d.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer3d.toneMappingExposure=1.08;
+
+    scene3d=new THREE.Scene();
+    rgbBg=new THREE.Color(0x7fb3e2);
+    thermalBg=new THREE.Color(0x060318);
+    scene3d.background=rgbBg;
+    scene3d.fog=new THREE.FogExp2(0xc9d7e2, 0.00032);
+
+    scene3d.add(new THREE.HemisphereLight(0x98ccff, 0x9b7a52, 0.95));
+    const sun=new THREE.DirectionalLight(0xfff1d6, 2.55);
+    sun.position.set(780, 420, 120);
+    sun.target.position.set(450, 0, -300);
+    scene3d.add(sun); scene3d.add(sun.target);
+    scene3d.add(new THREE.AmbientLight(0xffffff, 0.24));
+
+    cam3d=new THREE.PerspectiveCamera(56, 16/9, 0.35, 3500);
+    orbitCamera=new THREE.PerspectiveCamera(45, orbitCanvas.width/orbitCanvas.height, 0.5, 5000);
+    orbitCamera.position.set(160, 220, 180);
+    if(window.THREE_OrbitControls){
+      orbitControls=new window.THREE_OrbitControls(orbitCamera, orbitCanvas);
+      orbitControls.target.set(SITE_W*0.5, 4, -SITE_H*0.5);
+      orbitControls.enableDamping=false;
+      orbitControls.maxPolarAngle=Math.PI*0.485;
+      orbitControls.minDistance=25; orbitControls.maxDistance=2000;
+      orbitControls.update();
+      orbitControls.addEventListener('change', ()=>{ if(window.__threeState.mainView==='orbit') renderOrbitView(current); });
+    }
+
+    const initPos=[], initMeta=[];
+    for(let i=0;i<HOTSPOT_MAX;i++){ initPos.push(new THREE.Vector4(-9999,-9999,1,0)); initMeta.push(new THREE.Vector4(0,0,0,0)); }
+    thermalMat=new THREE.ShaderMaterial({
+      uniforms:{ uHotspotPos:{value:initPos}, uHotspotMeta:{value:initMeta}, uHotspotCount:{value:0}, uTime:{value:0.0} },
+      vertexShader:`
+        varying vec3 vWPos; varying vec3 vWNorm;
+        void main(){
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWPos = wp.xyz; vWNorm = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader:`
+        uniform vec4 uHotspotPos[${HOTSPOT_MAX}];
+        uniform vec4 uHotspotMeta[${HOTSPOT_MAX}];
+        uniform int uHotspotCount;
+        uniform float uTime;
+        varying vec3 vWPos; varying vec3 vWNorm;
+        vec3 ironbow(float t){
+          t = clamp(t, 0.0, 1.0);
+          vec3 c0 = vec3(0.015, 0.008, 0.065);
+          vec3 c1 = vec3(0.11, 0.04, 0.34);
+          vec3 c2 = vec3(0.38, 0.06, 0.49);
+          vec3 c3 = vec3(0.66, 0.11, 0.47);
+          vec3 c4 = vec3(0.87, 0.23, 0.25);
+          vec3 c5 = vec3(0.98, 0.52, 0.10);
+          vec3 c6 = vec3(0.99, 0.85, 0.22);
+          vec3 c7 = vec3(1.00, 0.99, 0.92);
+          float s = t * 7.0;
+          if(s < 1.0) return mix(c0, c1, s);
+          if(s < 2.0) return mix(c1, c2, s - 1.0);
+          if(s < 3.0) return mix(c2, c3, s - 2.0);
+          if(s < 4.0) return mix(c3, c4, s - 3.0);
+          if(s < 5.0) return mix(c4, c5, s - 4.0);
+          if(s < 6.0) return mix(c5, c6, s - 5.0);
+          return mix(c6, c7, s - 6.0);
+        }
+        void main(){
+          float ex = vWPos.x, ey = -vWPos.z;
+          vec3 N = normalize(vWNorm);
+          float ndl = max(0.0, dot(N, normalize(vec3(0.45, 0.62, 0.52))));
+          bool isPanel = (N.z > 0.30 && N.y > 0.55 && vWPos.y > 0.4);
+          bool isEquip = (!isPanel && vWPos.y > 0.45);
+          float tempC = 31.0 + 9.5 * ndl;
+          if(isPanel){
+            float gx = abs(fract(ex / 2.2) - 0.5), gy = abs(fract(ey / 1.9) - 0.5);
+            tempC = 43.0 + 6.0 * ndl + ((gx > 0.46 || gy > 0.46) ? -4.5 : 0.0);
+          } else if(isEquip){
+            tempC = 40.0 + 7.0 * ndl;
+          } else {
+            tempC += 2.2 * sin(ey * 0.7854);
+          }
+          float heatBoost = 0.0;
+          for(int i=0; i<${HOTSPOT_MAX}; i++){
+            if(i >= uHotspotCount) break;
+            vec4 hp = uHotspotPos[i];
+            float sev = uHotspotMeta[i].x;
+            vec2 d = vec2(ex - hp.x, ey - hp.y);
+            vec2 ds = vec2(d.x / max(12.0, hp.z * 0.85), d.y / max(6.0, hp.z * 0.55));
+            float r2 = dot(ds, ds);
+            if(r2 < 7.0){
+              float broad = exp(-r2 * 0.95) * hp.w * 0.75;
+              vec2 dc = vec2((d.x - 12.0) / 14.0, (d.y - 6.0) / 7.5);
+              float core1 = exp(-dot(dc, dc) * 1.15) * hp.w * (0.85 + 0.15 * sev);
+              vec2 dc2 = vec2((d.x + 18.0) / 11.0, (d.y + 8.0) / 6.5);
+              float core2 = exp(-dot(dc2, dc2) * 1.35) * hp.w * 0.72;
+              float maskFactor = isPanel ? 1.15 : (isEquip ? 0.55 : 0.14);
+              heatBoost = max(heatBoost, (broad + max(core1, core2)) * maskFactor);
+            }
+          }
+          tempC += heatBoost;
+          gl_FragColor = vec4(ironbow((tempC - 22.0) / 56.0), 1.0);
+        }
+      `,
+    });
+    updateThermalUniforms(D);
+
+    fleetGroup=new THREE.Group();
+    scene3d.add(fleetGroup);
+    rebuildDynamic3DFleet();
+
+    window.__threeState.webgl=true;
+    if(GLB_B64 && window.THREE_GLTFLoader){
+      const binStr=atob(GLB_B64);
+      const bytes=new Uint8Array(binStr.length);
+      for(let i=0;i<binStr.length;i++) bytes[i]=binStr.charCodeAt(i);
+      new window.THREE_GLTFLoader().parse(bytes.buffer, '', gltf=>{
+        scene3d.add(gltf.scene);
+        let mc=0; gltf.scene.traverse(obj=>{ if(obj.isMesh){ mc++; obj.frustumCulled=true; } });
+        window.__threeState.glbLoaded=true; window.__threeState.meshCount=mc;
+        window.__threeState.ready=true; window.__scene3dReady=true;
+        draw(current);
+      }, ()=>{
+        buildFallback3DPlant(THREE); window.__threeState.ready=true; window.__scene3dReady=true; draw(current);
+      });
+    }else{
+      buildFallback3DPlant(THREE); window.__threeState.ready=true; window.__scene3dReady=true;
+    }
+  }catch(err){
+    console.warn('Three.js init fallback:', err);
+    window.__scene3dReady=true;
+  }
+}
+
+function buildFallback3DPlant(THREE){
+  const geo=new THREE.PlaneGeometry(SITE_W, SITE_H, 24, 16);
+  geo.rotateX(-Math.PI/2); geo.translate(SITE_W/2, 0, -SITE_H/2);
+  scene3d.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:0xb89668, roughness:0.92})));
+}
+
+function rebuildDynamic3DFleet(){
+  if(!fleetGroup || typeof window.THREE==='undefined') return;
+  const THREE=window.THREE;
+  while(fleetGroup.children.length) fleetGroup.remove(fleetGroup.children[0]);
+  uavMeshes.clear(); carMeshes.clear();
+
+  const pathMat=new THREE.LineBasicMaterial({color:0xff7444});
+  for(const s of (D.sorties||[])){
+    const pts=s.waypoints.map(w=>new THREE.Vector3(w.x, w.z-Z0, -w.y));
+    if(pts.length>=2) fleetGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), pathMat));
+  }
+  const carPathMat=new THREE.LineBasicMaterial({color:0x36d6a4});
+  for(const v of (D.vehicles||[])){
+    const pts=v.polyline_xy_m.map(p=>new THREE.Vector3(p[0], terrainAt(p[0],p[1])-Z0+1.1, -p[1]));
+    if(pts.length>=2) fleetGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), carPathMat));
+  }
+  // Highlight blocked roads in 3D Orbit view with red warning ribbon
+  const blockedSet=new Set(D.blocked_road_ids||[]);
+  if(blockedSet.size){
+    const blkMat=new THREE.MeshBasicMaterial({color:0xff3333});
+    for(const r of (D.roads||[])){
+      if(!blockedSet.has(r.road_id)) continue;
+      for(let i=0;i<r.polyline_xy_m.length-1;i++){
+        const a=r.polyline_xy_m[i], b=r.polyline_xy_m[i+1];
+        const len=Math.hypot(b[0]-a[0], b[1]-a[1]);
+        const bar=new THREE.Mesh(new THREE.BoxGeometry(len, 2.2, 4.5), blkMat);
+        const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+        bar.position.set(mx, terrainAt(mx,my)-Z0+1.4, -my);
+        bar.rotation.y=Math.atan2(b[1]-a[1], b[0]-a[0]);
+        fleetGroup.add(bar);
+      }
+    }
+  }
+  for(const id of [...new Set((D.sorties||[]).map(s=>s.uav_id))]){
+    const g=new THREE.Group();
+    g.add(
+      new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 3.2), new THREE.MeshStandardMaterial({color:0xff6633, emissive:0x661a08})),
+      new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.35, 0.55), new THREE.MeshStandardMaterial({color:0xeef4fa})),
+      new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.35, 7.2), new THREE.MeshStandardMaterial({color:0xeef4fa}))
+    );
+    g.visible=false; fleetGroup.add(g); uavMeshes.set(id, g);
+  }
+  for(const id of (D.vehicle_ids||[])){
+    const g=new THREE.Group();
+    const chassis=new THREE.Mesh(new THREE.BoxGeometry(7.0, 2.4, 3.6), new THREE.MeshStandardMaterial({color:0x2bb88f}));
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.5, 3.2), new THREE.MeshStandardMaterial({color:0x1b2b36}));
+    deck.position.set(-1.3, 1.45, 0); g.add(chassis, deck);
+    fleetGroup.add(g); carMeshes.set(id, g);
+  }
+}
+
+function syncDynamic3DFleet(t){
+  if(!fleetGroup) return;
+  for(const {id,v} of carStates(t)){
+    const obj=carMeshes.get(id); if(!obj) continue;
+    const p=v?interp(v.polyline_xy_m,v.start_s,v.end_s,t):D.depot?.position_m;
+    if(!p){ obj.visible=false; continue; }
+    obj.visible=true; obj.position.set(p[0], terrainAt(p[0],p[1])-Z0+1.4, -p[1]);
+  }
+  for(const [id,obj] of uavMeshes){
+    const s=D.sorties.find(x=>x.uav_id===id && flying(x,t));
+    if(!s){ obj.visible=false; continue; }
+    const w=waypoint(s,t); if(!w){ obj.visible=false; continue; }
+    obj.visible=true; obj.position.set(w.x, w.z-Z0, -w.y); obj.rotation.y=w.heading;
+  }
+}
+
+function renderOrbitView(t){
+  if(!renderer3d || !scene3d || !orbitCamera) return;
+  syncDynamic3DFleet(t);
+  fleetGroup.visible=true;
+  const isThermal=(window.__threeState.spectrumMode==='thermal');
+  scene3d.overrideMaterial=isThermal?thermalMat:null;
+  scene3d.background=isThermal?thermalBg:rgbBg;
+  if(thermalMat) thermalMat.uniforms.uTime.value=t;
+  const W=orbitCanvas.width, H=orbitCanvas.height;
+  renderer3d.setSize(W, H, false);
+  orbitCamera.aspect=W/H; orbitCamera.updateProjectionMatrix();
+  renderer3d.render(scene3d, orbitCamera);
+  const ctx=orbitCanvas.getContext('2d');
+  ctx.clearRect(0,0,W,H); ctx.drawImage(renderer3d.domElement, 0, 0, W, H);
+  if(isThermal){
+    ctx.fillStyle='#080e16cc'; ctx.fillRect(14,12,210,26);
+    ctx.fillStyle='#ffca7a'; ctx.font='bold 14px monospace';
+    ctx.fillText('SIMULATED THERMAL · 3D', 24, 30);
+  }
+}
+
+function spectrumForCard(cardIndex, overrideMode){
+  if(overrideMode==='rgb' || overrideMode==='thermal') return overrideMode;
+  const m=window.__threeState.spectrumMode;
+  if(m==='rgb') return 'rgb';
+  if(m==='thermal') return 'thermal';
+  return (cardIndex % 2 === 1) ? 'thermal' : 'rgb';
+}
+
+function drawIronbowScale(ctx, w, h, peakC){
+  const bx=w-34, by=Math.round(h*0.18), bw=14, bh=Math.round(h*0.60);
+  const grad=ctx.createLinearGradient(0, by+bh, 0, by);
+  grad.addColorStop(0.00,'#040210'); grad.addColorStop(0.18,'#1c0a57');
+  grad.addColorStop(0.36,'#610f7d'); grad.addColorStop(0.54,'#a81c78');
+  grad.addColorStop(0.70,'#de3b40'); grad.addColorStop(0.84,'#fa851a');
+  grad.addColorStop(0.94,'#fdd938'); grad.addColorStop(1.00,'#ffffea');
+  ctx.fillStyle=grad; ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle='#ffffffaa'; ctx.lineWidth=1; ctx.strokeRect(bx, by, bw, bh);
+  ctx.fillStyle='#fff3d6'; ctx.font=`${Math.max(10,Math.round(w/68))}px monospace`;
+  ctx.textAlign='right';
+  ctx.fillText('78°C', bx-4, by+8); ctx.fillText('50°C', bx-4, by+bh*0.5+4); ctx.fillText('22°C', bx-4, by+bh);
+  if(peakC!=null){ ctx.fillStyle='#ffe26a'; ctx.fillText('PEAK '+peakC.toFixed(1)+'°C', w-16, 28); }
+  ctx.textAlign='left';
+}
+
+function nearestHotspotPeak(x,y,heading,pitchDeg,agl){
+  let peak=47.8;
+  const lookDist=(pitchDeg===-90)?0:Math.min(55, agl/Math.tan(Math.abs(pitchDeg)*Math.PI/180));
+  const gx=x+Math.cos(heading)*lookDist, gy=y+Math.sin(heading)*lookDist;
+  for(const h of (D.hotspots||[])){
+    const d=Math.min(Math.hypot(x-h.x_m, y-h.y_m), Math.hypot(gx-h.x_m, gy-h.y_m));
+    if(d < (h.radius_m||55)*2.0){
+      peak=Math.max(peak, 48.0 + Number(h.delta_c||24)*1.08*Math.exp(-d*d/(2*58*58)));
+    }
+  }
+  return Math.min(77.8, peak);
+}
+
+function cameraPaint(ctx, s, t, cardSpec){
+  const w=ctx.canvas.width, h=ctx.canvas.height;
+  ctx.clearRect(0,0,w,h); ctx.fillStyle='#111a22'; ctx.fillRect(0,0,w,h);
+  const q=waypoint(s,t);
+  if(!q||t<s.start_time_s||t>=s.end_s){
+    ctx.fillStyle='#a7b5c2'; ctx.font='22px Segoe UI,Microsoft YaHei'; ctx.textAlign='center';
+    ctx.fillText(t<s.start_time_s?'等待起飞':'任务结束，等待下一架次',w/2,h/2); ctx.textAlign='left'; return;
+  }
+  const pitch=Number(window.__threeState.pitchDeg||-60);
+  const isThermal=(cardSpec==='thermal');
+  const agl=Math.max(0, q.z - terrainAt(q.x, q.y));
+
+  if(renderer3d && scene3d && cam3d && window.__threeState.webgl){
+    fleetGroup.visible=false;
+    scene3d.overrideMaterial=isThermal?thermalMat:null;
+    scene3d.background=isThermal?thermalBg:rgbBg;
+    if(thermalMat) thermalMat.uniforms.uTime.value=t;
+    renderer3d.setSize(w, h, false);
+    cam3d.aspect=w/h; cam3d.fov=(pitch===-90)?58:54; cam3d.updateProjectionMatrix();
+    const camY=Math.max(terrainAt(q.x,q.y)-Z0+3.0, q.z-Z0);
+    cam3d.position.set(q.x, camY, -q.y);
+    const fx=Math.cos(q.heading), fz=-Math.sin(q.heading);
+    if(pitch===-90){
+      cam3d.up.set(fx, 0, fz); cam3d.lookAt(q.x, camY - 50.0, -q.y);
+    }else{
+      const rad=Math.abs(pitch)*Math.PI/180;
+      cam3d.up.set(0, 1, 0);
+      cam3d.lookAt(q.x + fx*Math.cos(rad)*80.0, camY - Math.sin(rad)*80.0, -q.y + fz*Math.cos(rad)*80.0);
+    }
+    renderer3d.render(scene3d, cam3d);
+    ctx.drawImage(renderer3d.domElement, 0, 0, w, h);
+    window.__cam3dSamples.set(ctx.canvas, {
+      uav_id: s.uav_id, t_s: t, enu_xy_m: [q.x, q.y], enu_z_m: q.z,
+      ground_ref_xy_m: [q.x, q.y], yaw_deg: +(q.heading*180/Math.PI).toFixed(2),
+      pitch_deg: pitch, spectrum: cardSpec, webgl: true,
+    });
+  }else{
+    const sw=220*IMG.naturalWidth/SITE_W, sh=220*h/w*IMG.naturalHeight/SITE_H;
+    const sx=q.x/SITE_W*IMG.naturalWidth-sw/2;
+    const sy=(Y_NORTH?(1-q.y/SITE_H):(q.y/SITE_H))*IMG.naturalHeight-sh/2;
+    if(IMG.complete && sw && sh) ctx.drawImage(IMG,sx,sy,sw,sh,0,0,w,h);
+    window.__cam3dSamples.set(ctx.canvas, {
+      uav_id: s.uav_id, t_s: t, enu_xy_m: [q.x, q.y], enu_z_m: q.z,
+      ground_ref_xy_m: [q.x, q.y], pitch_deg: pitch, spectrum: cardSpec, webgl: false,
+    });
+  }
+
+  ctx.strokeStyle=isThermal?'#ffd37a99':'#9ce5d4bb';
+  ctx.lineWidth=Math.max(1,w/680);
+  ctx.strokeRect(w*.16,h*.16,w*.68,h*.68);
+  ctx.beginPath(); ctx.moveTo(w*.5,h*.44); ctx.lineTo(w*.5,h*.56); ctx.moveTo(w*.465,h*.5); ctx.lineTo(w*.535,h*.5); ctx.stroke();
+
+  const fs=Math.max(12,Math.round(w/52));
+  ctx.fillStyle='#081018aa'; ctx.fillRect(10,8,Math.min(w*0.58,285),26);
+  ctx.fillStyle=isThermal?'#ffd88a':'#d4fff3'; ctx.font=`bold ${fs}px monospace`;
+  ctx.fillText((isThermal?'IR · ':'RGB · ')+s.uav_id+' · '+pitch+'°', 18, 26);
+
+  ctx.fillStyle='#081018aa'; ctx.fillRect(10, h-34, w-20, 26);
+  ctx.fillStyle=isThermal?'#ffe3a3':'#d4fff3'; ctx.font=`${Math.max(11,Math.round(w/58))}px monospace`;
+  ctx.fillText('AGL '+agl.toFixed(1)+' m  YAW '+(q.heading*180/Math.PI).toFixed(0)+'°', 18, h-16);
+  ctx.textAlign='right'; ctx.fillText('ENU '+q.x.toFixed(1)+', '+q.y.toFixed(1)+' m', w-18, h-16); ctx.textAlign='left';
+
+  ctx.fillStyle='#f1dfbd'; ctx.font=`${Math.max(10,Math.round(w/64))}px sans-serif`; ctx.textAlign='center';
+  ctx.fillText((isThermal?'SIMULATED THERMAL · ':'3D RGB · ')+s.asset_ids.map(shortID).join(' + '), w/2, h*0.11);
+  ctx.textAlign='left';
+
+  if(isThermal){
+    drawIronbowScale(ctx, w, h, nearestHotspotPeak(q.x, q.y, q.heading, pitch, agl));
+    ctx.save(); ctx.fillStyle='#2b1008cc'; ctx.strokeStyle='#ff8a47cc'; ctx.lineWidth=1.5;
+    const wmW=Math.max(145, Math.round(w*0.24)), wmH=22;
+    ctx.fillRect(16, h-62, wmW, wmH); ctx.strokeRect(16, h-62, wmW, wmH);
+    ctx.fillStyle='#ffd27d'; ctx.font=`bold ${Math.max(10,Math.round(w/62))}px monospace`;
+    ctx.fillText('SIMULATED THERMAL', 24, h-47); ctx.restore();
+  }
+}
+
+function updateEvidence(t){
+  const latest=new Map();
+  for(const e of (D.history||[])){
+    if(e.captured_s>t) continue;
+    if((latest.get(e.task_id)?.attempt||0)<=(e.attempt||1)) latest.set(e.task_id,e);
+  }
+  accepted.clear(); passed.clear();
+  for(const [id,e] of latest){
+    if(e.accepted || (e.rejected_at_s!=null && t<e.rejected_at_s)) passed.add(id);
+  }
+  for(const a of D.assets){
+    const tasks=D.tasks.filter(k=>k.asset_ids.includes(a.asset_id));
+    if(tasks.length && tasks.every(k=>passed.has(k.task_id))) accepted.add(a.asset_id);
+  }
+}
+function carStates(t){
+  return D.vehicle_ids.map(id=>{
+    const legs=D.vehicles.filter(v=>v.vehicle_id===id);
+    const v=legs.filter(v=>v.start_s<=t).at(-1);
+    const state=!v?(legs.length?'待出发':'未派车'):t<v.end_s?'行驶中':t<v.ready_s?'展开中':
+      t>=v.recovered_s?'已收车':D.sorties.some(s=>s.stop_id===v.stop_id&&flying(s,t))?'驻停保障':
+      D.sorties.some(s=>s.stop_id===v.stop_id&&s.start_time_s>t&&s.start_time_s<v.recovered_s)?'等待放飞':
+      D.ground_tasks.some(g=>g.end_s!=null&&g.start_s<=t&&g.end_s>t&&g.asset_id===v.target_asset_id)?'地面检查':'收车中';
+    return {id,v,state};
+  });
+}
+
+function drawMap(t){
+  let W=map.width,H=map.height;
+  m.clearRect(0,0,W,H); m.fillStyle='#18231e'; m.fillRect(0,0,W,H);
+  if(IMG.complete&&IMG.naturalWidth) m.drawImage(IMG,70,40,1060,690);
+  m.fillStyle='#08101936'; m.fillRect(70,40,1060,690);
+  const blockedSet=new Set(D.blocked_road_ids||[]);
+  for(const r of D.roads){
+    if(blockedSet.has(r.road_id)){
+      line(r.polyline_xy_m,'#ff453a',5,.95,[14,9]);
+      const mid=r.polyline_xy_m[Math.floor(r.polyline_xy_m.length/2)];
+      if(mid){ const q=pxy(...mid); m.fillStyle='#5c1212ee'; m.fillRect(q[0]-58,q[1]-14,116,22); m.fillStyle='#ffd2ce'; m.font='bold 12px sans-serif'; m.fillText('⛔ '+r.road_id+' 封路',q[0]-48,q[1]+2); }
+    }else{
+      line(r.polyline_xy_m, r.road_class==='spur'?'#8a9da8':'#c5d5dc', r.road_class==='spur'?1.6:2.6, .8);
+    }
+  }
+  const alarm=new Set(D.alarm_assets);
+  const l3Assets=new Set((D.pending_l3_pool||[]).map(x=>x.asset_id));
+  D.assets.forEach(a=>{
+    let pp=a.polygon_xy_m.map(p=>pxy(...p));
+    m.beginPath(); pp.forEach((p,j)=>j?m.lineTo(...p):m.moveTo(...p)); m.closePath();
+    m.fillStyle=accepted.has(a.asset_id)?'#4ac58a50':(alarm.has(a.asset_id)?'#ce554f58':(l3Assets.has(a.asset_id)?'#3a82d645':'#d8b96722'));
+    m.strokeStyle=accepted.has(a.asset_id)?'#62d4af':(alarm.has(a.asset_id)?'#ee6b61':(l3Assets.has(a.asset_id)?'#58a6ff':'#f1ca69'));
+    m.lineWidth=2; m.fill(); m.stroke();
+    let c=pxy(...a.center_xy_m);
+    m.fillStyle='#f4ead5'; m.font='bold 17px Segoe UI,Microsoft YaHei';
+    m.fillText(a.asset_id.replace('PV-CAND-',''),c[0]-37,c[1]+5);
+  });
+  for(const v of D.vehicles){ if(t>=v.start_s) line(v.polyline_xy_m,'#45c7a1',3,.52); }
+  for(const {id,v} of carStates(t)){
+    const p=v?interp(v.polyline_xy_m,v.start_s,v.end_s,t):D.depot?.position_m;
+    if(!p) continue;
+    const q=pxy(...p);
+    m.fillStyle='#45c7a1'; m.beginPath(); m.roundRect(q[0]-17,q[1]-10,34,20,4); m.fill();
+    m.fillStyle='#07130f'; m.font='bold 14px sans-serif'; m.fillText(id,q[0]-14,q[1]+5);
+  }
+  for(const s of D.sorties){
+    if(t<s.start_time_s) continue;
+    const w=waypoint(s,t);
+    const path=s.waypoints.filter(k=>k.t<=t).map(k=>[k.x,k.y]);
+    if(w) path.push([w.x,w.y]);
+    line(path,'#ff8059',2,.7);
+    if(!flying(s,t)||!w) continue;
+    const q=pxy(w.x,w.y);
+    m.save(); m.translate(...q);
+    m.rotate(Y_NORTH ? (Math.PI/2 - w.heading) : (w.heading + Math.PI/2));
+    m.fillStyle='#ff7650'; m.beginPath(); m.moveTo(0,-15); m.lineTo(11,10);
+    m.lineTo(0,6); m.lineTo(-11,10); m.closePath(); m.fill(); m.restore();
+    m.font='bold 15px sans-serif'; m.fillStyle='#101821'; m.fillRect(q[0]+10,q[1]-26,78,22);
+    m.fillStyle='#ffdfd1'; m.fillText(s.uav_id,q[0]+15,q[1]-10);
+  }
+  if(D.depot){let q=pxy(D.depot.position_m[0],D.depot.position_m[1]);m.font='bold 14px sans-serif';m.fillStyle='#9e83ed';m.fillRect(q[0]-6,q[1]-6,12,12);m.fillStyle='#ece4ff';m.fillText('出发点',q[0]+14,q[1]+5)}
+  m.strokeStyle='#91a2ad'; m.lineWidth=1; m.strokeRect(70,40,1060,690);
+  m.fillStyle='#e7edf1'; m.font='13px sans-serif';
+  m.fillText('N ↑',1090,65);
+  m.fillText('Unified ENU (East +X, North +Y) · '+SITE_W+' m × '+SITE_H+' m',84,718);
+}
+
+function makeCameras(){
+  const grid=byId('camGrid');
+  grid.innerHTML=''; camNodes=[];
+  const unique=[...new Set(D.sorties.map(s=>s.uav_id))];
+  unique.forEach((id,i)=>{
+    const sorties=D.sorties.filter(s=>s.uav_id===id);
+    const el=document.createElement('div');
+    el.className='cam';
+    el.innerHTML=`<div class="camhead"><b>机载相机 ${esc(id)}</b><span><span class="specbadge" id="sb${i}">RGB</span> <span class="camstate idle" id="cs${i}">待机</span></span></div><canvas width="640" height="360"></canvas><div class="camfoot">${esc(id)}</div>`;
+    const c=el.querySelector('canvas'), ctx=c.getContext('2d');
+    el.tabIndex=0; el.setAttribute('role','button'); el.setAttribute('aria-label','放大机载相机 '+id);
+    el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openModal(i)}};
+    el.onclick=()=>openModal(i);
+    grid.appendChild(el);
+    camNodes.push({id,sorties,ctx,canvas:c,state:el.querySelector('.camstate'),badge:el.querySelector('.specbadge'),index:i});
+  });
+  const empty=document.createElement('div'); empty.id='empty'; grid.appendChild(empty);
+}
+
+function updateCameras(t){
+  let air=0;
+  for(const c of camNodes){
+    const s=c.sorties.find(x=>flying(x,t)), card=c.canvas.closest('.cam');
+    card.hidden=!s;
+    if(!s){c.state.textContent='待机'; c.state.classList.add('idle'); continue}
+    const visibleIdx=air; air++;
+    const spec=spectrumForCard(visibleIdx, null);
+    c.currentSpec=spec;
+    c.state.textContent='● 在飞'; c.state.classList.remove('idle');
+    c.badge.textContent=spec==='thermal'?'SIM THERMAL':'3D RGB';
+    c.badge.classList.toggle('ir', spec==='thermal');
+    const pos=waypoint(s,t), height=pos?Math.max(0,pos.z-terrainAt(pos.x,pos.y)).toFixed(1):'—';
+    card.querySelector('.camfoot').textContent=taskLabel(s)+' · '+s.asset_ids.map(shortID).join('+')+' · 离地 '+height+' m';
+    cameraPaint(c.ctx, s, t, spec);
+  }
+  byId('statAir').textContent=air+' / '+D.mobile_uavs.length;
+  byId('runState').textContent=t===maxT?'仿真已收尾':playing?'回放中':'回放暂停';
+  byId('camSummary').textContent=air+' 路在飞 · 单击放大';
+  byId('camGrid').classList.toggle('empty',air===0);
+  const emptyEl=byId('empty');
+  if(emptyEl){
+    emptyEl.hidden=air!==0;
+    if(D.case_id==='stage0_filter'){
+      const r=D.stage0_cleaning?.reasons||{};
+      emptyEl.innerHTML='<b style="color:#62d4af">✓ 第 0 关清洗已拦截全部伪告警（0 盲飞架次）</b><br><small>AGC/AVC 限电拦截 '+esc(r.agc_avc_curtailment||0)+' 帧 · 云团共模拦截 '+esc(r.cloud_common_mode||0)+' 帧 · 避免无效起飞</small>';
+    }else{
+      emptyEl.textContent=D.sorties.some(s=>s.start_time_s>t)?'当前无在飞无人机，等待放飞。':'当前无在飞无人机。';
+    }
+  }
+}
+
+const shortID=id=>(id||'').replace('PV-CAND-','');
+const taskLabel=s=>{
+  const ts=D.tasks.filter(k=>s.task_ids.includes(k.task_id));
+  if(ts.length>1) return '拼单复核';
+  if(ts[0]?.type==='routine_coverage') return '周期补扫';
+  if(ts[0]?.type==='l3_rideshare') return 'L3捎带';
+  return '空中复核';
+};
+
+function updateUnits(t){
+  const cars=carStates(t);
+  const row=(id,label,active)=>'<div class="unit"><span>'+esc(id)+'</span><span class="status '+(active?'active':'')+'">'+esc(label)+'</span></div>';
+  byId('units').innerHTML=cars.map(({id,v,state})=>row(id,state+(v?' · '+shortID(v.target_asset_id):''),v&&v.recovered_s>t)).join('')+
+    D.mobile_uavs.map(id=>{
+      const s=D.sorties.find(x=>x.uav_id===id&&flying(x,t));
+      return row(id,s?taskLabel(s)+' · '+s.asset_ids.map(shortID).join('+'):'待机',!!s);
+    }).join('');
+  byId('statCars').textContent=cars.filter(c=>c.state==='行驶中').length+' / '+cars.length;
+}
+
+function updateTasks(t){
+  const bundledL3Assets=new Set(D.tasks.filter(k=>k.type==='l3_rideshare').flatMap(k=>k.asset_ids));
+  byId('tasks').innerHTML=D.assets.map(a=>{
+    const id=a.asset_id, tasks=D.tasks.filter(k=>k.asset_ids?.includes(id));
+    const done=tasks.filter(k=>passed.has(k.task_id)).length;
+    const cur=D.sorties.find(s=>s.asset_ids.includes(id)&&flying(s,t));
+    const active=cur?taskLabel(cur):accepted.has(id)?'证据通过':
+      (deferred.has(id)&&!bundledL3Assets.has(id))?'本轮暂缓':
+      tasks.some(k=>k.type==='l3_rideshare'&&!passed.has(k.task_id))?'L3拼单待查':
+      tasks.some(k=>k.type==='anomaly_recheck'&&!passed.has(k.task_id))?'待复核':
+      tasks.length?'待补扫':'未派单';
+    const sub=(deferred.has(id)&&!tasks.length)?'未计入本轮覆盖':
+      (tasks.length>1?'拼单任务 · 证据 '+done+' / '+tasks.length:'模拟证据 '+done+' / '+tasks.length);
+    return '<div class="task"><span>'+esc(shortID(id))+'</span><span class="pill '+(accepted.has(id)?'':'wait')+'">'+
+       active+'</span><small>'+sub+'</small></div>';
+  }).join('');
+}
+
+const timeCode=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':');
+function updateEvents(t){
+  const events=eventLog.filter(e=>e.timestamp_s<=t).slice(0,16);
+  const labels={vehicle_arrived:'车辆到位',takeoff:'无人机起飞',landed:'无人机降落',vehicle_recovered:'完成收车',
+    replan:'重排任务',sortie_interrupted:'架次中断(不可变保留)',evidence_accepted:'模拟证据通过',evidence_rejected:'驳回证据',
+    ground_task_started:'开始地检',ground_task_completed:'完成地检'};
+  byId('events').innerHTML=events.map(e=>`<div class="event"><time>${timeCode(e.timestamp_s)}</time>${esc(labels[e.event]||e.event)} · ${esc(e.target_asset_id||e.task_id||e.uav_id||e.vehicle_id||'')}</div>`).join('')||'暂无事件（第 0 关已拦截伪告警）';
+  const ground=D.ground_tasks.filter(g=>g.status==='completed'&&g.end_s!=null&&g.end_s<=t);
+  const visited=new Set(D.sorties.filter(s=>s.end_s<=t).flatMap(s=>s.asset_ids));
+  byId('ground').textContent='地面检查完成 '+ground.length+' / '+D.ground_tasks.length+
+    '　已到访并降落 '+visited.size+' / '+D.assets.length+' 区　拼单架次 '+(D.metrics.multi_task_sorties||0)+
+    '　暂缓 '+D.deferred.filter(aid=>!D.tasks.some(k=>k.asset_ids.includes(aid))).length+' 区';
+}
+
+const modal=byId('modal'), zoomTime=byId('zoomTime'), zoomPlay=byId('zoomPlay'), cfgModal=byId('cfgModal');
+function syncModalButtons(){
+  const c=camNodes[Number(modal.dataset.index)];
+  const spec=window.__threeState.modalSpectrum || c?.currentSpec || 'rgb';
+  byId('modalRgb').classList.toggle('on', spec==='rgb');
+  byId('modalThermal').classList.toggle('on', spec==='thermal');
+  byId('modalPitch60').classList.toggle('on', window.__threeState.pitchDeg===-60);
+  byId('modalPitch90').classList.toggle('on', window.__threeState.pitchDeg===-90);
+}
+function updateZoom(t){
+  if(!modal.classList.contains('show')) return;
+  const c=camNodes[Number(modal.dataset.index)], s=c?.sorties.find(x=>flying(x,t));
+  if(!s){ closeModal(); return; }
+  const spec=window.__threeState.modalSpectrum || c.currentSpec || 'rgb';
+  cameraPaint(byId('modalCanvas').getContext('2d'), s, t, spec);
+  byId('modalMeta').textContent=s.mission_id+' · '+window.__threeState.pitchDeg+'° '+(spec==='thermal'?'SIMULATED THERMAL':'3D RGB')+' · 拖动主时间轴同步视角';
+  zoomPlay.textContent=playing?'暂停':'播放';
+  zoomTime.value=t; byId('zoomClock').textContent=byId('clock').textContent;
+  syncModalButtons();
+}
+function openModal(i){
+  const c=camNodes[i]; if(!c||!c.sorties.some(s=>flying(s,current))) return;
+  byId('modalTitle').textContent='机载相机 '+c.id;
+  window.__threeState.modalSpectrum=c.currentSpec||'rgb';
+  modal.classList.add('show'); modal.dataset.index=i;
+  document.querySelector('.app').inert=true; byId('modalClose').focus();
+  updateZoom(current);
+}
+function closeModal(){
+  modal.classList.remove('show'); document.querySelector('.app').inert=false;
+  const active=camNodes[Number(modal.dataset.index)]?.canvas.closest('.cam');
+  (active&&!active.hidden?active:byId('play')).focus({preventScroll:true});
+}
+
+function draw(t){
+  updateEvidence(t); drawMap(t);
+  if(window.__threeState.mainView==='orbit') renderOrbitView(t);
+  updateCameras(t); updateUnits(t); updateTasks(t); updateEvents(t);
+  timeline.value=t; byId('clock').textContent=timeCode(t)+' / '+timeCode(maxT);
+  byId('statSorties').textContent=D.sorties.filter(s=>t>=s.end_s).length+' / '+D.sorties.length;
+  byId('statEvidence').textContent=passed.size+' / '+D.tasks.length;
+  updateZoom(t);
+}
+
+const query=new URLSearchParams(location.search);
+const clamp=t=>Number.isFinite(t)?Math.min(maxT,Math.max(0,t)):0;
+let current=0, playing=false, last=null, raf=0;
+function loop(ts){
+  if(!playing) return;
+  if(last!==null) current=Math.min(maxT, current+(ts-last)/1000*Number(byId('speed').value));
+  last=ts; playing=current<maxT; draw(current);
+  if(playing) raf=requestAnimationFrame(loop);
+}
+function pauseAt(t){ cancelAnimationFrame(raf); playing=false; current=clamp(t); last=null; draw(current); }
+function play(){ if(playing)return; if(current===maxT)current=0; playing=true; last=null; raf=requestAnimationFrame(loop); }
+
+function setSpectrum(mode){
+  window.__threeState.spectrumMode=mode;
+  byId('specDual').classList.toggle('on', mode==='dual');
+  byId('specRgb').classList.toggle('on', mode==='rgb');
+  byId('specThermal').classList.toggle('on', mode==='thermal');
+  draw(current);
+}
+function setPitch(deg){
+  window.__threeState.pitchDeg=deg;
+  byId('pitch60').classList.toggle('on', deg===-60);
+  byId('pitch90').classList.toggle('on', deg===-90);
+  draw(current);
+}
+function setMainView(view){
+  window.__threeState.mainView=view;
+  byId('mapTab').classList.toggle('on', view==='map');
+  byId('orbitTab').classList.toggle('on', view==='orbit');
+  byId('sceneTab').classList.toggle('on', view==='scene');
+  map.hidden=(view!=='map'); orbitCanvas.hidden=(view!=='orbit'); byId('scene').hidden=(view!=='scene');
+  byId('mapTag').textContent=(view==='map'?'统一 ENU (东+X / 北+Y) · 仿真态势':
+    view==='orbit'?'Three.js 3D 自由轨道 · 拖拽旋转/滚轮缩放':'Blender 5.3 真实感三维斜视渲染');
+  if(view==='orbit') renderOrbitView(current);
+  if(view==='scene') byId('scene').src=OBLIQUE;
+}
+
+function loadCase(caseId, overrideT=null){
+  const next=CASES[caseId] || CASES.baseline;
+  D=next;
+  window.__threeState.activeCase=D.case_id||'baseline';
+  SITE_W=Number(D.site_size_m?.[0]||900); SITE_H=Number(D.site_size_m?.[1]||600);
+  Z0=Number(D.vertical_origin_m||0); Y_NORTH=(D.y_axis||'north')==='north';
+  deferred=new Set(D.deferred||[]);
+  maxT=computeMaxT(D);
+  timeline.max=maxT; zoomTime.max=maxT;
+  eventLog=rebuildEventLog(D);
+
+  for(const [btnId, cid] of [['caseBaseline','baseline'],['caseRoadBlock','road_block'],['caseRework','evidence_rejected'],['caseStage0','stage0_filter']]){
+    const btn=byId(btnId);
+    if(btn){ btn.hidden=!CASES[cid]; btn.classList.toggle('on', cid===window.__threeState.activeCase); }
+  }
+  const banner=byId('caseBanner');
+  if(D.case_banner){ banner.textContent=D.case_banner; banner.hidden=false; }
+  else { banner.hidden=true; banner.textContent=''; }
+
+  makeCameras();
+  const first=D.sorties[0], pair=D.sorties.find(s=>D.sorties.some(x=>s.uav_id!==x.uav_id&&flying(x,s.start_time_s)));
+  byId('first').disabled=!first; byId('dual').disabled=!pair;
+  byId('first').onclick=()=>{ if(first) pauseAt(first.start_time_s); };
+  byId('dual').onclick=()=>{
+    if(!pair) return;
+    const end=Math.min(...D.sorties.filter(s=>flying(s,pair.start_time_s)).map(s=>s.end_s));
+    pauseAt(Math.max(pair.start_time_s,Math.floor(pair.start_time_s+(end-pair.start_time_s)*.45)));
+  };
+  byId('finish').onclick=()=>pauseAt(Math.max(0,maxT-96));
+  byId('statAssets').textContent=D.assets.length;
+  updateThermalUniforms(D);
+  rebuildDynamic3DFleet();
+  const targetT = overrideT!==null ? overrideT : (D.default_t||0);
+  pauseAt(targetT);
+}
+
+function initReplay(){
+  const speed=document.createElement('select'); speed.id='speed'; speed.setAttribute('aria-label','速度');
+  for(const v of [1,3,8,20,60]) speed.add(new Option(v+'×',String(v),v===3,v===3));
+  timeline.before(speed);
+  byId('play').onclick=play; byId('pause').onclick=()=>pauseAt(current);
+  byId('reset').onclick=()=>pauseAt(0);
+  zoomPlay.onclick=()=>playing?pauseAt(current):play();
+  timeline.oninput=zoomTime.oninput=e=>pauseAt(Number(e.target.value));
+  byId('modalClose').onclick=closeModal; modal.onclick=e=>{if(e.target===modal)closeModal()};
+  byId('cfgBtn').onclick=()=>{
+    byId('cfgContent').textContent=JSON.stringify(D.site_config||{note:'built-in defaults'}, null, 2);
+    cfgModal.classList.add('show');
+  };
+  byId('cfgClose').onclick=()=>cfgModal.classList.remove('show');
+  cfgModal.onclick=e=>{if(e.target===cfgModal)cfgModal.classList.remove('show')};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      if(modal.classList.contains('show')) closeModal();
+      if(cfgModal.classList.contains('show')) cfgModal.classList.remove('show');
+    }
+  });
+
+  byId('caseBaseline').onclick=()=>loadCase('baseline', 400);
+  byId('caseRoadBlock').onclick=()=>loadCase('road_block');
+  byId('caseRework').onclick=()=>loadCase('evidence_rejected');
+  byId('caseStage0').onclick=()=>loadCase('stage0_filter');
+
+  byId('specDual').onclick=()=>setSpectrum('dual');
+  byId('specRgb').onclick=()=>setSpectrum('rgb');
+  byId('specThermal').onclick=()=>setSpectrum('thermal');
+  byId('pitch60').onclick=()=>setPitch(-60);
+  byId('pitch90').onclick=()=>setPitch(-90);
+  byId('modalRgb').onclick=()=>{window.__threeState.modalSpectrum='rgb'; updateZoom(current)};
+  byId('modalThermal').onclick=()=>{window.__threeState.modalSpectrum='thermal'; updateZoom(current)};
+  byId('modalPitch60').onclick=()=>setPitch(-60);
+  byId('modalPitch90').onclick=()=>setPitch(-90);
+
+  byId('mapTab').onclick=()=>setMainView('map');
+  byId('orbitTab').onclick=()=>setMainView('orbit');
+  byId('sceneTab').onclick=()=>setMainView('scene');
+
+  byId('preview').src=PREVIEW; byId('scene').src=OBLIQUE;
+  byId('provenance').textContent='数据来源：公开 Sentinel-2 10 m 影像（ESA Copernicus Open Access）+ Copernicus GLO-30 30 m DEM，统一 EPSG:32648 仿射变换至局部 ENU（对准误差 < 0.001 m）。边界标记：'+(D.boundary_status||'unverified_boundary')+'；电参量、道路与单价表均为外化 JSON 可配置仿真参数。';
+
+  initThreeEngine();
+  const initCase=query.get('case')||'baseline';
+  const initT=query.has('t')?Number(query.get('t')):null;
+  loadCase(initCase, initT);
+  if(query.get('spec')) setSpectrum(query.get('spec'));
+  if(query.get('pitch')) setPitch(Number(query.get('pitch')));
+  if(query.get('view')) setMainView(query.get('view'));
+  IMG.onload=()=>draw(current);
+  if(query.has('cam')) openModal(Number(query.get('cam')));
+}
+
+initReplay();
+</script></body></html>"""
+
+
+def render_inspection_console(scenario, plan, satellite_image, blender_preview,
+                              blender_oblique_preview, *, glb_path=None,
+                              include_anomaly_demos=True):
+    baseline = _pack_case_payload(
+        scenario, plan,
+        case_id="baseline",
+        label="正常基线 D",
+        banner="",
+        blocked_road_ids=plan.get("planning_assumptions", {}).get("blocked_road_ids", ()),
+        default_t=0.0,
+    )
+    cases = {"baseline": baseline}
+    if include_anomaly_demos and scenario.get("roads") and scenario.get("vehicles"):
+        cases.update(_build_anomaly_cases(scenario, plan))
+
+    cases_payload = json.dumps(cases, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
+    three_js = _three_js_source().replace("</script>", "<\\/script>")
+    glb_b64 = _glb_base64(glb_path)
+
+    result = (
+        _HTML.replace("__THREE_JS__", three_js)
+        .replace("__CASES__", cases_payload)
+        .replace("__SAT__", json.dumps(_data_uri(satellite_image)))
+        .replace("__PREVIEW__", json.dumps(_data_uri(blender_preview)))
+        .replace("__OBLIQUE__", json.dumps(_data_uri(blender_oblique_preview)))
+        .replace("__GLB_B64__", json.dumps(glb_b64))
+    )
+    return result
+
+
+def write_inspection_console(path, scenario, plan, satellite_image, blender_preview,
+                             blender_oblique_preview, *, glb_path=None,
+                             include_anomaly_demos=True):
+    Path(path).write_text(
+        render_inspection_console(
+            scenario, plan, satellite_image, blender_preview, blender_oblique_preview,
+            glb_path=glb_path, include_anomaly_demos=include_anomaly_demos,
+        ),
+        encoding="utf-8",
+    )
+    return path

@@ -1,0 +1,14 @@
+name: pv-inspection-stage3
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - opencv
+  - shapely
+  - rasterio
+  - pyproj
+  - numpy
+  - scipy
+  - matplotlib
+  - psutil
+  - pillow

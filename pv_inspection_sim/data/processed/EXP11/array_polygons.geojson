@@ -1,0 +1,4008 @@
+{
+  "type": "FeatureCollection",
+  "name": "satellite-derived candidate planning units",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:32648"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R05-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R05-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.5742971887550201,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4507420.0
+            ],
+            [
+              726240.0,
+              4507420.0
+            ],
+            [
+              726240.0,
+              4507720.0
+            ],
+            [
+              725945.632183908,
+              4507720.0
+            ],
+            [
+              725940.0,
+              4507713.875
+            ],
+            [
+              725940.0,
+              4507420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R05-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R05-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.7222222222222222,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4507720.0
+            ],
+            [
+              726240.0,
+              4507420.0
+            ],
+            [
+              726452.5,
+              4507420.0
+            ],
+            [
+              726420.0,
+              4507550.0
+            ],
+            [
+              726380.0,
+              4507580.0
+            ],
+            [
+              726380.0,
+              4507640.0
+            ],
+            [
+              726332.0,
+              4507720.0
+            ],
+            [
+              726240.0,
+              4507720.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R06-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R06-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.973568281938326,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4507420.0
+            ],
+            [
+              725940.0,
+              4507120.0
+            ],
+            [
+              726240.0,
+              4507120.0
+            ],
+            [
+              726240.0,
+              4507420.0
+            ],
+            [
+              725940.0,
+              4507420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R06-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R06-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.5377777777777778,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4507420.0
+            ],
+            [
+              726240.0,
+              4507120.0
+            ],
+            [
+              726540.0,
+              4507120.0
+            ],
+            [
+              726540.0,
+              4507180.0
+            ],
+            [
+              726520.0,
+              4507210.0
+            ],
+            [
+              726520.0,
+              4507280.0
+            ],
+            [
+              726480.0,
+              4507310.0
+            ],
+            [
+              726452.5,
+              4507420.0
+            ],
+            [
+              726240.0,
+              4507420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R07-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R07-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.7668161434977578,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4507120.0
+            ],
+            [
+              725640.0,
+              4506820.0
+            ],
+            [
+              725940.0,
+              4506820.0
+            ],
+            [
+              725940.0,
+              4507120.0
+            ],
+            [
+              725640.0,
+              4507120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R07-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R07-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8833333333333333,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4507120.0
+            ],
+            [
+              725940.0,
+              4506820.0
+            ],
+            [
+              726240.0,
+              4506820.0
+            ],
+            [
+              726240.0,
+              4507120.0
+            ],
+            [
+              725940.0,
+              4507120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R07-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R07-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8111111111111111,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4507120.0
+            ],
+            [
+              726240.0,
+              4506820.0
+            ],
+            [
+              726540.0,
+              4506820.0
+            ],
+            [
+              726540.0,
+              4507120.0
+            ],
+            [
+              726240.0,
+              4507120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R07-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R07-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.5311111111111111,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4507120.0
+            ],
+            [
+              726540.0,
+              4506820.0
+            ],
+            [
+              726672.5,
+              4506820.0
+            ],
+            [
+              726620.0,
+              4507030.0
+            ],
+            [
+              726580.0,
+              4507060.0
+            ],
+            [
+              726580.0,
+              4507120.0
+            ],
+            [
+              726540.0,
+              4507120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R08-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R08-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9247491638795987,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4506820.0
+            ],
+            [
+              725640.0,
+              4506520.0
+            ],
+            [
+              725940.0,
+              4506520.0
+            ],
+            [
+              725940.0,
+              4506820.0
+            ],
+            [
+              725640.0,
+              4506820.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R08-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R08-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.6855555555555556,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4506820.0
+            ],
+            [
+              725940.0,
+              4506520.0
+            ],
+            [
+              726240.0,
+              4506520.0
+            ],
+            [
+              726240.0,
+              4506820.0
+            ],
+            [
+              725940.0,
+              4506820.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R08-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R08-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.91,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4506820.0
+            ],
+            [
+              726240.0,
+              4506520.0
+            ],
+            [
+              726540.0,
+              4506520.0
+            ],
+            [
+              726540.0,
+              4506820.0
+            ],
+            [
+              726240.0,
+              4506820.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R09-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R09-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8081395348837209,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4506520.0
+            ],
+            [
+              725340.0,
+              4506220.0
+            ],
+            [
+              725640.0,
+              4506220.0
+            ],
+            [
+              725640.0,
+              4506520.0
+            ],
+            [
+              725340.0,
+              4506520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R09-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R09-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9988888888888889,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4506520.0
+            ],
+            [
+              725640.0,
+              4506220.0
+            ],
+            [
+              725940.0,
+              4506220.0
+            ],
+            [
+              725940.0,
+              4506520.0
+            ],
+            [
+              725640.0,
+              4506520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R09-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R09-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.5266666666666666,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4506520.0
+            ],
+            [
+              725940.0,
+              4506220.0
+            ],
+            [
+              726240.0,
+              4506220.0
+            ],
+            [
+              726240.0,
+              4506520.0
+            ],
+            [
+              725940.0,
+              4506520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R09-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R09-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.43,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4506520.0
+            ],
+            [
+              726240.0,
+              4506220.0
+            ],
+            [
+              726540.0,
+              4506220.0
+            ],
+            [
+              726540.0,
+              4506520.0
+            ],
+            [
+              726240.0,
+              4506520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R09-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R09-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.3377777777777778,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4506520.0
+            ],
+            [
+              726540.0,
+              4506220.0
+            ],
+            [
+              726840.0,
+              4506220.0
+            ],
+            [
+              726840.0,
+              4506393.333333333
+            ],
+            [
+              726820.0,
+              4506500.0
+            ],
+            [
+              726807.2727272727,
+              4506520.0
+            ],
+            [
+              726540.0,
+              4506520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R10-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R10-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9420529801324503,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4506220.0
+            ],
+            [
+              725340.0,
+              4505920.0
+            ],
+            [
+              725640.0,
+              4505920.0
+            ],
+            [
+              725640.0,
+              4506220.0
+            ],
+            [
+              725340.0,
+              4506220.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R10-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R10-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9422222222222222,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4506220.0
+            ],
+            [
+              725640.0,
+              4505920.0
+            ],
+            [
+              725940.0,
+              4505920.0
+            ],
+            [
+              725940.0,
+              4506220.0
+            ],
+            [
+              725640.0,
+              4506220.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R10-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R10-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9911111111111112,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4506220.0
+            ],
+            [
+              726840.0,
+              4505920.0
+            ],
+            [
+              727032.0,
+              4505920.0
+            ],
+            [
+              727020.0,
+              4505980.0
+            ],
+            [
+              726920.0,
+              4506180.0
+            ],
+            [
+              726920.0,
+              4506220.0
+            ],
+            [
+              726840.0,
+              4506220.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R11-C11",
+      "properties": {
+        "asset_id": "PV-CAND-R11-C11",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8991596638655462,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725040.0,
+              4505920.0
+            ],
+            [
+              725040.0,
+              4505620.0
+            ],
+            [
+              725340.0,
+              4505620.0
+            ],
+            [
+              725340.0,
+              4505920.0
+            ],
+            [
+              725040.0,
+              4505920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R11-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R11-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.992090395480226,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4505920.0
+            ],
+            [
+              725340.0,
+              4505620.0
+            ],
+            [
+              725640.0,
+              4505620.0
+            ],
+            [
+              725640.0,
+              4505920.0
+            ],
+            [
+              725340.0,
+              4505920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R11-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R11-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8011111111111111,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4505920.0
+            ],
+            [
+              725640.0,
+              4505620.0
+            ],
+            [
+              725940.0,
+              4505620.0
+            ],
+            [
+              725940.0,
+              4505920.0
+            ],
+            [
+              725640.0,
+              4505920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R11-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R11-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9977777777777778,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4505920.0
+            ],
+            [
+              725940.0,
+              4505620.0
+            ],
+            [
+              726240.0,
+              4505620.0
+            ],
+            [
+              726240.0,
+              4505920.0
+            ],
+            [
+              725940.0,
+              4505920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R11-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R11-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9822222222222222,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4505920.0
+            ],
+            [
+              726240.0,
+              4505620.0
+            ],
+            [
+              726540.0,
+              4505620.0
+            ],
+            [
+              726540.0,
+              4505920.0
+            ],
+            [
+              726240.0,
+              4505920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R11-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R11-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.5877777777777777,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4505920.0
+            ],
+            [
+              726540.0,
+              4505620.0
+            ],
+            [
+              726840.0,
+              4505620.0
+            ],
+            [
+              726840.0,
+              4505920.0
+            ],
+            [
+              726540.0,
+              4505920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R11-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R11-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4505920.0
+            ],
+            [
+              726840.0,
+              4505620.0
+            ],
+            [
+              727139.0909090909,
+              4505620.0
+            ],
+            [
+              727090.0,
+              4505800.0
+            ],
+            [
+              727050.0,
+              4505830.0
+            ],
+            [
+              727032.0,
+              4505920.0
+            ],
+            [
+              726840.0,
+              4505920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R12-C11",
+      "properties": {
+        "asset_id": "PV-CAND-R12-C11",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9146341463414634,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725040.0,
+              4505620.0
+            ],
+            [
+              725040.0,
+              4505320.0
+            ],
+            [
+              725340.0,
+              4505320.0
+            ],
+            [
+              725340.0,
+              4505620.0
+            ],
+            [
+              725040.0,
+              4505620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R12-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R12-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4505620.0
+            ],
+            [
+              725340.0,
+              4505320.0
+            ],
+            [
+              725640.0,
+              4505320.0
+            ],
+            [
+              725640.0,
+              4505620.0
+            ],
+            [
+              725340.0,
+              4505620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R12-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R12-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.7988888888888889,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4505620.0
+            ],
+            [
+              725640.0,
+              4505320.0
+            ],
+            [
+              725940.0,
+              4505320.0
+            ],
+            [
+              725940.0,
+              4505620.0
+            ],
+            [
+              725640.0,
+              4505620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R12-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R12-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9644444444444444,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4505620.0
+            ],
+            [
+              725940.0,
+              4505320.0
+            ],
+            [
+              726240.0,
+              4505320.0
+            ],
+            [
+              726240.0,
+              4505620.0
+            ],
+            [
+              725940.0,
+              4505620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R12-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R12-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.7033333333333334,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4505620.0
+            ],
+            [
+              726240.0,
+              4505320.0
+            ],
+            [
+              726540.0,
+              4505320.0
+            ],
+            [
+              726540.0,
+              4505620.0
+            ],
+            [
+              726240.0,
+              4505620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R12-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R12-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8822222222222222,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4505620.0
+            ],
+            [
+              726540.0,
+              4505320.0
+            ],
+            [
+              726840.0,
+              4505320.0
+            ],
+            [
+              726840.0,
+              4505620.0
+            ],
+            [
+              726540.0,
+              4505620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R12-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R12-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4505620.0
+            ],
+            [
+              726840.0,
+              4505320.0
+            ],
+            [
+              727140.0,
+              4505320.0
+            ],
+            [
+              727140.0,
+              4505616.666666667
+            ],
+            [
+              727139.0909090909,
+              4505620.0
+            ],
+            [
+              726840.0,
+              4505620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R12-C18",
+      "properties": {
+        "asset_id": "PV-CAND-R12-C18",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              727140.0,
+              4505320.0
+            ],
+            [
+              727266.0,
+              4505320.0
+            ],
+            [
+              727200.0,
+              4505430.0
+            ],
+            [
+              727190.0,
+              4505550.0
+            ],
+            [
+              727150.0,
+              4505580.0
+            ],
+            [
+              727140.0,
+              4505616.666666667
+            ],
+            [
+              727140.0,
+              4505320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R13-C10",
+      "properties": {
+        "asset_id": "PV-CAND-R13-C10",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.845360824742268,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725040.0,
+              4505020.0
+            ],
+            [
+              725040.0,
+              4505320.0
+            ],
+            [
+              724740.0,
+              4505320.0
+            ],
+            [
+              724740.0,
+              4505157.142857143
+            ],
+            [
+              724790.0,
+              4505100.0
+            ],
+            [
+              724808.4615384615,
+              4505020.0
+            ],
+            [
+              725040.0,
+              4505020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R13-C11",
+      "properties": {
+        "asset_id": "PV-CAND-R13-C11",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9931506849315068,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725040.0,
+              4505320.0
+            ],
+            [
+              725040.0,
+              4505020.0
+            ],
+            [
+              725340.0,
+              4505020.0
+            ],
+            [
+              725340.0,
+              4505320.0
+            ],
+            [
+              725040.0,
+              4505320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R13-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R13-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9766666666666667,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4505320.0
+            ],
+            [
+              725340.0,
+              4505020.0
+            ],
+            [
+              725640.0,
+              4505020.0
+            ],
+            [
+              725640.0,
+              4505320.0
+            ],
+            [
+              725340.0,
+              4505320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R13-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R13-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8155555555555556,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4505320.0
+            ],
+            [
+              725640.0,
+              4505020.0
+            ],
+            [
+              725940.0,
+              4505020.0
+            ],
+            [
+              725940.0,
+              4505320.0
+            ],
+            [
+              725640.0,
+              4505320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R13-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R13-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9833333333333333,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4505320.0
+            ],
+            [
+              725940.0,
+              4505020.0
+            ],
+            [
+              726240.0,
+              4505020.0
+            ],
+            [
+              726240.0,
+              4505320.0
+            ],
+            [
+              725940.0,
+              4505320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R13-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R13-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.5722222222222222,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4505320.0
+            ],
+            [
+              726240.0,
+              4505020.0
+            ],
+            [
+              726540.0,
+              4505020.0
+            ],
+            [
+              726540.0,
+              4505320.0
+            ],
+            [
+              726240.0,
+              4505320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R13-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R13-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4505320.0
+            ],
+            [
+              726540.0,
+              4505020.0
+            ],
+            [
+              726840.0,
+              4505020.0
+            ],
+            [
+              726840.0,
+              4505320.0
+            ],
+            [
+              726540.0,
+              4505320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R13-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R13-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4505320.0
+            ],
+            [
+              726840.0,
+              4505020.0
+            ],
+            [
+              727140.0,
+              4505020.0
+            ],
+            [
+              727140.0,
+              4505320.0
+            ],
+            [
+              726840.0,
+              4505320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R13-C18",
+      "properties": {
+        "asset_id": "PV-CAND-R13-C18",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              727140.0,
+              4505320.0
+            ],
+            [
+              727140.0,
+              4505020.0
+            ],
+            [
+              727390.0,
+              4505020.0
+            ],
+            [
+              727350.0,
+              4505050.0
+            ],
+            [
+              727350.0,
+              4505110.0
+            ],
+            [
+              727290.0,
+              4505200.0
+            ],
+            [
+              727290.0,
+              4505280.0
+            ],
+            [
+              727266.0,
+              4505320.0
+            ],
+            [
+              727140.0,
+              4505320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R14-C10",
+      "properties": {
+        "asset_id": "PV-CAND-R14-C10",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9362549800796812,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725040.0,
+              4504720.0
+            ],
+            [
+              725040.0,
+              4505020.0
+            ],
+            [
+              724808.4615384615,
+              4505020.0
+            ],
+            [
+              724820.0,
+              4504970.0
+            ],
+            [
+              724890.0,
+              4504880.0
+            ],
+            [
+              724940.5263157894,
+              4504720.0
+            ],
+            [
+              725040.0,
+              4504720.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R14-C11",
+      "properties": {
+        "asset_id": "PV-CAND-R14-C11",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725040.0,
+              4505020.0
+            ],
+            [
+              725040.0,
+              4504720.0
+            ],
+            [
+              725340.0,
+              4504720.0
+            ],
+            [
+              725340.0,
+              4505020.0
+            ],
+            [
+              725040.0,
+              4505020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R14-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R14-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8022222222222222,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4505020.0
+            ],
+            [
+              725340.0,
+              4504720.0
+            ],
+            [
+              725640.0,
+              4504720.0
+            ],
+            [
+              725640.0,
+              4505020.0
+            ],
+            [
+              725340.0,
+              4505020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R14-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R14-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.99,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4505020.0
+            ],
+            [
+              725640.0,
+              4504720.0
+            ],
+            [
+              725940.0,
+              4504720.0
+            ],
+            [
+              725940.0,
+              4505020.0
+            ],
+            [
+              725640.0,
+              4505020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R14-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R14-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8044444444444444,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4505020.0
+            ],
+            [
+              725940.0,
+              4504720.0
+            ],
+            [
+              726240.0,
+              4504720.0
+            ],
+            [
+              726240.0,
+              4505020.0
+            ],
+            [
+              725940.0,
+              4505020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R14-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R14-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.65,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4505020.0
+            ],
+            [
+              726240.0,
+              4504720.0
+            ],
+            [
+              726540.0,
+              4504720.0
+            ],
+            [
+              726540.0,
+              4505020.0
+            ],
+            [
+              726240.0,
+              4505020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R14-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R14-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4505020.0
+            ],
+            [
+              726540.0,
+              4504720.0
+            ],
+            [
+              726840.0,
+              4504720.0
+            ],
+            [
+              726840.0,
+              4505020.0
+            ],
+            [
+              726540.0,
+              4505020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R14-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R14-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4505020.0
+            ],
+            [
+              726840.0,
+              4504720.0
+            ],
+            [
+              727140.0,
+              4504720.0
+            ],
+            [
+              727140.0,
+              4505020.0
+            ],
+            [
+              726840.0,
+              4505020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R14-C18",
+      "properties": {
+        "asset_id": "PV-CAND-R14-C18",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.977906976744186,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              727140.0,
+              4505020.0
+            ],
+            [
+              727140.0,
+              4504720.0
+            ],
+            [
+              727440.0,
+              4504720.0
+            ],
+            [
+              727440.0,
+              4504820.0
+            ],
+            [
+              727390.0,
+              4505020.0
+            ],
+            [
+              727140.0,
+              4505020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R15-C11",
+      "properties": {
+        "asset_id": "PV-CAND-R15-C11",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4504420.0
+            ],
+            [
+              725340.0,
+              4504720.0
+            ],
+            [
+              725040.0,
+              4504720.0
+            ],
+            [
+              725040.0,
+              4504549.230769231
+            ],
+            [
+              725090.9090909091,
+              4504420.0
+            ],
+            [
+              725340.0,
+              4504420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R15-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R15-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8022222222222222,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4504720.0
+            ],
+            [
+              725340.0,
+              4504420.0
+            ],
+            [
+              725640.0,
+              4504420.0
+            ],
+            [
+              725640.0,
+              4504720.0
+            ],
+            [
+              725340.0,
+              4504720.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R15-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R15-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.87,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4504720.0
+            ],
+            [
+              725640.0,
+              4504420.0
+            ],
+            [
+              725940.0,
+              4504420.0
+            ],
+            [
+              725940.0,
+              4504720.0
+            ],
+            [
+              725640.0,
+              4504720.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R15-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R15-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.5733333333333334,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4504720.0
+            ],
+            [
+              725940.0,
+              4504420.0
+            ],
+            [
+              726240.0,
+              4504420.0
+            ],
+            [
+              726240.0,
+              4504720.0
+            ],
+            [
+              725940.0,
+              4504720.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R15-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R15-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9755555555555555,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4504720.0
+            ],
+            [
+              726240.0,
+              4504420.0
+            ],
+            [
+              726540.0,
+              4504420.0
+            ],
+            [
+              726540.0,
+              4504720.0
+            ],
+            [
+              726240.0,
+              4504720.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R15-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R15-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4504720.0
+            ],
+            [
+              726540.0,
+              4504420.0
+            ],
+            [
+              726840.0,
+              4504420.0
+            ],
+            [
+              726840.0,
+              4504720.0
+            ],
+            [
+              726540.0,
+              4504720.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R15-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R15-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4504720.0
+            ],
+            [
+              726840.0,
+              4504420.0
+            ],
+            [
+              727140.0,
+              4504420.0
+            ],
+            [
+              727140.0,
+              4504720.0
+            ],
+            [
+              726840.0,
+              4504720.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R15-C18",
+      "properties": {
+        "asset_id": "PV-CAND-R15-C18",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9540441176470589,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              727140.0,
+              4504720.0
+            ],
+            [
+              727140.0,
+              4504420.0
+            ],
+            [
+              727440.0,
+              4504420.0
+            ],
+            [
+              727440.0,
+              4504720.0
+            ],
+            [
+              727140.0,
+              4504720.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R16-C11",
+      "properties": {
+        "asset_id": "PV-CAND-R16-C11",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4504120.0
+            ],
+            [
+              725340.0,
+              4504420.0
+            ],
+            [
+              725090.9090909091,
+              4504420.0
+            ],
+            [
+              725150.0,
+              4504270.0
+            ],
+            [
+              725233.3333333334,
+              4504120.0
+            ],
+            [
+              725340.0,
+              4504120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R16-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R16-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.7455555555555555,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725340.0,
+              4504420.0
+            ],
+            [
+              725340.0,
+              4504120.0
+            ],
+            [
+              725640.0,
+              4504120.0
+            ],
+            [
+              725640.0,
+              4504420.0
+            ],
+            [
+              725340.0,
+              4504420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R16-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R16-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.7411111111111112,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4504420.0
+            ],
+            [
+              725640.0,
+              4504120.0
+            ],
+            [
+              725940.0,
+              4504120.0
+            ],
+            [
+              725940.0,
+              4504420.0
+            ],
+            [
+              725640.0,
+              4504420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R16-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R16-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.7611111111111111,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4504420.0
+            ],
+            [
+              725940.0,
+              4504120.0
+            ],
+            [
+              726240.0,
+              4504120.0
+            ],
+            [
+              726240.0,
+              4504420.0
+            ],
+            [
+              725940.0,
+              4504420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R16-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R16-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4504420.0
+            ],
+            [
+              726240.0,
+              4504120.0
+            ],
+            [
+              726540.0,
+              4504120.0
+            ],
+            [
+              726540.0,
+              4504420.0
+            ],
+            [
+              726240.0,
+              4504420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R16-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R16-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4504420.0
+            ],
+            [
+              726540.0,
+              4504120.0
+            ],
+            [
+              726840.0,
+              4504120.0
+            ],
+            [
+              726840.0,
+              4504420.0
+            ],
+            [
+              726540.0,
+              4504420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R16-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R16-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4504420.0
+            ],
+            [
+              726840.0,
+              4504120.0
+            ],
+            [
+              727140.0,
+              4504120.0
+            ],
+            [
+              727140.0,
+              4504420.0
+            ],
+            [
+              726840.0,
+              4504420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R16-C18",
+      "properties": {
+        "asset_id": "PV-CAND-R16-C18",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.82,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              727140.0,
+              4504420.0
+            ],
+            [
+              727140.0,
+              4504120.0
+            ],
+            [
+              727440.0,
+              4504120.0
+            ],
+            [
+              727440.0,
+              4504420.0
+            ],
+            [
+              727140.0,
+              4504420.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R17-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R17-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9433333333333334,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4503820.0
+            ],
+            [
+              725640.0,
+              4504120.0
+            ],
+            [
+              725340.0,
+              4504120.0
+            ],
+            [
+              725340.0,
+              4503928.0
+            ],
+            [
+              725350.0,
+              4503910.0
+            ],
+            [
+              725378.4210526316,
+              4503820.0
+            ],
+            [
+              725640.0,
+              4503820.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R17-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R17-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4504120.0
+            ],
+            [
+              725640.0,
+              4503820.0
+            ],
+            [
+              725940.0,
+              4503820.0
+            ],
+            [
+              725940.0,
+              4504120.0
+            ],
+            [
+              725640.0,
+              4504120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R17-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R17-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4504120.0
+            ],
+            [
+              725940.0,
+              4503820.0
+            ],
+            [
+              726240.0,
+              4503820.0
+            ],
+            [
+              726240.0,
+              4504120.0
+            ],
+            [
+              725940.0,
+              4504120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R17-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R17-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4504120.0
+            ],
+            [
+              726240.0,
+              4503820.0
+            ],
+            [
+              726540.0,
+              4503820.0
+            ],
+            [
+              726540.0,
+              4504120.0
+            ],
+            [
+              726240.0,
+              4504120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R17-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R17-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4504120.0
+            ],
+            [
+              726540.0,
+              4503820.0
+            ],
+            [
+              726840.0,
+              4503820.0
+            ],
+            [
+              726840.0,
+              4504120.0
+            ],
+            [
+              726540.0,
+              4504120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R17-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R17-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.958005249343832,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4504120.0
+            ],
+            [
+              726840.0,
+              4503820.0
+            ],
+            [
+              727140.0,
+              4503820.0
+            ],
+            [
+              727140.0,
+              4504120.0
+            ],
+            [
+              726840.0,
+              4504120.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R18-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R18-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4503520.0
+            ],
+            [
+              725640.0,
+              4503820.0
+            ],
+            [
+              725378.4210526316,
+              4503820.0
+            ],
+            [
+              725410.0,
+              4503720.0
+            ],
+            [
+              725533.8095238095,
+              4503520.0
+            ],
+            [
+              725640.0,
+              4503520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R18-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R18-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4503820.0
+            ],
+            [
+              725640.0,
+              4503520.0
+            ],
+            [
+              725940.0,
+              4503520.0
+            ],
+            [
+              725940.0,
+              4503820.0
+            ],
+            [
+              725640.0,
+              4503820.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R18-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R18-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4503820.0
+            ],
+            [
+              725940.0,
+              4503520.0
+            ],
+            [
+              726240.0,
+              4503520.0
+            ],
+            [
+              726240.0,
+              4503820.0
+            ],
+            [
+              725940.0,
+              4503820.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R18-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R18-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4503820.0
+            ],
+            [
+              726240.0,
+              4503520.0
+            ],
+            [
+              726540.0,
+              4503520.0
+            ],
+            [
+              726540.0,
+              4503820.0
+            ],
+            [
+              726240.0,
+              4503820.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R18-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R18-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4503820.0
+            ],
+            [
+              726540.0,
+              4503520.0
+            ],
+            [
+              726840.0,
+              4503520.0
+            ],
+            [
+              726840.0,
+              4503820.0
+            ],
+            [
+              726540.0,
+              4503820.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R18-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R18-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.935251798561151,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4503820.0
+            ],
+            [
+              726840.0,
+              4503520.0
+            ],
+            [
+              727140.0,
+              4503520.0
+            ],
+            [
+              727140.0,
+              4503820.0
+            ],
+            [
+              726840.0,
+              4503820.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R19-C12",
+      "properties": {
+        "asset_id": "PV-CAND-R19-C12",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725640.0,
+              4503520.0
+            ],
+            [
+              725533.8095238095,
+              4503520.0
+            ],
+            [
+              725540.0,
+              4503510.0
+            ],
+            [
+              725640.0,
+              4503230.0
+            ],
+            [
+              725640.0,
+              4503520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R19-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R19-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4503220.0
+            ],
+            [
+              725940.0,
+              4503520.0
+            ],
+            [
+              725640.0,
+              4503520.0
+            ],
+            [
+              725640.0,
+              4503230.0
+            ],
+            [
+              725654.0,
+              4503220.0
+            ],
+            [
+              725940.0,
+              4503220.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R19-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R19-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4503520.0
+            ],
+            [
+              725940.0,
+              4503220.0
+            ],
+            [
+              726240.0,
+              4503220.0
+            ],
+            [
+              726240.0,
+              4503520.0
+            ],
+            [
+              725940.0,
+              4503520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R19-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R19-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4503520.0
+            ],
+            [
+              726240.0,
+              4503220.0
+            ],
+            [
+              726540.0,
+              4503220.0
+            ],
+            [
+              726540.0,
+              4503520.0
+            ],
+            [
+              726240.0,
+              4503520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R19-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R19-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9831649831649831,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4503520.0
+            ],
+            [
+              726540.0,
+              4503220.0
+            ],
+            [
+              726840.0,
+              4503220.0
+            ],
+            [
+              726840.0,
+              4503520.0
+            ],
+            [
+              726540.0,
+              4503520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R19-C17",
+      "properties": {
+        "asset_id": "PV-CAND-R19-C17",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.8974358974358975,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726840.0,
+              4503520.0
+            ],
+            [
+              726840.0,
+              4503220.0
+            ],
+            [
+              727140.0,
+              4503220.0
+            ],
+            [
+              727140.0,
+              4503520.0
+            ],
+            [
+              726840.0,
+              4503520.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R20-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R20-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4502920.0
+            ],
+            [
+              725940.0,
+              4503220.0
+            ],
+            [
+              725654.0,
+              4503220.0
+            ],
+            [
+              725710.0,
+              4503180.0
+            ],
+            [
+              725710.0,
+              4503100.0
+            ],
+            [
+              725780.0,
+              4503060.0
+            ],
+            [
+              725780.0,
+              4502940.0
+            ],
+            [
+              725800.0,
+              4502920.0
+            ],
+            [
+              725940.0,
+              4502920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R20-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R20-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4503220.0
+            ],
+            [
+              725940.0,
+              4502920.0
+            ],
+            [
+              726240.0,
+              4502920.0
+            ],
+            [
+              726240.0,
+              4503220.0
+            ],
+            [
+              725940.0,
+              4503220.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R20-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R20-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4503220.0
+            ],
+            [
+              726240.0,
+              4502920.0
+            ],
+            [
+              726540.0,
+              4502920.0
+            ],
+            [
+              726540.0,
+              4503220.0
+            ],
+            [
+              726240.0,
+              4503220.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R20-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R20-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9544715447154472,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4503220.0
+            ],
+            [
+              726540.0,
+              4502920.0
+            ],
+            [
+              726840.0,
+              4502920.0
+            ],
+            [
+              726840.0,
+              4503220.0
+            ],
+            [
+              726540.0,
+              4503220.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R21-C13",
+      "properties": {
+        "asset_id": "PV-CAND-R21-C13",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              725940.0,
+              4502920.0
+            ],
+            [
+              725800.0,
+              4502920.0
+            ],
+            [
+              725840.0,
+              4502880.0
+            ],
+            [
+              725840.0,
+              4502810.0
+            ],
+            [
+              725940.0,
+              4502630.0
+            ],
+            [
+              725940.0,
+              4502920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R21-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R21-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4502620.0
+            ],
+            [
+              726240.0,
+              4502920.0
+            ],
+            [
+              725940.0,
+              4502920.0
+            ],
+            [
+              725940.0,
+              4502630.0
+            ],
+            [
+              725945.5555555555,
+              4502620.0
+            ],
+            [
+              726240.0,
+              4502620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R21-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R21-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4502920.0
+            ],
+            [
+              726240.0,
+              4502620.0
+            ],
+            [
+              726540.0,
+              4502620.0
+            ],
+            [
+              726540.0,
+              4502920.0
+            ],
+            [
+              726240.0,
+              4502920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R21-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R21-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.921146953405018,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4502920.0
+            ],
+            [
+              726540.0,
+              4502620.0
+            ],
+            [
+              726840.0,
+              4502620.0
+            ],
+            [
+              726840.0,
+              4502920.0
+            ],
+            [
+              726540.0,
+              4502920.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R22-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R22-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 1.0,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4502320.0
+            ],
+            [
+              726240.0,
+              4502620.0
+            ],
+            [
+              725945.5555555555,
+              4502620.0
+            ],
+            [
+              726040.0,
+              4502450.0
+            ],
+            [
+              726070.0,
+              4502320.0
+            ],
+            [
+              726240.0,
+              4502320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R22-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R22-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.98625,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4502620.0
+            ],
+            [
+              726240.0,
+              4502320.0
+            ],
+            [
+              726540.0,
+              4502320.0
+            ],
+            [
+              726540.0,
+              4502620.0
+            ],
+            [
+              726240.0,
+              4502620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R22-C16",
+      "properties": {
+        "asset_id": "PV-CAND-R22-C16",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.5555555555555556,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4502620.0
+            ],
+            [
+              726540.0,
+              4502320.0
+            ],
+            [
+              726840.0,
+              4502320.0
+            ],
+            [
+              726840.0,
+              4502620.0
+            ],
+            [
+              726540.0,
+              4502620.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R23-C14",
+      "properties": {
+        "asset_id": "PV-CAND-R23-C14",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9988888888888889,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4502020.0
+            ],
+            [
+              726240.0,
+              4502320.0
+            ],
+            [
+              726070.0,
+              4502320.0
+            ],
+            [
+              726160.0,
+              4502260.0
+            ],
+            [
+              726150.0,
+              4502170.0
+            ],
+            [
+              726200.0,
+              4502090.0
+            ],
+            [
+              726200.0,
+              4502030.0
+            ],
+            [
+              726208.75,
+              4502020.0
+            ],
+            [
+              726240.0,
+              4502020.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R23-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R23-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9455645161290323,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726240.0,
+              4502320.0
+            ],
+            [
+              726240.0,
+              4502020.0
+            ],
+            [
+              726540.0,
+              4502020.0
+            ],
+            [
+              726540.0,
+              4502320.0
+            ],
+            [
+              726240.0,
+              4502320.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PV-CAND-R24-C15",
+      "properties": {
+        "asset_id": "PV-CAND-R24-C15",
+        "candidate_status": "unverified_satellite_candidate",
+        "source": "satellite_candidate_grid_cell",
+        "candidate_fraction": 0.9294117647058824,
+        "grid_cell_m": 300
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              726540.0,
+              4502020.0
+            ],
+            [
+              726240.0,
+              4502020.0
+            ],
+            [
+              726240.0,
+              4501984.285714285
+            ],
+            [
+              726270.0,
+              4501950.0
+            ],
+            [
+              726270.0,
+              4501890.0
+            ],
+            [
+              726310.0,
+              4501880.0
+            ],
+            [
+              726460.0,
+              4501970.0
+            ],
+            [
+              726540.0,
+              4501970.0
+            ],
+            [
+              726540.0,
+              4502020.0
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

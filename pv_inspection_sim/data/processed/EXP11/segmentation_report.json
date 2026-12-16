@@ -1,0 +1,18 @@
+{
+  "data_source": "Sentinel-2 L2A RGB + Copernicus DEM GLO-30 DSM + satellite-derived estimated boundary",
+  "candidate_unit_count": 100,
+  "candidate_pixels": 111093,
+  "boundary_pixels": 125373,
+  "candidate_fraction_within_boundary": 0.886099877964155,
+  "cell_size_m": 300,
+  "darkness_value_threshold": 120,
+  "minimum_candidate_fraction_per_cell": 0.3,
+  "manual_units_path": null,
+  "dem_valid_fraction": 1.0,
+  "warnings": [
+    "estimated boundary is not an official cadastral survey",
+    "candidate regions are not verified electrical arrays",
+    "10 m imagery cannot resolve individual modules",
+    "DEM is a 2011-2015 DSM and does not represent current structures or construction changes"
+  ]
+}
