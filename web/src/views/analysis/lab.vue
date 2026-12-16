@@ -17,7 +17,8 @@
                   :model-value="p[k]"
                   :min="LAB_FIELDS[k][2]"
                   :max="LAB_FIELDS[k][3]"
-                  :precision="0"
+                  :precision="k === 'window' ? 1 : 0"
+                  :disabled="useWeather && k === 'window'"
                   controls-position="right"
                   style="width: 100%"
                   @update:model-value="val => values[k] = val"
@@ -32,6 +33,11 @@
             <el-option v-for="(name, i) in LAB_ROADS" :key="i" :label="name" :value="i" />
           </el-select>
         </div>
+        <div class="road-row">
+          <span class="road-label">采用真实气象</span>
+          <el-switch v-model="useWeather" aria-label="采用真实气象" />
+        </div>
+        <p class="pv-note road-note">{{ weatherNote }}</p>
         <p class="pv-note road-note">软基区车辆停在硬化路口。飞行保留 20% 续航，周转 12 分钟，按最早空闲机巢分配。模拟任务不会下发给设备。</p>
       </pv-panel-card>
 
@@ -96,6 +102,8 @@
 import useStationStore from '@/store/modules/station'
 import { LAB_FIELDS, LAB_GROUPS, LAB_ROADS, labParams, labRoute, calculateLab, summarizeLab } from '@/utils/lab'
 import { downloadJson } from '@/utils/download'
+import { getWeatherSeries } from '@/api/weather'
+import { planningSummary, planningBadge } from '@/utils/weather'
 
 const station = useStationStore()
 
@@ -103,7 +111,40 @@ const station = useStationStore()
 const values = reactive({})
 const openGroups = ref(['场站与人员', '飞行与地形'])
 
-const p = computed(() => labParams(values, station.kpi.capacityMw))
+/* ---------- 真实气象（可选，默认关闭，不影响既有假设口径） ---------- */
+const useWeather = ref(false)
+const weatherSeries = ref(null)
+const wxSummary = computed(() => planningSummary(weatherSeries.value))
+const weatherNote = computed(() => {
+  if (!useWeather.value) return '真实气象未启用，按手填“日可飞小时”测算。'
+  const badge = planningBadge(wxSummary.value)
+  return wxSummary.value?.avgFlyable == null
+    ? badge
+    : `${badge}。“日可飞小时”已按预报推导为 ${p.value.window} h。`
+})
+
+async function loadWeather() {
+  try {
+    const res = await getWeatherSeries()
+    weatherSeries.value = res.data
+  } catch {
+    weatherSeries.value = null
+  }
+}
+
+function onWeatherToggle(on) {
+  if (on) loadWeather()
+}
+
+const p = computed(() => {
+  const base = labParams(values, station.kpi.capacityMw)
+  if (useWeather.value && wxSummary.value?.avgFlyable != null) {
+    // 用预报推导的日均可飞小时替代手填值，限幅在参数允许范围内
+    const w = Math.max(0, Math.min(LAB_FIELDS.window[3], Math.round(wxSummary.value.avgFlyable * 10) / 10))
+    return { ...base, window: w }
+  }
+  return base
+})
 const rows = computed(() => calculateLab(p.value, station.road, station.scenario))
 const summary = computed(() => summarizeLab(rows.value, p.value))
 const plan = computed(() => rows.value[2])
@@ -141,8 +182,18 @@ function resetAssumptions() {
 }
 
 function exportLab() {
-  downloadJson({ parameters: p.value, road: station.road, plans: rows.value }, '巡检调度模拟.json')
+  downloadJson(
+    {
+      parameters: p.value,
+      road: station.road,
+      weather: useWeather.value ? wxSummary.value : null,
+      plans: rows.value
+    },
+    '巡检调度模拟.json'
+  )
 }
+
+onMounted(() => loadWeather())
 </script>
 
 <style lang="scss" scoped>

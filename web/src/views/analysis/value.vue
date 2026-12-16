@@ -22,7 +22,28 @@
           />
         </el-form-item>
       </el-form>
+      <div class="road-row value-weather-row">
+        <span class="road-label">采用真实气象</span>
+        <el-switch v-model="useWeather" aria-label="采用真实气象" />
+      </div>
+      <p class="pv-note">{{ weatherNote }}</p>
       <p class="pv-note">仅当前会话有效。人时和里程手工输入。请避免架次和分钟费用重复计费，未计清洗收益。</p>
+    </pv-panel-card>
+
+    <!-- 气象影响（开启真实气象后显示） -->
+    <pv-panel-card v-if="useWeather" title="气象影响" tag="未来 5 天预报口径">
+      <p class="pv-note">{{ weatherBadge }}</p>
+      <p v-if="roundsCap != null" class="pv-note">
+        每轮需可飞 {{ perRoundHours.toFixed(1) }} h，预报可支撑年轮数上限约 {{ roundsCap }} 轮；
+        {{ roundsCap < roundValue ? `已按较小值 ${roundsCap} 轮计` : '未成为约束，按设定轮数计' }}。
+      </p>
+      <p v-if="wxSummary?.rainDays" class="pv-note">
+        未来 {{ wxSummary.rainDays }} 天有有效降雨（合计 {{ wxSummary.rainMmTotal }} mm），
+        降雨可自然去灰，可结合
+        <el-button link type="primary" @click="router.push('/analysis/cleaning')">积灰清洗决策</el-button>
+        评估等雨延后清洗。
+      </p>
+      <p class="pv-note">夜间与低辐照不作放飞限制；口径与气象监测页一致。</p>
     </pv-panel-card>
 
     <div class="pv-stack value-result">
@@ -59,17 +80,55 @@
 <script setup name="Value">
 import { VALUE_PARAMS, valueMax, valueStep, computeValue } from '@/utils/valueLab'
 import { num } from '@/utils/format'
+import { getWeatherSeries } from '@/api/weather'
+import { planningSummary, planningBadge } from '@/utils/weather'
 
 const router = useRouter()
 
 // [[名称, 数值], ...]，与 VALUE_PARAMS 同序；仅当前会话有效
 const params = ref(VALUE_PARAMS.map(x => [...x]))
 
-const r = computed(() => computeValue(params.value))
+/* ---------- 真实气象（可选，默认关闭） ---------- */
+const useWeather = ref(false)
+const weatherSeries = ref(null)
+const wxSummary = computed(() => planningSummary(weatherSeries.value))
+const weatherBadge = computed(() => planningBadge(wxSummary.value))
+
+const paramValue = name => params.value.find(([k]) => k === name)?.[1] ?? 0
+// 每轮需要无人机可飞小时 = 架次 × 飞行分钟 / 60
+const perRoundHours = computed(() => (paramValue('架次') * paramValue('飞行分钟')) / 60)
+// 预报可支撑年轮数上限 = 日均可飞小时 × 365 ÷ 每轮可飞小时
+const roundsCap = computed(() => {
+  if (!useWeather.value || wxSummary.value?.avgFlyable == null || perRoundHours.value <= 0) return null
+  return Math.floor((wxSummary.value.avgFlyable * 365) / perRoundHours.value)
+})
+const roundValue = computed(() => paramValue('年轮数'))
+const weatherNote = computed(() => (useWeather.value ? '真实气象已启用：年轮数按预报可支撑上限封顶。' : '真实气象未启用，全部按手填假设测算。'))
+
+const r = computed(() => {
+  if (roundsCap.value != null && roundsCap.value < roundValue.value) {
+    return computeValue(params.value.map(([k, v]) => [k, k === '年轮数' ? roundsCap.value : v]))
+  }
+  return computeValue(params.value)
+})
+
+async function loadWeather() {
+  try {
+    const res = await getWeatherSeries()
+    weatherSeries.value = res.data
+  } catch {
+    weatherSeries.value = null
+  }
+}
 
 function setParam(i, val) {
   params.value[i][1] = val
 }
+
+watch(useWeather, on => {
+  if (on) loadWeather()
+})
+onMounted(() => loadWeather())
 
 // valueStep 的 'any' 表示不限制步进；el-input-number 需要数值步长
 function stepOf(name) {
@@ -78,6 +137,19 @@ function stepOf(name) {
 </script>
 
 <style lang="scss" scoped>
+.value-weather-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+
+  .road-label {
+    font-size: var(--pv-size);
+    color: var(--text-regular);
+  }
+}
+
 .value-result {
   margin-top: var(--space-4);
 }

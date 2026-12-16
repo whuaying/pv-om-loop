@@ -9,7 +9,9 @@ import {
   alertTag,
   sourceLine,
   mobileWeatherLine,
-  mobileWorkStatus
+  mobileWorkStatus,
+  planningSummary,
+  planningBadge
 } from '../src/utils/weather.js'
 
 test('windLevel 蒲福风级边界', () => {
@@ -96,4 +98,45 @@ test('mobileWorkStatus 作业状态与最严预警', () => {
   assert.equal(held.flightOk, false)
   assert.equal(held.cleaningOk, false)
   assert.equal(held.worst, '沙尘暴橙色预警') // 黄色不提示，取最严的橙
+})
+
+test('planningSummary 规划口径汇总', () => {
+  const series = {
+    operational: {
+      windows24: Array.from({ length: 24 }, (_, i) => ({ flightOk: i > 4 && i < 18, cleaningOk: i > 3 && i < 19 })),
+      hours120: Array.from({ length: 120 }, (_, i) => i < 10 ? false : true)
+    },
+    daily: [
+      { flyableHours: 12, rainMm: 5.2, alertKinds: ['rain'] },
+      { flyableHours: 10, rainMm: 0, alertKinds: [] },
+      { flyableHours: 8, rainMm: 3, alertKinds: ['sandstorm'] }
+    ]
+  }
+  const s = planningSummary(series)
+  assert.equal(s.flyableToday, 13) // 5..17 共 13 小时
+  assert.equal(s.cleanToday, 15)
+  assert.equal(s.avgFlyable, 10) // (12+10+8)/3
+  assert.equal(s.rainDays, 2)
+  assert.equal(s.rainMmTotal, 8.2)
+  assert.equal(s.dustDays, 1)
+  assert.equal(s.badStart, 0)
+  assert.equal(s.badHours, 10)
+  // fixture 未带 ts 字段时 startTs 允许为空串
+  assert.equal(s.startTs, '')
+})
+
+test('planningSummary 空数据与全绿', () => {
+  const empty = planningSummary({})
+  assert.equal(empty.avgFlyable, null)
+  assert.equal(empty.badHours, 0)
+  const allOk = planningSummary({ operational: { windows24: Array.from({ length: 24 }, () => ({ flightOk: true, cleaningOk: true })), hours120: Array(120).fill(true) } })
+  assert.equal(allOk.badStart, null)
+  assert.equal(allOk.badHours, 0)
+  assert.equal(allOk.flyableToday, 24)
+})
+
+test('planningBadge 文案', () => {
+  assert.match(planningBadge(null), /不可用/)
+  assert.match(planningBadge({ avgFlyable: 9.5, rainDays: 1, rainMmTotal: 5.2, dustDays: 0, badHours: 0 }), /9\.5 h/)
+  assert.match(planningBadge({ avgFlyable: 9.5, rainDays: 1, rainMmTotal: 5.2, dustDays: 1, badHours: 6 }), /6 h 不可作业/)
 })

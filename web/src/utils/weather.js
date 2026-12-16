@@ -96,3 +96,51 @@ export function mobileWorkStatus(w = {}) {
     worst: worst ? worst.title : ''
   }
 }
+
+/**
+ * 规划摘要：从 /api/weather/series 提取调度测算 / 驾驶舱关心的气象口径。
+ * 纯函数：{ flyableToday, cleanToday, avgFlyable, rainDays, rainMmTotal, dustDays, badStart, badHours, startTs }
+ * @param series getWeatherSeries() 的 data
+ */
+export function planningSummary(series = {}) {
+  const op = series.operational || {}
+  const windows = op.windows24 || []
+  const hours120 = op.hours120 || []
+  const flyableToday = windows.filter(c => c.flightOk).length
+  const cleanToday = windows.filter(c => c.cleaningOk).length
+  let badStart = -1
+  let badHours = 0
+  hours120.forEach((ok, i) => {
+    if (!ok) {
+      if (badStart < 0) badStart = i
+      badHours++
+    }
+  })
+  const daily = series.daily || []
+  const flyableDays = daily.map(d => d.flyableHours).filter(Number.isFinite)
+  const avgFlyable = flyableDays.length ? flyableDays.reduce((a, b) => a + b, 0) / flyableDays.length : null
+  const rainDays = daily.filter(d => d.rainMm > 0).length
+  const rainMmTotal = daily.reduce((a, d) => a + (d.rainMm > 0 ? d.rainMm : 0), 0)
+  const dustDays = daily.filter(d => (d.alertKinds || []).includes('sandstorm')).length
+  return {
+    flyableToday,
+    cleanToday,
+    avgFlyable,
+    rainDays,
+    rainMmTotal,
+    dustDays,
+    badStart: badHours ? badStart : null,
+    badHours,
+    startTs: windows[0]?.ts || series.asOf || ''
+  }
+}
+
+/** 规划摘要一行文案（调度测算 / 驾驶舱共用） */
+export function planningBadge(summary) {
+  if (!summary || summary.avgFlyable == null) return '气象数据不可用，仍按手填假设测算'
+  const bits = [`未来 5 天日均可飞 ${summary.avgFlyable.toFixed(1)} h`]
+  if (summary.rainDays) bits.push(`${summary.rainDays} 天降雨（合计 ${summary.rainMmTotal} mm）`)
+  if (summary.dustDays) bits.push(`${summary.dustDays} 天沙尘`)
+  bits.push(summary.badHours ? `未来 ${summary.badHours} h 不可作业` : '预报期内全程可作业')
+  return bits.join(' · ')
+}
