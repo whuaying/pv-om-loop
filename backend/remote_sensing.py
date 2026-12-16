@@ -15,6 +15,7 @@ import json
 import math
 import os
 import struct
+import sys
 import time
 import urllib.request
 import zlib
@@ -313,8 +314,9 @@ def run_pipeline(site, search=None, fetch_factory=http_fetch, pad_m=500, decimat
     if overview:
         try:
             _write_overview(px0, py0, px1, py1, bands, site)
-        except Exception:
-            pass
+        except Exception as exc:
+            # 概览图是附属产物，失败不阻塞统计缓存，但要可见以便修复
+            print(f"概览图生成失败：{exc!r}", file=sys.stderr)
     if cache:
         save_cache(result)
     return result
