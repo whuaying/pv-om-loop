@@ -31,6 +31,7 @@
               <span class="pv-mono">{{ o.code }}</span> · {{ o.priority }} ·
               <pv-status-tag :status="o.status" />
             </div>
+            <div v-if="o.zone" class="pv-proof">仅限 {{ o.zone }} · 预算 {{ o.estimate.cost.toFixed(2) }} 元 · {{o.estimate.water}} m³ <field-record :order="o" :key="o.id" /></div>
             <div class="pv-nav-row">
               <div class="pv-nav-text">
                 <b>{{ nav.distanceM ?? '—' }} 米 · 约 {{ nav.etaMin ?? '—' }} 分钟</b>
@@ -113,6 +114,7 @@
 
 <script setup name="Mobile">
 import { ElMessage } from 'element-plus'
+import FieldRecord from '@/components/FieldRecord.vue'
 import useStationStore from '@/store/modules/station'
 import { queueLength } from '@/utils/offlineQueue'
 import { labRoute } from '@/utils/lab'
@@ -142,7 +144,10 @@ const steps = computed(() => {
 })
 
 // 场内导航：随道路通行状态与 A05/A06 清洁通道变化
-const nav = computed(() => labRoute(station.road, o.value?.stringId === 'A05/A06'))
+const nav = computed(() => {
+ const info=labRoute(station.road, o.value?.kind==='dust')
+ return o.value?.zone ? {...info,route:info.route.replace('A05/A06',o.value.zone)}:info
+})
 
 function showNav() {
   ElMessage.info(nav.value.route)

@@ -23,6 +23,10 @@
           />
         </el-form-item>
       </el-form>
+      <el-form label-position="top" class="pv-params">
+        <el-form-item label="道路通行"><el-select v-model="station.road"><el-option v-for="(v,i) in ['通畅','绕行 · 运输费 ×1.84','中断']" :key="i" :value="i" :label="v"/></el-select></el-form-item>
+        <el-form-item v-for="(label,k) in resources" :key="k" :label="label"><el-input-number v-model="params[k]" :min="k==='minutes'?1:0" :max="100000" :precision="k==='waterLimit'?2:0" controls-position="right"/></el-form-item>
+      </el-form>
       <el-collapse class="pv-more">
         <el-collapse-item title="清洗成本、用水与降雨情景" name="more">
           <el-form label-position="top" class="pv-params">
@@ -75,6 +79,11 @@
         </div>
         <div class="pv-proof">{{ proofText }}</div>
         <p class="pv-note">{{ resultNote }}</p>
+        <p v-if="!result.full.feasible" class="pv-note">全部清洗超出本次资源或道路限制，仅作假设对照。每组同时使用一台设备。</p>
+        <p class="pv-note">本轮已登记或预留 {{num(result.reservedWater)}} m³、{{result.reservedMinutes}} 分钟。复飞通过前可返工。分区工单只确认当日方案。</p>
+        <p class="pv-note">天气敏感性 · {{ sensitivity }}。采用两种假设，不代表降雨概率。</p>
+        <el-button v-hasPermi="['order:transition']" type="primary" :loading="saving" :disabled="!ctx?.site || !ctx.forecast || station.offline || result.best.day!==0 || loading" @click="submit">确认当日分区工单</el-button>
+        <el-button @click="router.push('/diagnosis/orders')">查看工单</el-button>
       </pv-panel-card>
 
       <!-- 方阵收益排序 -->
@@ -99,7 +108,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <p class="pv-note table-note">同一时刻按基准电流归一化功率，与正常参考串中位数比较。仅积灰告警区估算可恢复电量。故障、高温与缺测区排除。每区 {{ num(result.cost) }} 元，运输 {{ num(params.transport) }} 元每次另扣。</p>
+        <p class="pv-note table-note">同一时刻按基准电流归一化功率，与正常参考串中位数比较。仅积灰告警区估算可恢复电量。故障、高温与缺测区排除。每区 {{ num(result.cost) }} 元，运输 {{ num(params.transport*(station.road===1?1.84:1)) }} 元每次另扣。</p>
       </pv-panel-card>
 
       <!-- 方案比较 -->
@@ -113,7 +122,11 @@
           <el-table-column prop="net" label="净收益 · 元" min-width="100" />
         </el-table>
         <p v-else>无可评估区域</p>
-        <el-collapse class="pv-more">
+        <el-form label-position="top" class="pv-params">
+        <el-form-item label="道路通行"><el-select v-model="station.road"><el-option v-for="(v,i) in ['通畅','绕行 · 运输费 ×1.84','中断']" :key="i" :value="i" :label="v"/></el-select></el-form-item>
+        <el-form-item v-for="(label,k) in resources" :key="k" :label="label"><el-input-number v-model="params[k]" :min="k==='minutes'?1:0" :max="100000" :precision="k==='waterLimit'?2:0" controls-position="right"/></el-form-item>
+      </el-form>
+      <el-collapse class="pv-more">
           <el-collapse-item title="逐日收益与降雨依据" name="daily">
             <el-table :data="dailyRows">
               <el-table-column prop="day" label="周期日" min-width="70" />
@@ -134,13 +147,17 @@
 import useStationStore from '@/store/modules/station'
 import { getContext } from '@/api/v1'
 import { CLEANING_FIELDS, CLEANING_DEFAULTS, calculateCleaning } from '@/utils/cleaning'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { post } from '@/utils/request'
 import { num } from '@/utils/format'
 
 const router = useRouter()
 const station = useStationStore()
 
 // 参数仅本次会话保留：页签切回不重置
-const params = reactive({ ...CLEANING_DEFAULTS })
+const resources={waterLimit:'供水上限 m³', crews:'班组数', machines:'设备数',shift:'每组可用分钟',minutes:'每区作业分钟'}
+const params = reactive({ ...CLEANING_DEFAULTS,waterLimit:10,crews:1,machines:1,shift:480,minutes:60 })
+const saving=ref(false)
 const useHistory = ref(true)
 const ctx = ref(null)
 const loading = ref(false)
@@ -166,17 +183,18 @@ async function load() {
   }
 }
 
-const invalid = computed(() => params.rainDay > params.days)
+const invalid = computed(() => params.rainDay > params.days || !Number.isInteger(params.days) || !Number.isInteger(params.rainDay) || Object.values(params).some(x=>!Number.isFinite(x)))
 
 const result = computed(() => {
   if (!station.data || invalid.value) return null
-  return calculateCleaning(station.data, params, ctx.value, useHistory.value)
+  return calculateCleaning(station.data, {...params, road:station.road}, ctx.value, useHistory.value)
 })
 
 const resultTitle = computed(() => {
   const r = result.value
   if (!r) return ''
   if (!r.eligible.length) return '等待有效采样'
+  if(station.road===2) return '道路中断，暂缓地面清洗'
   if (!station.scenario.dust) return '当前无积灰告警'
   if (r.best.day === null) return '本周期暂缓清洗'
   return r.best.day === 0 ? '本轮立即清洗' : `建议第 ${r.best.day + 1} 天清洗`
@@ -235,7 +253,7 @@ function adviceOf(row) {
 const compareRows = computed(() => {
   const r = result.value
   if (!r) return []
-  const list = [['不洗', r.none], ['全部可评估区立即洗', r.full], ['按区立即洗', r.plans[0]]]
+  const list = [['不洗', r.none], [r.full.feasible?'全部可评估区立即洗':'全洗假设（不可执行）', r.full], ['按区立即洗', r.plans[0]]]
   const later = r.plans.length > 1 ? r.plans.slice(1).sort((a, b) => b.net - a.net)[0] : null
   if (later) list.push([`延后至第 ${later.day + 1} 天`, later])
   return list.map(([name, t]) => ({ name, range: namesOf(t), kwh: num(t.kwh), water: num(t.water), spend: num(t.spend), net: num(t.net) }))
@@ -253,6 +271,27 @@ const dailyRows = computed(() => {
   }))
 })
 
+const sensitivity=computed(()=>[0,1].map(rainDay=>{
+  const test=calculateCleaning(station.data,{...params,road:station.road,rainDay,rain:Math.max(1,params.threshold)},null,useHistory.value).best
+  return (rainDay?'首日有效雨':'无有效雨')+' '+(test.day===null?'不洗':'第'+(test.day+1)+'天 '+namesOf(test))
+}).join(' / '))
+async function submit(){
+  const t=result.value.best
+  const body={requestId:Date.now()+'-'+Math.random(),day:t.day,alarmId:station.data.scenarioEvents.dust,
+    assetRevision:station.data.assetBook.revision,siteRevision:ctx.value.siteRevision,weatherRevision:ctx.value.forecast?.revision,
+    params:{...params},useHistory:useHistory.value,road:station.road,selected:t.selected.map(x=>({id:x.id,kwh:x.daily.reduce((a,b)=>a+b,0),loss:x.loss,eff:x.eff}))}
+  saving.value=true
+  try{
+    await ElMessageBox.confirm('仅处理 '+namesOf(t)+'，预计用水 '+num(t.water)+' m³，预算 '+num(t.spend)+' 元。未选区域保留待办。','确认分区范围')
+    if(body.road!==station.road)throw Error('道路状态已变化')
+    const ids=await post('/api/v1/cleaning/commit',body)
+    await station.refresh(true)
+    station.selectedWO=ids[0]
+    ElMessage.success('已生成 '+ids.length+' 张分区工单')
+    router.push('/diagnosis/orders')
+  }catch(e){if(e?.message)ElMessage.error(e.message)}
+  finally{saving.value=false}
+}
 onMounted(load)
 // keep-alive 页签切回时刷新预报
 onActivated(load)

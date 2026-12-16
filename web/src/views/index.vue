@@ -5,7 +5,7 @@
       <div class="welcome-text">
         <h2 class="welcome-title">
           {{ station.baseName || '光伏基地运行总览' }}
-          <span class="welcome-badge">V4.2</span>
+          <span class="welcome-badge">V4.4</span>
         </h2>
         <p class="welcome-desc">
           光伏装机 {{ kpi.capacityMw }} MW　·　{{ arrays.length }} 个方阵　·　{{ strings.length }} 路组串　·　目标巡检周期 {{ kpi.targetCycleDays }} 天

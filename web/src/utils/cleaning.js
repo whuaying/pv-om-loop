@@ -75,6 +75,9 @@ export function calculateCleaning(s, p, ctx, history = true) {
     .filter(o => o.kind === 'dust' && o.status === '已关闭' && o.verifyPassed && o.recoveryMetrics?.washSample)
     .sort((a, b) => b.closedAt.localeCompare(a.closedAt))
   const weather = rainDays(p, ctx)
+  const previous=s.workOrders.filter(o=>o.zone && o.alarmId && o.alarmId===s.scenarioEvents?.dust && o.estimate && o.snapshot?.params)
+  const reservedWater=previous.reduce((total,o)=>total+(o.actual?.water??o.estimate.water),0)
+  const reservedMinutes=previous.reduce((total,o)=>total+o.snapshot.params.minutes,0)
   const cost = p.labor + p.equipment + p.water * p.waterPrice + p.power
   const rows = s.arrays.map(a => {
     const g = s.strings.filter(x => x.arrayId === a.id)
@@ -84,7 +87,8 @@ export function calculateCleaning(s, p, ctx, history = true) {
           : g.some(x => x.temperature >= p.heat) ? '先复核高温' : !(ref > 0) ? '缺少对照' : ''
     if (block) return { id: a.id, block }
     const loss = Math.max(0, 1 - median(g.map(ratio)) / ref)
-    const candidate = areas.includes(a.id) && s.scenario.dust
+    const candidate = (s.scenario.dirty ?? areas).includes(a.id) && s.scenario.dust
+    if (candidate && s.workOrders.some(o => o.kind === 'dust' && o.status !== '已关闭' && (!o.zone || o.zone === a.id))) return { id:a.id, block:'已有清洗工单' }
     const record = records.find(o => Number.isFinite(o.recoveryMetrics.washSample[a.id]?.efficiency))
     const eff = history && record ? record.recoveryMetrics.washSample[a.id].efficiency : p.eff / 100
     return { id: a.id, loss, candidate, eff, record: history ? record?.code : null }
@@ -112,15 +116,19 @@ export function calculateCleaning(s, p, ctx, history = true) {
       const gain = sum(daily) * p.price
       return { ...r, daily, gain, margin: gain - cost }
     }).sort((a, b) => b.margin - a.margin)
-    const selected = all ? options : options.filter(r => r.candidate && r.margin > 0)
+    // Costs and resource requirements are identical per zone. Sorted prefix is optimal.
+    const capacity = Math.min(p.crews ?? 1, p.machines ?? 1) * Math.floor((p.shift ?? 480) / (p.minutes ?? 60))
+    const waterCapacity = p.water ? Math.floor(((p.waterLimit ?? Infinity)-reservedWater+1e-8)/p.water) : Infinity
+    const limit = p.road===2 ? 0 : Math.max(0, Math.min(capacity-Math.ceil(reservedMinutes/(p.minutes??60)),waterCapacity))
+    const selected = all ? options : options.filter(r => r.candidate && r.margin > 0).slice(0,limit)
     const daily = weather.map((_, i) => sum(selected.map(r => r.daily[i])))
-    const spend = selected.length ? selected.length * cost + p.transport : 0
-    return { day, options, selected, daily, kwh: sum(daily), spend, net: sum(daily) * p.price - spend, water: selected.length * p.water }
+    const spend = selected.length ? selected.length * cost + p.transport * (p.road === 1 ? 1.84 : 1) : 0
+    return { feasible:selected.length<=limit, day, options, selected, daily, kwh: sum(daily), spend, net: sum(daily) * p.price - spend, water: selected.length * p.water }
   }
 
   const plans = weather.map((_, day) => plan(day))
   const full = plan(0, true)
   const none = { day: null, selected: [], daily: weather.map(() => 0), kwh: 0, spend: 0, water: 0, net: 0 }
   const best = plans.reduce((a, b) => (b.net > a.net + 0.005 ? b : a), none)
-  return { rows, eligible, weather, cost, full, none, best, plans, records }
+  return { reservedWater, reservedMinutes, rows, eligible, weather, cost, full, none, best, plans, records }
 }

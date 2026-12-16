@@ -98,3 +98,20 @@ test('value: annual net saving and payback', () => {
   const zero = computeValue(VALUE_PARAMS.map(([n, v], i) => [n, (i === 2 || i === 5) ? 0 : v]))
   assert.equal(zero.payback, null)
 })
+
+test('zone resource bounds and shared trip cost',()=>{
+  const s=cleaningState()
+  for(const settings of [{waterLimit:5},{minutes:50,shift:90,crews:1,machines:3},{minutes:60,shift:60,crews:3,machines:1}]){
+    const r=calc(s,settings)
+    assert.deepEqual(r.best.selected.map(x=>x.id),['A05'])
+    assert.equal(r.full.feasible,false)
+  }
+  assert.equal(calc(s,{waterLimit:0}).best.day,null)
+  assert.equal(calc(s,{road:2}).best.day,null)
+  assert.equal(calc(s,{machines:0}).best.day,null)
+  assert.equal(calc(s,{road:1}).best.spend,1160+120*1.84)
+  s.scenario.dirty=['A06']
+  assert.deepEqual(calc(s).best.selected.map(x=>x.id),['A06'])
+  s.workOrders.push({zone:'A06',kind:'dust',status:'处理中'})
+  assert.equal(calc(s).best.day,null)
+})

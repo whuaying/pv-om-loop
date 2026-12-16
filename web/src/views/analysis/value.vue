@@ -6,8 +6,11 @@
       </template>
     </pv-page-header>
 
+    <el-button v-if="station.comparisonPlan" @click="applyPlan">用本批次人工与无人机全检工作量填入预算</el-button>
+    <plan-costs v-if="station.comparisonPlan" :plan="station.comparisonPlan" :rates="[2,5,7,9].map(i=>params[i][1])"/>
+    <el-alert v-else title="先在智能巡检决策预演排程，即可按计划工作量联动比较三种方案。" type="info" :closable="false"/>
     <!-- 可编辑投入假设 -->
-    <pv-panel-card title="同覆盖、同检出水平假设下的投入">
+    <pv-panel-card title="独立年度假设 · 单价同步至上方对照表">
       <el-form label-position="top" class="pv-params" @submit.prevent>
         <el-form-item v-for="(item, i) in params" :key="item[0]" :label="item[0]">
           <el-input-number
@@ -57,6 +60,10 @@
 </template>
 
 <script setup name="Value">
+import { ElMessage } from 'element-plus'
+import PlanCosts from '@/components/PlanCosts.vue'
+import useStationStore from '@/store/modules/station'
+const station=useStationStore()
 import { VALUE_PARAMS, valueMax, valueStep, computeValue } from '@/utils/valueLab'
 import { num } from '@/utils/format'
 
@@ -67,6 +74,11 @@ const params = ref(VALUE_PARAMS.map(x => [...x]))
 
 const r = computed(() => computeValue(params.value))
 
+function applyPlan(){
+  const [manual,air]=station.comparisonPlan.comparison
+  if(manual.missed.length||air.missed.length){ElMessage.warning('存在未覆盖区，不可比较');return}
+  for(const [i,v] of [[0,manual.hours],[1,air.hours],[3,manual.km],[4,air.km],[6,air.flights],[8,air.minutes]])params.value[i][1]=v
+}
 function setParam(i, val) {
   params.value[i][1] = val
 }

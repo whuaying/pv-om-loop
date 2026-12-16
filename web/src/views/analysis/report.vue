@@ -9,6 +9,15 @@
       </template>
     </pv-page-header>
 
+    <pv-panel-card title="分区清洗 · 周期收益核验" v-if="station.workOrders.some(o=>o.zone)">
+      <el-table :data="station.workOrders.filter(o=>o.zone)">
+        <el-table-column label="范围" min-width="150"><template #default="{row}">{{row.zone}} · {{row.status}}<br>{{row.code}}</template></el-table-column>
+        <el-table-column label="周期预测" min-width="145"><template #default="{row}">{{row.estimate.days}} 天 · {{fmt(row.estimate.kwh)}} kWh<br>净收益 {{fmt(row.estimate.net)}} 元</template></el-table-column>
+        <el-table-column label="执行记录" min-width="180"><template #default="{row}"><span v-if="row.actual">{{row.actual.personHours}} 人时 · {{row.actual.km}} km<br>{{row.actual.water}} m³ · {{row.actual.cost}} 元</span><span v-else>待登记</span></template></el-table-column>
+        <el-table-column label="人工核验（含负值）" min-width="180"><template #default="{row}"><span v-if="row.settlement">{{row.settlement.delta}} kWh · {{row.settlement.net}} 元<br>{{row.settlement.source}}</span><span v-else>待核验</span><field-record :order="row"/></template></el-table-column>
+      </el-table>
+      <p class="pv-note">工单关闭不自动确认电量。分区核验使用人工录入的同期对照，独立于下方演示日估算。</p>
+    </pv-panel-card>
     <!-- 核心指标 -->
     <div class="pv-grid pv-kpi-grid">
       <pv-kpi-card label="巡检周期" :value="cycleText" unit="天" />
@@ -20,7 +29,7 @@
     <div class="pv-grid">
       <!-- 本次模拟结果 -->
       <pv-panel-card class="pv-col-8" title="本次模拟结果 · 周期为规划目标" flush>
-        <pv-e-chart v-if="station.workOrders.length" :option="recoveryOption" :height="220" class="pv-report-chart" />
+        <pv-e-chart v-if="station.workOrders.some(o=>!o.zone)" :option="recoveryOption" :height="220" class="pv-report-chart" />
         <el-table :data="station.workOrders" size="small">
           <el-table-column label="工单" prop="code" min-width="140" />
           <el-table-column label="缺陷" min-width="160">
@@ -39,7 +48,7 @@
             </template>
           </el-table-column>
           <el-table-column label="恢复电量" width="110">
-            <template #default="{ row }">{{ row.status === '已关闭' ? (row.creditedKwh ?? row.lossKwhPerDay) + ' kWh/日' : '待验收' }}</template>
+            <template #default="{ row }">{{ row.zone ? '见周期核验' : row.status === '已关闭' ? (row.creditedKwh ?? row.lossKwhPerDay) + ' kWh/日' : '待验收' }}</template>
           </el-table-column>
           <el-table-column label="关闭时间" min-width="150">
             <template #default="{ row }">{{ row.closedAt || '—' }}</template>
@@ -65,6 +74,7 @@
 </template>
 
 <script setup name="Report">
+import FieldRecord from '@/components/FieldRecord.vue'
 import useStationStore from '@/store/modules/station'
 import { fmt } from '@/utils/format'
 import { useChartTheme } from '@/utils/chartTheme'
@@ -92,7 +102,7 @@ function printReport() {
 const chartTheme = useChartTheme()
 const recoveryOption = computed(() => {
   const t = chartTheme.value
-  const rows = station.workOrders
+  const rows = station.workOrders.filter(o=>!o.zone)
   return {
     grid: { left: 48, right: 16, top: 30, bottom: 28 },
     tooltip: {

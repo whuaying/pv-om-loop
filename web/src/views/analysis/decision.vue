@@ -11,6 +11,9 @@
     <div class="pv-toolbar">
       <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('fuse')">模拟低电流</el-button>
       <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('dust')">模拟积灰</el-button>
+      <el-select v-model="station.road" style="width:165px" aria-label="场内道路"><el-option v-for="(v,i) in ['主路通畅','北侧绕行','地面中断']" :key="i" :label="v" :value="i"/></el-select>
+      <el-select v-if="historyIds.length" :model-value="plan?.planId" @change="restorePlan" placeholder="历史巡检批次" style="width:180px"><el-option v-for="id in historyIds" :value="id" :key="id" :label="id"/></el-select>
+      <el-checkbox v-model="survey" @change="onDevices">全站周期普查</el-checkbox>
       <el-checkbox-group v-model="devices" class="pv-fleet" @change="onDevices">
         <el-checkbox-button v-for="d in ctx?.site?.fleet || []" :key="d.id" :value="d.id">{{ d.id }}</el-checkbox-button>
       </el-checkbox-group>
@@ -28,7 +31,7 @@
       <!-- 场地与路线 -->
       <pv-panel-card class="pv-col-7" title="场地与路线" :tag="ctx?.siteRevision || '等待加载'">
         <div v-if="site" class="pv-site-map">
-          <svg viewBox="-48 0 696 375" role="img" aria-label="局部米制场地与模拟往返路线">
+          <svg :viewBox="mapBox" role="img" aria-label="局部米制场地与模拟往返路线">
             <g v-for="a in site.arrays" :key="a.id">
               <rect
                 :x="a.center[0] - a.sizeM[0] / 2"
@@ -71,7 +74,7 @@
             <b>P{{ j.priority }}　{{ j.arrayId }}　{{ j.reason }}</b><br>
             {{ jobLine(j) }}{{ missionLine(j) }}
           </div>
-          <p>已覆盖 {{ plan.routes.length }} / {{ plan.jobs.length }} 项　预计 {{ plan.makespanSec }} 秒</p>
+          <p>计划覆盖 {{ plan.routes.length }} / {{ plan.jobs.length }} 项　预计 {{ plan.makespanSec }} 秒</p>
           <el-button
             v-if="plan.previewOnly && plan.routes.length && !plan.pending.length"
             v-hasPermi="['plans:commit']"
@@ -84,20 +87,36 @@
         <el-button link type="primary" @click="router.push('/analysis/cleaning')">查看清洗决策 →</el-button>
       </pv-panel-card>
 
+      <pv-panel-card v-if="plan?.required" class="pv-col-12" title="全站覆盖核对">
+        <p class="pv-proof">应检 {{plan.required.length}} 区 · 计划 {{planned.size}} 区 · 已完成 {{done.length}} 区 · 证据验收 {{accepted.length}} / {{plan.required.length}} 区</p>
+        <p>未验收 {{plan.required.filter(id=>!accepted.includes(id)).join('、')||'无'}} · {{plan.road===2?'地面中断，仅可空中复核':plan.road===1?'北侧绕行':'主路通畅'}}</p>
+        <p class="pv-note">模拟航迹只证明任务进度。须经人工核对全区资料，填写唯一证据编号后计入验收，系统不自动判读影像。</p>
+        <div v-for="m in finished" :key="m.id" class="pv-toolbar">
+          <b>{{m.target}}</b><span v-if="m.evidence">{{m.evidence.reference}} · {{m.evidence.ts}}</span>
+          <el-button v-else v-hasPermi="['plans:commit']" link type="primary" @click="accept(m)">登记覆盖证据</el-button>
+        </div>
+      </pv-panel-card>
+      <pv-panel-card v-if="ctx?.terrain && site" class="pv-col-12" title="地形与遥感核对">
+        <site-terrain :context="ctx"/>
+      </pv-panel-card>
+      <plan-costs class="pv-col-12" :plan="plan"/>
       <!-- 模块接入状态 -->
       <pv-panel-card class="pv-col-12" title="模块接入状态">
         <div class="pv-toolbar">
           <el-tag v-for="(v, k) in ctx?.modules || {}" :key="k" size="small" effect="plain">{{ k }} · {{ v === 'mock' ? '模拟' : v }}</el-tag>
         </div>
         <p>{{ forecastText }}</p>
-        <p class="pv-note">数据均按样例时钟联调。场地和设备编号待企业确认，降级时可返回原巡检任务。</p>
+        <p class="pv-note">按数据包时钟联调。场地和设备编号待企业确认，降级时可返回原巡检任务。</p>
       </pv-panel-card>
     </div>
   </div>
 </template>
 
 <script setup name="Decision">
-import { ElMessage } from 'element-plus'
+import SiteTerrain from '@/components/SiteTerrain.vue'
+import PlanCosts from '@/components/PlanCosts.vue'
+import { post } from '@/utils/request'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import useStationStore from '@/store/modules/station'
 import { getContext, getPlan, previewPlan, commitPlan } from '@/api/v1'
 import { errorMessage } from '@/utils/request'
@@ -107,11 +126,45 @@ const station = useStationStore()
 
 const ctx = ref(null)
 const plan = ref(null)
+const survey=ref(false)
+const historyIds=computed(()=>[...new Set(station.missions.map(m=>m.planId).filter(Boolean))])
+async function restorePlan(id){
+  try{
+    const {data:saved}=await getPlan(id)
+    if(saved.siteRevision!==ctx.value?.siteRevision)throw Error('场地版本已变化，无法在当前底图显示')
+    if(!busy.value && ctx.value){
+      survey.value=saved.jobs.some(j=>j.scenario==='survey')
+      devices.value=saved.available
+      plan.value=saved
+    }
+  }catch(e){error.value=errorMessage(e)}
+}
+watch([()=>ctx.value?.siteRevision,()=>historyIds.value[0]],([rev,id])=>{
+  if(rev && id && !plan.value && !busy.value)restorePlan(id)
+})
+const planned=computed(()=>new Set(plan.value.routes.map(r=>r.arrayId)))
+const finished=computed(()=>station.missions.filter(m=>plan.value?.planId && m.planId===plan.value.planId && m.status==='completed'))
+const done=computed(()=>[...new Set(finished.value.map(m=>m.target))])
+const accepted=computed(()=>[...new Set(finished.value.filter(m=>m.evidence).map(m=>m.target))])
+watch(plan,p=>{station.comparisonPlan=p})
+watch(()=>station.road,()=>{if(plan.value?.previewOnly)onDevices()})
+async function accept(m){
+  try{
+    const {value}=await ElMessageBox.prompt('确认已核查 '+m.target+' 全区覆盖，填写证据编号（模拟资料请标注）','覆盖验收',{inputPattern:/\S/})
+    await post('/api/v1/evidence',{id:m.id,reference:value,accepted:true})
+    await station.refresh(true)
+  }catch(e){if(e?.message)ElMessage.error(e.message)}
+}
 const devices = ref(['U01', 'U02'])
 const error = ref('')
 const busy = ref(false)
 
 const site = computed(() => ctx.value?.site || null)
+const mapBox=computed(()=>{
+ const pts=[...site.value.arrays.flatMap(a=>[-1,1].map(n=>[a.center[0]+n*a.sizeM[0]/2,a.center[1]+n*a.sizeM[1]/2])),...site.value.fleet.map(d=>d.dock)]
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
+ return [Math.min(...xs)-48,330-Math.max(...ys)-24,Math.max(...xs)-Math.min(...xs)+96,Math.max(...ys)-Math.min(...ys)+70].join(' ')
+})
 const planRoutes = computed(() => plan.value?.routes || [])
 const planTitle = computed(() => (plan.value?.planId ? '已派发 · ' + plan.value.planId : '巡检优先级'))
 // 与旧版口径一致：只统计“活动”状态下的低电流与积灰告警
@@ -134,12 +187,6 @@ async function load() {
     const res = await getContext()
     if (!res.data) throw Error('模块状态不可用')
     ctx.value = res.data
-    // 有进行中的协同排程任务时回显已保存的计划
-    const active = station.missions.find(m => m.planId && m.status !== 'completed')
-    if (active) {
-      const saved = await getPlan(active.planId)
-      if (saved.data?.siteRevision === ctx.value.siteRevision && !plan.value) plan.value = saved.data
-    }
   } catch {
     error.value = '场地数据加载失败，请重新加载。原巡检任务仍可使用。'
   }
@@ -152,7 +199,7 @@ async function run(action) {
   try {
     if (action === 'preview') {
       plan.value = null
-      plan.value = await previewPlan({ available: devices.value, siteRevision: ctx.value.siteRevision, assetRevision: ctx.value.assetRevision })
+      plan.value = await previewPlan({ survey:survey.value,road:station.road,available: devices.value, siteRevision: ctx.value.siteRevision, assetRevision: ctx.value.assetRevision })
       await station.refresh(true)
     } else if (action === 'commit') {
       plan.value = await commitPlan({

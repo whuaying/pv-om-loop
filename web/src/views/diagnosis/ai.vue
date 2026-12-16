@@ -1,24 +1,26 @@
 <template>
   <div class="app-container pv-page">
-    <pv-page-header title="AI 缺陷诊断与组件定位" description="可见光 + 红外 + 组串电气数据 + IV 曲线融合判定">
+    <pv-page-header title="AI 缺陷诊断与组件定位" description="按可用证据初筛 · 模拟巡检与外部判读">
       <template #actions>
         <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="station.trigger('fuse')">注入断路样本</el-button>
         <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('dust')">注入积灰样本</el-button>
       </template>
     </pv-page-header>
 
+    <FusionPanel />
     <div v-if="d" class="pv-grid">
       <pv-panel-card class="pv-col-8" :title="d.type" :tag="d.location">
         <!-- 影像证据（模拟） -->
-        <div class="pv-evidence">
-          <div class="pv-evidence-box">
+        <div class="pv-note" v-if="d.fusion">归档时采用 · {{d.fusion.rows.filter(r=>d.fusion.used.includes(r.id)).map(r=>r.name).join('、')}} · {{d.fusion.ts}}</div>
+        <div class="pv-evidence" v-if="has('visible') || has('thermal')">
+          <div class="pv-evidence-box" v-if="has('visible')">
             <div class="pv-evidence-cap">可见光影像（模拟）</div>
             <div class="pv-visual pv-visual-visible">
               <div v-if="d.thermalKind === 'dust'" class="pv-dust" />
               <div class="pv-scan" />
             </div>
           </div>
-          <div class="pv-evidence-box">
+          <div class="pv-evidence-box" v-if="has('thermal')">
             <div class="pv-evidence-cap">红外热成像（模拟）</div>
             <div class="pv-visual pv-visual-thermal">
               <div :class="d.thermalKind === 'fuse' ? 'pv-hotspot' : 'pv-dust'" />
@@ -28,14 +30,13 @@
         </div>
 
         <div class="pv-grid ai-body">
-          <div class="pv-col-6">
+          <div class="pv-col-6" v-if="d.ivCurve?.length">
             <h4 class="ai-sub-title">IV 曲线特征</h4>
             <pv-e-chart :option="ivOption" :height="250" />
           </div>
-          <div class="pv-col-6">
-            <h4 class="ai-sub-title">诊断结论 · 模拟置信度</h4>
+          <div :class="d.ivCurve?.length?'pv-col-6':'pv-col-12'">
+            <h4 class="ai-sub-title">已归档结论</h4>
             <div class="ai-score">
-              <div class="pv-confidence" :style="{ '--p': d.confidence }"><span>{{ d.confidence }}%</span></div>
               <div class="ai-score-text">
                 <b>{{ d.type }}</b>
                 <div class="pv-note">{{ d.summary }}</div>
@@ -46,11 +47,11 @@
               <template v-if="d.deviceCode">
                 <div class="pv-kv-key">设备编码</div><div class="pv-mono">{{ d.deviceCode }}</div>
               </template>
-              <div class="pv-kv-key">日损失</div><div class="pv-text-warning">约 {{ d.lossKwhPerDay }} kWh/日</div>
+              <div class="pv-kv-key">日损失</div><div class="pv-text-warning">{{d.zone?'按周期待核验':'约 '+d.lossKwhPerDay+' kWh/日'}}</div>
               <div class="pv-kv-key">建议</div><div>{{ d.recommendation }}</div>
             </div>
             <el-button
-              v-if="userStore.can('defect:confirm')"
+              v-if="userStore.can('defect:confirm') && d.status!=='已分区'"
               type="success"
               class="ai-confirm"
               :disabled="d.status === '已转工单' || d.status === '已关闭'"
@@ -77,21 +78,19 @@
             <span>{{ x.type }}</span>
             <pv-status-tag :status="x.status" />
           </div>
-          <div class="pv-note">{{ x.location }}<br />{{ x.ts }} · 模拟置信度 {{ x.confidence }}%</div>
+          <div class="pv-note">{{ x.location }}<br />{{ x.ts }}{{ x.fusion ? ' · '+x.fusion.direct+' 路直接证据' : '' }}</div>
         </div>
       </pv-panel-card>
     </div>
 
     <pv-panel-card v-else>
-      <app-empty-state text="暂无 AI 缺陷。请先注入故障并执行无人机复核。">
-        <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="station.trigger('fuse')">注入组串故障</el-button>
-        <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', station.targetArray)">执行复核飞行</el-button>
-      </app-empty-state>
+      <app-empty-state text="暂无归档缺陷。可在上方试算，或执行巡检复核。" />
     </pv-panel-card>
   </div>
 </template>
 
 <script setup name="Ai">
+import FusionPanel from '@/components/FusionPanel.vue'
 import useStationStore from '@/store/modules/station'
 import useUserStore from '@/store/modules/user'
 import { useChartTheme } from '@/utils/chartTheme'
@@ -103,6 +102,7 @@ const chartTheme = useChartTheme()
 // 当前诊断的缺陷：选中的 → 队列首条
 const d = computed(() => station.defect(station.selectedDefect) || station.defects[0])
 
+const has = key => d.value?.fusion?.used.includes(key) ?? !d.value?.zone
 const ivOption = computed(() => {
   const t = chartTheme.value
   const curve = d.value?.ivCurve || []

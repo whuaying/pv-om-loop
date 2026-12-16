@@ -251,7 +251,7 @@ const overlay = computed(() => {
 
 /** 与旧版 gisMap 一致的目标解算：缺陷 → 方阵 → 在飞任务进度 → 航线坐标与热力标签 */
 const map = computed(() => {
-  const open = station.defects.filter(d => d.status !== '已关闭')
+  const open = station.defects.filter(d => !['已关闭','已分区'].includes(d.status))
   const defect = open.find(d => d.id === station.selectedDefect) || open[0] || null
   const faultString = station.strings.find(s => s.status === 'fault') || null
   const warningString = station.strings.find(s => s.status === 'warning') || null
@@ -269,14 +269,14 @@ const map = computed(() => {
   const ty = target.y + target.h / 2
   const dx = sx + (tx - sx) * p
   const dy = sy + (ty - sy) * p
-  const heatLabel = isDust ? 'A05 / A06 积灰' : station.target?.moduleLocation || '未映射'
+  const heatLabel = isDust ? (station.scenario.dirty ?? station.dustAreas).join(' / ')+' 积灰' : station.target?.moduleLocation || '未映射'
   const labelTextWidth = [...heatLabel].reduce((width, ch) => width + (ch.charCodeAt(0) > 255 ? 11 : 6.4), 0)
   const labelW = Math.min(360, labelTextWidth * 1.32 + 20)
   const labelX = Math.max(10, Math.min(820 - labelW - 10, tx + 72 - labelW / 2))
   const labelY = Math.max(34, ty - 8)
   const routePoints = `110,425 ${station.road === 1 ? '28,408 28,55 532,55' : '288,370 532,370'} 532,${ty} ${tx},${ty}`
   const dustAreas = isDust
-    ? ['A05', 'A06']
+    ? (station.scenario.dirty ?? station.dustAreas)
         .map(code => station.arrays.find(x => x.id === code))
         .filter(Boolean)
         .map(a => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2 }))

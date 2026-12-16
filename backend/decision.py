@@ -3,6 +3,7 @@ import hashlib
 import importlib
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -16,11 +17,17 @@ def digest(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,allow_nan=False).encode()).hexdigest()
 
 
-def context(state):
+def context(state, only=None):
     modules = {}
     ctx = dict(schemaVersion=1, modules=modules, assetRevision=state["assetBook"]["revision"])
     try:
-        site = json.loads((SHARED/"site.json").read_text(encoding="utf-8-sig"))
+        bundle={}
+        if os.getenv("PVOM_CONTEXT"):
+            bundle=json.loads(Path(os.environ["PVOM_CONTEXT"]).read_text(encoding="utf-8-sig"))
+            bundle=bundle.get("data",bundle)
+            if bundle["siteRevision"]!=bundle["site"]["siteRevision"] or bundle["siteId"]!=bundle["site"]["siteId"]:
+                raise ValueError()
+        site = bundle["site"] if bundle else json.loads((SHARED/"site.json").read_text(encoding="utf-8-sig"))
         ids = [a["id"] for a in site["arrays"]]
         devices = [d["id"] for d in site["fleet"]]
         lon,lat = site["originLonLat"]
@@ -35,20 +42,28 @@ def context(state):
         for p in [a["center"] for a in site["arrays"]]+[d["dock"] for d in site["fleet"]]:
             if len(p)!=3 or not all(type(n) in (float,int) and math.isfinite(n) for n in p):
                 raise ValueError()
-        ctx.update(asOf=json.loads((SHARED/"request.json").read_text(encoding="utf-8-sig"))["asOf"],site=site,siteId=site["siteId"],siteRevision=site["siteRevision"])
+        ctx.update(asOf=bundle["asOf"] if bundle else json.loads((SHARED/"request.json").read_text(encoding="utf-8-sig"))["asOf"],site=site,siteId=site["siteId"],siteRevision=site["siteRevision"])
         modules["场地"]=site["source"]
     except Exception:
         modules["场地"]="配置异常，暂停排程"
         return ctx
     for name,key,label in [("terrain","terrain","地形"),("gis","remote","遥感"),
                            ("scene","scene","三维"),("weather","forecast","天气")]:
+        if only is not None and key not in only:
+            continue
         try:
-            data=importlib.import_module("teamkit."+name+".provider").build(site)
+            data=bundle[key] if bundle else importlib.import_module("teamkit."+name+".provider").build(site)
             digest(data)
             if key=="remote" and sorted(f["properties"]["arrayId"] for f in data["geoJson"]["features"])!=sorted(ids):
                 raise ValueError()
-            if key=="terrain" and not data["heightsM"]:
-                raise ValueError()
+            if key=="terrain":
+                grid=data["heightsM"]
+                if not 2<=len(grid)<=100 or not 2<=len(grid[0])<=100 or len(data["originXY"])!=2 or not data["stepM"]>0:
+                    raise ValueError()
+                if any(len(row)!=len(grid[0]) or any(not math.isfinite(x) for x in row) for row in grid):
+                    raise ValueError()
+                if not all(math.isfinite(n) for n in data["originXY"]):
+                    raise ValueError()
             if key=="forecast":
                 from teamkit.terrain.planner import instant
                 if not isinstance(data["windows"],list) or not data["windows"] or not data["revision"]:
@@ -75,7 +90,7 @@ def jobs(state):
             continue
         if any(m.get("alarmId")==alarm["id"] and m["status"]!="completed" for m in state["missions"]):
             continue
-        for area in (["A03"] if kind=="fuse" else ["A05","A06"]):
+        for area in (["A03"] if kind=="fuse" else state["scenario"].get("dirty",state["dustAreas"])):
             tasks.append(dict(id=alarm["id"]+"-"+area,alarmId=alarm["id"],arrayId=area,scenario=kind,
                               priority=1 if kind=="fuse" else 2,
                               reason="紧急低电流告警，优先定位" if kind=="fuse" else "积灰告警，分区复核"))
@@ -97,6 +112,13 @@ def preview(state,ctx,payload):
         raise ValueError("设备编号无效")
     busy={m["drone"] for m in state["missions"] if m["status"]!="completed"}
     tasks=jobs(state)
+    road=payload.get("road",0)
+    if type(road) is not int or road not in (0,1,2):
+        raise ValueError("道路状态无效")
+    required=[a["id"] for a in ctx["site"]["arrays"]]
+    if payload.get("survey") is True:
+        tasks.extend(dict(id="survey-"+a,arrayId=a,scenario="survey",priority=3,reason="周期普查")
+                     for a in required if a not in {j["arrayId"] for j in tasks})
     # Contract fixture requests are read-only. They can never authorize a commit.
     if "jobs" in payload:
         tasks=payload["jobs"]
@@ -113,12 +135,43 @@ def preview(state,ctx,payload):
         tasks=sorted(tasks,key=lambda j:j["scenario"]!="fuse")
     try:
         from teamkit.terrain.planner import schedule
-        ref=json.loads((SHARED/"request.json").read_text(encoding="utf-8-sig"))["asOf"]
+        ref=ctx["asOf"]
         if "jobs" in payload:
             ref=payload["asOf"]
-        result=schedule(ctx,tasks,[d for d in available if FLEET[d] not in busy],ref)
+        devices=[d for d in available if FLEET[d] not in busy]
+        result=schedule(ctx,tasks,devices,ref)
+        if "jobs" not in payload:
+            result.update(required=required,road=road,comparison=compare(ctx,tasks,devices,ref,road))
     except Exception as exc:
         raise ValueError("调度或预报格式异常，暂停派发") from exc
     return dict(schemaVersion=1,siteId=ctx["siteId"],siteRevision=ctx["siteRevision"],
                 requestId=payload.get("requestId"),inputRevision=version(state,ctx),previewOnly=True,jobs=tasks,asOf=ref,
                 source="mock",available=available,**result)
+
+
+def compare(ctx,tasks,devices,ref,road):
+    """Three budgets on identical required areas. Ground trips return to the depot."""
+    from teamkit.terrain.planner import schedule
+    required=[a["id"] for a in ctx["site"]["arrays"]]
+    centers={a["id"]:a["center"] for a in ctx["site"]["arrays"]}
+    alerts={j["arrayId"] for j in tasks if j["scenario"]!="survey"}
+    all_jobs=tasks+[dict(id="survey-"+a,arrayId=a,scenario="survey",priority=3,reason="周期普查")
+                    for a in required if a not in {t["arrayId"] for t in tasks}]
+    result=[]
+    for mode in ("人工全检","无人机全检","分区协同"):
+        air=[] if mode=="人工全检" else [j for j in all_jobs if mode=="无人机全检" or j["arrayId"] in alerts]
+        flight=schedule(ctx,air,devices,ref)
+        if mode=="分区协同" and road==2:
+            air=all_jobs
+            flight=schedule(ctx,air,devices,ref)
+        ground=[a for a in required if a not in {j["arrayId"] for j in air}]
+        driven=[] if road==2 else ground
+        km=sum(2*(sum(centers[a][:2])+ (920 if road==1 else 0))/1000 for a in driven)
+        ground_hours=km/20+len(driven)*.5
+        routes=flight["routes"]
+        covered=set(driven)|{r["arrayId"] for r in routes}
+        result.append(dict(mode=mode,km=round(km,3),ground=driven,missed=sorted(set(required)-covered),
+                           flights=len(routes),minutes=round(sum(r["endSec"]-r["startSec"] for r in routes)/60,2),
+                           hours=round(ground_hours*2+flight["makespanSec"]/3600,3),
+                           elapsed=round(max(ground_hours*60,flight["makespanSec"]/60),2)))
+    return result

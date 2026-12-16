@@ -406,7 +406,7 @@ const App = {
     const d = this.selectedDefect ? findId(this.state.defects, this.selectedDefect) : this.state.defects[0];
     return `
       <div class="page-head">
-        <div><h2>AI 缺陷诊断与组件定位</h2><p>可见光 + 红外 + 组串电气数据 + IV 曲线融合判定</p></div>
+        <div><h2>AI 缺陷诊断与组件定位</h2><p>诊断依据以归档证据为准</p></div>
         <div class="actions">
           <button class="btn warn" onclick="App.trigger('fuse')">注入断路样本</button>
           <button class="btn" onclick="App.trigger('dust')">注入积灰样本</button>
@@ -417,18 +417,18 @@ const App = {
         <div class="card">
           <h3>${this.esc(d.type)} <span class="tag">${d.location}</span></h3>
           <div class="evidence">
-            <div class="evidence-box"><div class="cap">可见光影像（模拟）</div><div class="visual ${d.thermalKind === "dust" ? "visible-pv" : "visible-pv"}">${d.thermalKind === "dust" ? '<div class="dust-layer"></div>' : ""}<div class="scan-line"></div></div></div>
-            <div class="evidence-box"><div class="cap">红外热成像（模拟）</div><div class="visual thermal-pv">${d.thermalKind === "fuse" ? '<div class="hotspot"></div>' : '<div class="dust-layer"></div>'}<div class="scan-line"></div></div></div>
+            ${(d.fusion ? d.fusion.used.includes('visible') : !d.zone) ? `<div class="evidence-box"><div class="cap">可见光影像（模拟）</div><div class="visual ${d.thermalKind === "dust" ? "visible-pv" : "visible-pv"}">${d.thermalKind === "dust" ? '<div class="dust-layer"></div>' : ""}<div class="scan-line"></div></div></div>` : ''}
+            ${(d.fusion ? d.fusion.used.includes('thermal') : !d.zone) ? `<div class="evidence-box"><div class="cap">红外热成像（模拟）</div><div class="visual thermal-pv">${d.thermalKind === "fuse" ? '<div class="hotspot"></div>' : '<div class="dust-layer"></div>'}<div class="scan-line"></div></div></div>` : ''}
           </div>
           <div class="grid two-col mt12">
             <div>
               <h3>IV 曲线特征</h3>
-              ${this.ivChart(d.ivCurve)}
+              ${d.ivCurve?.length ? this.ivChart(d.ivCurve) : '本次未采用'}
             </div>
             <div>
-              <h3>诊断结论 · 模拟置信度</h3>
+              <h3>归档结论</h3>
               <div class="ai-score">
-                <div class="ring" style="--p:${d.confidence}"><span>${d.confidence}%</span></div>
+
                 <div><b>${this.esc(d.type)}</b><div class="note mt12">${this.esc(d.summary)}</div></div>
               </div>
               <div class="kv mt12">
@@ -449,7 +449,7 @@ const App = {
             ${this.state.defects.map(x => `
               <div class="list-item ${x.id === d.id ? "selected" : ""}" onclick="App.selectDefect('${x.id}')">
                 <div class="list-title"><span>${this.esc(x.type)}</span>${this.statusBadge(x.status)}</div>
-                <div class="list-meta">${x.location}<br>${x.ts} · 模拟置信度 ${x.confidence}%</div>
+                <div class="list-meta">${x.location}<br>${x.ts}</div>
               </div>`).join("")}
           </div>
         </div>
@@ -538,11 +538,12 @@ const App = {
   },
 
   metricsText(m) {
-    if (m.normalizedCurrentAfter !== undefined) return this.cleaningText(m);
+    if (m.normalizedCurrentBefore !== undefined) return this.cleaningText(m);
     return `电流 ${m.currentBefore}A→${m.currentAfter}A，温度 ${m.temperatureBefore}℃→${m.temperatureAfter}℃`;
   },
 
   cleaningText(m) {
+    if (m.prBefore == null) return `归一化电流 ${Math.round(m.normalizedCurrentBefore*100)}% → ${m.normalizedCurrentAfter == null ? '待复核' : Math.round(m.normalizedCurrentAfter*100)+'%'}`
     return `归一化电流 ${Math.round((m.normalizedCurrentBefore || 0) * 100)}%→${Math.round((m.normalizedCurrentAfter || 0) * 100)}%，PR ${m.prBefore}%→${m.prAfter}%`;
   },
 

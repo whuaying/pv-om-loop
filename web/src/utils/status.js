@@ -57,7 +57,8 @@ export function orderActions(order) {
 /** 处理后指标文案 */
 export function metricsText(m) {
   if (!m) return ''
-  if (m.normalizedCurrentAfter !== undefined) {
+  if (m.normalizedCurrentBefore !== undefined) {
+    if (m.prBefore == null) return `归一化电流 ${Math.round(m.normalizedCurrentBefore*100)}% → ${m.normalizedCurrentAfter == null ? '待复核' : Math.round(m.normalizedCurrentAfter*100)+'%'}`
     return `归一化电流 ${Math.round((m.normalizedCurrentBefore || 0) * 100)}%→${Math.round((m.normalizedCurrentAfter || 0) * 100)}%，PR ${m.prBefore}%→${m.prAfter}%`
   }
   return `电流 ${m.currentBefore}A→${m.currentAfter}A，温度 ${m.temperatureBefore}℃→${m.temperatureAfter}℃`

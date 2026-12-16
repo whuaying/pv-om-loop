@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import secrets
 import pilot
+import fusion
 import asset_book
 import admin
 import copy
@@ -19,6 +20,7 @@ import hmac
 import json
 import math
 import decision
+import operations
 import os
 import random
 import socket
@@ -772,7 +774,7 @@ def refresh_current_evidence(stage=None):
 def recalc_electrical(stage=None):
     w = STATE["station"]["weather"]
     g_factor = clamp(w["irradiance"] / 850.0, 0.25, 1.15)
-    dust_arrays = set(STATE["dustAreas"]) if STATE["scenario"]["dust"] else set()
+    dust_arrays = set(STATE["scenario"].get("dirty",STATE["dustAreas"])) if STATE["scenario"]["dust"] else set()
     for s in STATE["strings"]:
         base = s["baseCurrent"] * g_factor
         if STATE["scenario"]["fuse"] and s["id"] == TARGET_STRING:
@@ -820,7 +822,7 @@ def recalc_electrical(stage=None):
     if STATE["scenario"]["fuse"]:
         loss += 23.6
     if STATE["scenario"]["dust"]:
-        loss += 178.0
+        loss += 178.0*len(STATE["scenario"].get("dirty",STATE["dustAreas"]))/len(STATE["dustAreas"])
     STATE["kpi"]["estimatedLossKwh"] = round(loss, 1)
     open_alarms = [a for a in STATE["alarms"] if a["status"] in ("活动", "处理中")]
     STATE["kpi"]["openAlarms"] = len(open_alarms)
@@ -887,6 +889,7 @@ def trigger_scenario(kind: str, event_id: str = ""):
             integration_event("scada", "电气告警接入", "IEC 104/Modbus 模拟收到组串电流越限告警。", direction="入站", external_id=alarm["id"])
             integration_event("pms","KKS 台账匹配",asset["location"]+" 已匹配设备编码 "+asset["deviceCode"],external_id=asset["deviceCode"])
         else:
+            STATE["scenario"]["dirty"]=list(STATE["dustAreas"])
             STATE["scenario"]["dust"] = True
             STATE["scenario"]["active"] = "dust"
             alarm = {
@@ -997,6 +1000,8 @@ def commit_plan(payload):
     try:
         for index,route in enumerate(plan["routes"]):
             m=create_mission(dict(target=route["arrayId"],drone=decision.FLEET[route["droneId"]]),internal=True)
+            if next(j for j in plan["jobs"] if j["id"]==route["jobId"])["scenario"]=="survey":
+                m.update(scenario=None,alarmId=None)
             m.update(planId=plan["planId"],jobId=route["jobId"],droneId=route["droneId"],
                      routeIndex=index,duration=math.ceil((route["endSec"]-route["startSec"])/10))
             plan["missionIds"].append(m["id"])
@@ -1058,6 +1063,51 @@ def create_mission(payload: dict, internal=False):
     return mission
 
 
+def diagnose_event(kind, payload=None, mission=None):
+    if kind not in ("fuse","dust"):
+        raise ValueError("诊断目标无效")
+    alarm = find_open_scenario_alarm(kind)
+    if not alarm or not STATE["scenario"].get(kind):
+        raise ValueError("当前没有该类活动异常")
+    cfg = fusion.config(DB)
+    if payload is not None and (payload.get("alarmId")!=alarm["id"] or payload.get("revision")!=cfg["revision"]):
+        raise ValueError("告警或配置已变更，请重新载入")
+    enabled = fusion.select((payload or {}).get("enabled",cfg["enabled"]), cfg["sources"])
+    areas = [TARGET_ARRAY] if kind=="fuse" else STATE["scenario"].get("dirty",STATE["dustAreas"])
+    if not mission:
+        mission = next((m for m in STATE["missions"] if m.get("alarmId")==alarm["id"]
+                        and m["type"]=="inspect" and m["status"]=="completed"), None)
+    def electric():
+        if kind=="dust":
+            return fusion.dust_current(STATE["strings"],areas)
+        evidence = current_evidence()
+        if evidence["matched"] is None:
+            return None
+        return ("fuse" if evidence["matched"] else "normal", evidence["detail"])
+    def visible():
+        if mission:
+            return kind, "模拟判读 · "+("连接器外观异常" if kind=="fuse" else "表面沙尘覆盖")
+    def thermal():
+        if mission:
+            return "context", "模拟判读 · "+("局部温升" if kind=="fuse" else "区域温差")+"，仅提示热异常"
+    def curve():
+        if mission:
+            return fusion.curve_sample(iv_curve("fault" if kind=="fuse" else "dust"),iv_curve())
+    cache = {}
+    def supplemental(key):
+        if "ctx" not in cache:
+            cache["ctx"] = decision.context(STATE, only={k for k,s in (("remote","remote"),("forecast","weather")) if s in enabled})
+        return fusion.contextual(cache["ctx"],key,areas)
+    providers = dict(electric=electric, visible=visible, thermal=thermal, iv=curve,
+                     weather=lambda:supplemental("weather"), remote=lambda:supplemental("remote"))
+    for key,name in cfg["extra"].items():
+        providers[key] = lambda k=key,n=name: fusion.extension(DB, alarm, k, n)
+    result = fusion.evaluate(cfg,enabled,kind,providers)
+    attached = mission and any(k in result["used"] for k in ("visible","thermal","iv"))
+    result.update(alarmId=alarm["id"], ts=ts(), areas=areas, missionId=mission["id"] if attached else None)
+    return result
+
+
 def create_defect_from_mission(mission: dict):
     if mission["type"] == "verify":
         wo_id = mission.get("workOrderId")
@@ -1073,7 +1123,8 @@ def create_defect_from_mission(mission: dict):
                 wo["recoveryMetrics"].update(currentAfter=observed,temperatureAfter=target["temperature"])
                 passed=observed>0.8*target["baseCurrent"] and target["temperature"]<50
             elif wo.get("kind")=="dust":
-                observed=min(x["current"]/x["baseCurrent"] for x in STATE["strings"] if x["arrayId"] in ("A05","A06"))
+                scope=[wo["zone"]] if wo.get("zone") else STATE["dustAreas"]
+                observed=min(x["current"]/x["baseCurrent"] for x in STATE["strings"] if x["arrayId"] in scope)
                 wo["recoveryMetrics"]["normalizedCurrentAfter"]=round(observed,3)
                 for area,after in wash_ratios().items():
                     sample=wo["recoveryMetrics"].get("washSample",{}).get(area)
@@ -1083,6 +1134,8 @@ def create_defect_from_mission(mission: dict):
             else:
                 passed=True
             if not passed or mission.get("simulateResult") == "fail":
+                if wo.get("kind") == "dust":
+                    restore_zone(wo.get("zone"))
                 mission["result"]="复飞指标未恢复，退回返工。"
                 wo["recoveryMetrics"]["recoveredKwhPerDay"]=0
                 wo["verifyPassed"] = False
@@ -1116,71 +1169,81 @@ def create_defect_from_mission(mission: dict):
             d.setdefault("reviews",[]).append(mission["id"])
             mission["result"]="追加复查记录，无重复缺陷"
             return
-    if scenario == "fuse":
-        evidence = refresh_current_evidence("巡检复核")
-        mission["currentEvidence"] = evidence
-        if not evidence["matched"]:
-            mission["result"]="电流证据不足，等待人工复核"
+    result = diagnose_event(scenario, mission=mission)
+    mission["fusion"] = result
+    result["missionId"] = mission["id"]
+    if scenario == "fuse" and "electric" in result["enabled"]:
+        if "electric" in result["used"]:
+            mission["currentEvidence"] = refresh_current_evidence("巡检复核")
+        elif len(same_mppt_strings(target_string()))<2:
+            mission["result"]="台账无同组对照，已保留其他诊断线索，需人工核对定位"
             return
-    if scenario=="dust" and not all(x["current"]<.8*x["baseCurrent"] for x in STATE["strings"] if x["arrayId"] in ("A05","A06")):
-        mission["result"]="积灰证据不足，等待人工复核"
+    if result["verdict"] != scenario:
+        mission["result"] = result["title"]+" · "+result["reason"]
         return
+    mission["result"] = result["title"]+" · "+result["reason"]
+    archive_diagnosis(scenario,alarm,result)
+
+
+def archive_diagnosis(scenario,alarm,result):
+    if any(d.get("alarmId")==alarm["id"] for d in STATE["defects"]):
+        raise ValueError("该告警已有归档，不能重复生成")
+    if result["verdict"]!=scenario:
+        raise ValueError("直接证据不足或冲突，请人工复核")
+    summary = result["reason"]+"。"+"。".join(row["detail"] for row in result["rows"] if row["status"]=="已采用")
     if scenario == "fuse":
         s = target_string()
         defect = {
             "id": uid("DEF"),
             "ts": ts(),
-            "type": "组串断路/熔断器故障",
-            "confidence": 96.8,
+            "type": result["title"],
+            "confidence": None, "fusion": result,
             "arrayId": TARGET_ARRAY,
             "stringId": TARGET_STRING,
             "location": s["moduleLocation"], "deviceCode":s["deviceCode"],
             "status": "待确认",
-            "sourceMissionId": mission["id"], "alarmId":alarm["id"],
-            "summary": "红外局部高温、可见光连接器异常，结合电流近零与 IV 曲线低电流台阶，疑似熔断器熔断或 MC4 接触失效。",
+            "sourceMissionId": result["missionId"], "alarmId":alarm["id"],
+            "summary": summary,
             "recommendation": asset_book.recommendation(s),
             "lossKwhPerDay": 23.6,
             "thermalKind": "fuse",
-            "ivCurve": iv_curve("fault"),
+            "ivCurve": iv_curve("fault") if "iv" in result["used"] else [],
             "workOrderId": None,
         }
         STATE["defects"].insert(0, defect)
         for a in STATE["alarms"]:
             if a["status"] == "活动" and a["id"]==alarm["id"]:
                 a["status"] = "处理中"
-        add_event("无人机复核完成，AI 生成组串断路缺陷与定位结果。", "defect")
-        integration_event("pms", "AI 缺陷归档", "缺陷类型、置信度、IV 曲线和影像附件已映射至 PMS 缺陷记录。", external_id=f"PMS-{defect['id']}")
-        integration_event("gis", "缺陷坐标上图", s["deviceCode"]+" 缺陷点、巡检轨迹和导航终点已发布到 GIS 数字孪生。", external_id=f"GIS-{defect['id']}")
+        add_event("按本次采用的证据归档疑似断路异常。", "defect")
+        integration_event("pms", "AI 缺陷归档", "已按本次采用的证据归档诊断快照。", external_id=f"PMS-{defect['id']}")
+        integration_event("gis", "缺陷坐标上图", s["deviceCode"]+" 缺陷点已发布到 GIS 数字孪生。", external_id=f"GIS-{defect['id']}")
     elif scenario == "dust":
-        if any(d.get("type") == "大面积积灰" and d["status"] != "已关闭" for d in STATE["defects"]):
-            return
         defect = {
             "id": uid("DEF"),
             "ts": ts(),
-            "type": "大面积积灰/遮挡",
-            "confidence": 93.2,
+            "type": result["title"],
+            "confidence": None, "fusion": result,
             "arrayId": "A05-A06",
             "stringId": "A05/A06",
             "location": "A05、A06 方阵组件表面",
             "status": "待确认",
-            "sourceMissionId": mission["id"], "alarmId":alarm["id"],
-            "summary": "可见光识别组件表面沙尘覆盖，红外温差与 PR 下降一致，建议干式清扫并复查。",
+            "sourceMissionId": result["missionId"], "alarmId":alarm["id"],
+            "summary": summary,
             "recommendation": "安排干式清扫机器人/清洁班组按方阵清扫，优先处理损失高的组串，清扫后复飞对比。",
             "lossKwhPerDay": 178.0,
             "thermalKind": "dust",
-            "ivCurve": iv_curve("dust"),
+            "ivCurve": iv_curve("dust") if "iv" in result["used"] else [],
             "workOrderId": None,
         }
         STATE["defects"].insert(0, defect)
         for a in STATE["alarms"]:
             if a["status"] == "活动" and "积灰" in a.get("title", ""):
                 a["status"] = "处理中"
-        add_event("无人机普查完成，生成积灰清洁建议。", "defect")
+        add_event("根据已采用证据生成积灰复核建议。", "defect")
         integration_event("pms", "清洁缺陷归档", "积灰范围、损失电量和清洁建议已同步至生产管理系统。", external_id=f"PMS-{defect['id']}")
         integration_event("robot", "清洁装备调度建议", "已生成 A05/A06 清洁任务建议；真实 RCS 通道待现场配置。", status="待接入", external_id=f"CLEAN-{defect['id']}")
-    else:
-        mission["result"] = "巡检完成，未发现新增紧急缺陷。"
     save_state()
+    return defect
 
 
 def advance_missions():
@@ -1209,7 +1272,7 @@ def advance_missions():
                 elif m["type"] == "clean":
                     m["result"] = "清洁任务完成，等待复飞验证。"
                 else:
-                    m["result"] = "巡检完成，已回传可见光/红外影像并完成 AI 分析。"
+                    m["result"] = "巡检完成，等待诊断。"
                 create_defect_from_mission(m)
                 add_event(f"任务 {m['id']} 完成：{m['result']}", "mission")
                 changed = True
@@ -1218,9 +1281,64 @@ def advance_missions():
         save_state()
 
 
-def create_work_order(payload: dict):
+def restore_zone(zone):
+    scene=STATE["scenario"]
+    dirty = set(scene.get("dirty", [])) | {zone} if zone else set(STATE["dustAreas"])
+    scene.update(dust=True, dirty=sorted(dirty))
+    if "dust" in scene["recovered"]:
+        scene["recovered"].remove("dust")
+    recalc_electrical()
+
+
+def wash_batch(payload):
+    global STATE
+    key=payload.get("requestId")
+    if not isinstance(key,str) or not key or len(key)>128:
+        raise ValueError("缺少提交编号")
+    old=DB.get_meta("wash:"+key)
+    fingerprint=decision.digest(payload)
+    if old:
+        if old["hash"]!=fingerprint:
+            raise ValueError("请勿复用提交编号")
+        return old["ids"]
+    cost=operations.check_batch(STATE,payload,find_open_scenario_alarm("dust"),decision.context(STATE))
+    previous=STATE
+    STATE=copy.deepcopy(STATE)
+    try:
+        alarm=find_open_scenario_alarm("dust")
+        parent=next((d for d in STATE["defects"] if d.get("alarmId")==alarm["id"] and not d.get("zone")),None)
+        if parent:
+            parent["status"]="已分区"
+        ids=[]
+        for item in payload["selected"]:
+            area=item["id"]
+            defect=dict(id=uid("DEF"),ts=ts(),type="分区积灰清洗",confidence=0,arrayId=area,
+                        stringId=area,location=area+" 方阵",status="待确认",alarmId=alarm["id"],
+                        sourceMissionId=parent.get("sourceMissionId") if parent else None,
+                        summary="按分区清洗建议人工确认，未核定实际增发量",recommendation="仅清洗 "+area+" 并复核",
+                        lossKwhPerDay=0,thermalKind="dust",ivCurve=[],workOrderId=None,zone=area)
+            STATE["defects"].insert(0,defect)
+            order=create_work_order({"defectId":defect["id"]},batch=True)
+            order.update(zone=area,title=area+" 分区清洗",batchId=key,
+                         estimate=dict(kwh=item["kwh"],cost=cost,days=payload["params"]["days"],
+                                       water=payload["params"]["water"],net=item["kwh"]*payload["params"]["price"]-cost),
+                         snapshot=payload)
+            ids.append(order["id"])
+        alarm["status"]="处理中"
+        DB.set_meta("wash:"+key,dict(hash=fingerprint,ids=ids))
+        save_state()
+        return ids
+    except Exception:
+        DB.conn.rollback()
+        STATE=previous
+        raise
+
+
+def create_work_order(payload: dict,batch=False):
     defect_id = payload.get("defectId")
     defect = find(STATE["defects"], defect_id) if defect_id else None
+    if defect and defect.get("status")=="已分区":
+        raise ValueError("已分区，请从清洗决策查看剩余方阵")
     if defect_id and not defect: raise ValueError("缺陷不存在")
     if defect:
         linked = find(STATE["workOrders"], defect.get("workOrderId")) if defect.get("workOrderId") else None
@@ -1272,7 +1390,7 @@ def create_work_order(payload: dict):
     integration_event("message", "待派单提醒", f"已向值班长推送 {wo['code']} 待派单提醒（模拟）。", external_id=f"MSG-{wo['id']}")
     STATE["kpi"]["pendingOrders"]=sum(o["status"]!="已关闭" for o in STATE["workOrders"])
     STATE["kpi"]["closedOrderRate"]=round(100*(1-STATE["kpi"]["pendingOrders"]/len(STATE["workOrders"])),1)
-    save_state()
+    if not batch: save_state()
     return wo
 
 
@@ -1319,6 +1437,7 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         wo.update(verifyPassed=False,verifyId=None)
         if action=="rework" and wo.get("kind") in ("dust","fuse"):
             STATE["scenario"][wo["kind"]]=True
+            if wo["kind"] == "dust": restore_zone(wo.get("zone"))
     if assignee:
         wo["assignee"] = assignee
     if action == "dispatch":
@@ -1359,13 +1478,18 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         if is_clean:
             recovery_metrics = {
                 "method": "机器人+人工补扫",
-                "washSample": {k:{"before":v} for k,v in wash_ratios().items()},
+                "washSample": {k:{"before":v} for k,v in wash_ratios().items() if not wo.get("zone") or wo["zone"]==k},
                 "normalizedCurrentBefore": 0.68,
                 "normalizedCurrentAfter": 0.97 if verify_outcome == "pass" else 0.79,
                 "prBefore": 61.4,
                 "prAfter": 81.9 if verify_outcome == "pass" else 68.6,
                 "recoveredKwhPerDay": wo.get("lossKwhPerDay", 178.0) if verify_outcome == "pass" else 0,
             }
+            if wo.get("zone"):
+                recovery_metrics["normalizedCurrentBefore"]=round(min(x["current"]/x["baseCurrent"] for x in STATE["strings"] if x["arrayId"]==wo["zone"]),3)
+                recovery_metrics.pop("normalizedCurrentAfter",None)
+                recovery_metrics.pop("prBefore",None)
+                recovery_metrics.pop("prAfter",None)
             wo["cleaningEffect"] = recovery_metrics
         else:
             recovery_metrics = {
@@ -1386,8 +1510,10 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         # 只有复飞预期通过时才恢复电气模拟；失败分支保留异常并由复飞任务退回返工。
         if verify_outcome == "pass" and wo.get("defectId"):
             if is_clean:
-                STATE["scenario"]["dust"] = False
-                if "dust" not in STATE["scenario"].get("recovered", []):
+                scene=STATE["scenario"]
+                scene["dirty"]=[k for k in scene.get("dirty",STATE["dustAreas"]) if wo.get("zone") and k!=wo["zone"]]
+                scene["dust"]=bool(scene["dirty"])
+                if not scene["dust"] and "dust" not in scene["recovered"]:
                     STATE["scenario"].setdefault("recovered", []).append("dust")
             else:
                 STATE["scenario"]["fuse"] = False
@@ -1415,6 +1541,14 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         if defect:
             defect["status"] = "已关闭"
         for a in STATE["alarms"]:
+            if wo.get("zone") and a["id"]==wo.get("alarmId"):
+                remaining=[z for z in STATE["dustAreas"] if not any(o.get("alarmId")==a["id"] and o.get("zone")==z and o["status"]=="已关闭" for o in STATE["workOrders"])]
+                if remaining:
+                    a.update(location="、".join(remaining),title="待完成清洗或复核 · "+"、".join(remaining))
+                    continue
+                for parent in STATE["defects"]:
+                    if parent.get("alarmId")==a["id"] and parent["status"]=="已分区":
+                        parent["status"]="已关闭"
             if a["status"] in ("活动", "处理中") and wo.get("defectId") and (a["id"]==wo.get("alarmId") or (not wo.get("alarmId") and (
                 wo.get("stringId") and wo["stringId"] in a.get("title", "")
                 or ("积灰" in wo["title"] and "积灰" in a.get("title", ""))
@@ -1424,9 +1558,10 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         if wo.get("alarmId") and any(o is not wo and o.get("alarmId")==wo["alarmId"] and o["status"]=="已关闭" for o in STATE["workOrders"]): recovered=0
         wo["creditedKwh"]=recovered
         STATE["kpi"]["recoveredKwh"] = round(STATE["kpi"].get("recoveredKwh", 0) + recovered, 1)
-        add_event(f"工单 {wo['code']} 关闭，估算日恢复电量 {recovered} kWh。", "order")
+        closure=f"工单 {wo['code']} 关闭，"+("周期收益待核验" if wo.get("zone") else f"估算日恢复电量 {recovered} kWh。")
+        add_event(closure,"order")
         integration_event("pms", "缺陷验收关闭", f"{wo['code']} 已通过复飞验收，缺陷档案、检修记录和电量恢复结果归档。", external_id=(wo.get("externalIds") or {}).get("pms", ""))
-        integration_event("message", "关闭通知", f"工单 {wo['code']} 已关闭，估算日恢复电量 {recovered} kWh。", external_id=f"CLOSE-{wo['id']}")
+        integration_event("message", "关闭通知", closure, external_id=f"CLOSE-{wo['id']}")
 
     recalc_electrical()
     save_state()
@@ -1550,7 +1685,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
-    server_version = "PVOMDemo/4.2"
+    server_version = "PVOMDemo/4.4"
 
     def log_message(self, fmt, *args):
         return
@@ -1614,6 +1749,9 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     notices=admin.list_notices(self.role)
                 return self._json({"code":0,"data":notices})
+            if path=="/api/v1/fusion":
+                with LOCK:
+                    return self._json({"code":0,"data":fusion.config(DB)})
             if path=="/api/v1/context":
                 with LOCK:
                     ctx=decision.context(STATE)
@@ -1726,6 +1864,46 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"code":0,"data":admin.save_configs(payload.get("items"),self.identity)})
                 if path=="/api/system/notices":
                     return self._json({"code":0,"data":admin.save_notice(payload,self.identity)})
+                if path=="/api/system/fusion":
+                    result = fusion.configure(DB,payload)
+                    return self._json({"code":0,"data":result})
+                if path=="/api/v1/fusion/preview":
+                    result = diagnose_event(payload.get("kind"),payload)
+                    return self._json({"code":0,"data":result})
+                if path=="/api/v1/fusion/archive":
+                    kind = payload.get("kind")
+                    result = diagnose_event(kind,dict(payload,enabled=fusion.config(DB)["enabled"]))
+                    if result["rows"]!=payload.get("rows") or result["areas"]!=payload.get("areas"):
+                        raise ValueError("证据已变化，请重新试算")
+                    result["actor"] = self.identity.get("username",self.role)
+                    defect = archive_diagnosis(kind,find_open_scenario_alarm(kind),result)
+                    return self._json({"code":0,"data":defect})
+                if path=="/api/v1/fusion/record":
+                    kind = payload.get("kind")
+                    if kind not in ("dust","fuse") or not STATE["scenario"].get(kind):
+                        raise ValueError("请核对告警类型")
+                    result = fusion.record(DB,payload,find_open_scenario_alarm(kind),
+                                           self.identity.get("username",self.role),ts())
+                    return self._json({"code":0,"data":result})
+                if path=="/api/v1/evidence":
+                    m=find(STATE["missions"],payload.get("id"))
+                    proof=payload.get("reference")
+                    if not m or not m.get("planId") or m["status"]!="completed" or m.get("evidence"):
+                        raise ValueError("仅可验收已完成且未核验的计划任务")
+                    if not isinstance(proof,str) or not 1<=len(proof.strip())<=160 or payload.get("accepted") is not True:
+                        raise ValueError("请确认全区覆盖并提供证据编号")
+                    if any(x.get("evidence",{}).get("reference")==proof.strip() for x in STATE["missions"]):
+                        raise ValueError("证据编号已登记")
+                    m["evidence"]=dict(reference=proof.strip(),ts=ts(),actor=self.identity.get("username",self.role))
+                    save_state()
+                    return self._json({"code":0,"data":m["evidence"]})
+                if path=="/api/v1/cleaning/commit":
+                    return self._json({"code":0,"data":wash_batch(payload)})
+                if path=="/api/v1/cleaning/record":
+                    order=find(STATE["workOrders"],payload.get("id"))
+                    operations.record(order,payload,self.identity.get("username",self.role),ts())
+                    save_state()
+                    return self._json({"code":0,"data":order})
                 if path=="/api/v1/plans/preview":
                     return self._json({"code":0,"data":preview_plan(payload)})
                 if path=="/api/v1/plans/commit":
@@ -1791,6 +1969,8 @@ class Handler(BaseHTTPRequestHandler):
                     if existing_wo:
                         wo = existing_wo
                     else:
+                        if defect["status"]=="已分区":
+                            raise ValueError("请从清洗决策处理剩余方阵")
                         defect["status"] = "已确认"
                         wo = create_work_order({"defectId": defect_id})
                     self.audit("defect_confirm", f"{defect_id} wo={wo['id']}")

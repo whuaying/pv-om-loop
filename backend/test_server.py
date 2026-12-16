@@ -70,6 +70,72 @@ class PvOmStateMachineTest(unittest.TestCase):
         self.assertEqual(len(change(restoreSample=True)["changes"]), 1)
         self.assertEqual(change(restoreSample=True)["changes"], [])
 
+    def test_fusion_combinations(self):
+        import fusion
+        server.trigger_scenario("fuse")
+        self.inspect("A03")
+        alarm=server.find_open_scenario_alarm("fuse")
+        cfg=fusion.config(server.DB)
+        for mask in range(64):
+            ids=[k for i,k in enumerate(fusion.SOURCES) if mask & (1<<i)]
+            res=server.diagnose_event("fuse",dict(alarmId=alarm["id"],enabled=ids,revision=cfg["revision"]))
+            self.assertEqual(res["verdict"],"fuse" if set(ids)&{"iv","visible","electric"} else "review")
+            self.assertTrue(set(res["used"]).issubset(ids))
+            self.assertEqual(len(res["rows"]),6)
+        self.assertEqual(len(server.STATE["defects"]),1)
+
+    def test_fusion_disconnected_and_conflict(self):
+        import fusion
+        db=server.DB
+        self.addCleanup(lambda: self.clear_fusion())
+        server.trigger_scenario("dust")
+        alarm=server.find_open_scenario_alarm("dust")
+        cfg=fusion.configure(db,dict(revision=0,extra={"ext_field":"现场复查"},enabled=["electric","ext_field"]))
+        result=server.diagnose_event("dust")
+        self.assertEqual(result["used"],["electric"])
+        self.assertIsNone(result["missionId"])
+        fusion.record(db,dict(source="ext_field",alarmId=alarm["id"],reference="R001",signal="normal"),alarm,"test",server.ts())
+        self.assertEqual(server.diagnose_event("dust")["verdict"],"review")
+        self.inspect("A05-A06")
+        self.assertFalse(server.STATE["defects"])
+        with self.assertRaises(ValueError):
+            fusion.configure(db,dict(revision=0,enabled=["electric"]))
+        with self.assertRaises(ValueError):
+            fusion.configure(db,dict(revision=1,enabled=["unknown"]))
+        fusion.configure(db,dict(revision=1,enabled=["visible"]))
+        self.inspect("A05-A06")
+        d=server.STATE["defects"][0]
+        self.assertEqual(d["fusion"]["used"],["visible"])
+        self.assertEqual(d["ivCurve"],[])
+        self.assertNotIn("电流",d["summary"])
+        fusion.configure(db,dict(revision=2,enabled=[]))
+        self.assertEqual(server.diagnose_event("dust")["verdict"],"review")
+        self.assertEqual(server.load_state()["defects"][0]["fusion"]["used"],["visible"])
+        server.reset_state()
+        self.assertEqual(fusion.config(db)["enabled"],[])
+        server.trigger_scenario("fuse")
+        self.inspect("A03")
+        self.assertFalse(server.STATE["defects"])
+
+    def clear_fusion(self):
+        with server.DB.conn:
+            server.DB.conn.execute("DELETE FROM meta WHERE k='platform:fusion'")
+
+    def test_fusion_provider_fault_and_permissions(self):
+        import fusion,admin
+        cfg=fusion.config(server.DB)
+        def broken():
+            raise RuntimeError("unavailable")
+        def disabled():
+            self.fail("disabled provider invoked")
+        res=fusion.evaluate(cfg,["electric","iv"],"fuse",dict(electric=broken,iv=lambda:("fuse","IV"),visible=disabled))
+        self.assertEqual(res["used"],["iv"])
+        self.assertEqual(res["rows"][0]["status"],"异常")
+        self.assertEqual(res["rows"][1]["status"],"已停用")
+        self.assertFalse(admin.can_write("viewer","/api/v1/fusion/record"))
+        self.assertTrue(admin.can_write("viewer","/api/v1/fusion/preview"))
+        self.assertFalse(admin.can_write("operator","/api/system/fusion"))
+
     def test_reset_loads_integration_catalog(self):
         self.assertEqual(len(server.STATE["connectors"]), 7)
         self.assertEqual(len(server.STATE["mappings"]), 7)
@@ -177,6 +243,46 @@ class PvOmStateMachineTest(unittest.TestCase):
         for row in (server.STATE["alarms"][0],server.STATE["defects"][0]):
             self.assertIn(target["mppt"],row["location"])
 
+    def test_zone_validation_and_persistence(self):
+        s=server
+        s.trigger_scenario("dust")
+        ctx=s.decision.context(s.STATE)
+        params=dict(water=5,waterLimit=5,labor=250,equipment=100,power=30,waterPrice=2,transport=100,
+                    price=.35,minSun=100,heat=58,minutes=60,shift=120,crews=1,machines=1,days=2,energy=10000)
+        req=dict(params=params,requestId="single",siteRevision=ctx["siteRevision"],assetRevision=ctx["assetRevision"],
+                 weatherRevision=ctx["forecast"]["revision"],alarmId=s.STATE["scenarioEvents"]["dust"],day=0,road=0,
+                 selected=[dict(id="A05",kwh=3000,loss=.3,eff=.8)])
+        second=dict(id="A06",kwh=3000,loss=.3,eff=.8)
+        for change in [dict(road=2),dict(assetRevision="old"),dict(siteRevision="old"),dict(weatherRevision="old"),
+                       dict(selected=req["selected"]+[second]),dict(params=dict(params,crews=0))]:
+            with self.assertRaises(ValueError): s.wash_batch(dict(req,**change))
+        self.assertFalse(s.STATE["workOrders"])
+        ids=s.wash_batch(req)
+        self.assertEqual(s.wash_batch(req),ids)
+        with self.assertRaises(ValueError):s.wash_batch(dict(req,requestId="second",selected=[second]))
+        for a in ("dispatch","accept","arrive","process"):s.transition_work_order(ids[0],a)
+        s.transition_work_order(ids[0],"complete",options={"verifyOutcome":"fail"})
+        self.advance_until_verify_done()
+        self.assertEqual(s.STATE["workOrders"][0]["status"],"处理中")
+        self.assertEqual(s.load_state()["scenario"]["dirty"],["A05","A06"])
+        self.assertFalse(s.STATE["workOrders"][0].get("settlement"))
+
+    def test_context_replay_and_comparison(self):
+        import json
+        from unittest.mock import patch
+        ctx=server.decision.context(server.STATE)
+        path=_TMP_DIR/"site-test.json"
+        path.write_text(json.dumps(ctx),encoding="utf8")
+        with patch.dict(os.environ,{"PVOM_CONTEXT":str(path)}):
+            self.assertEqual(server.decision.context(server.STATE)["siteId"],ctx["siteId"])
+            normal=server.preview_plan({"survey":True,"road":0})
+            detour=server.preview_plan({"survey":True,"road":1})
+            self.assertEqual(len(normal["routes"]),len(server.STATE["arrays"]))
+            self.assertGreater(detour["comparison"][0]["km"],normal["comparison"][0]["km"])
+            ctx["siteRevision"]="bad"
+            path.write_text(json.dumps(ctx),encoding="utf8")
+            with self.assertRaises(ValueError):server.preview_plan({"survey":True})
+
     def test_dust_duplicate_and_credit(self):
         self.assertIsNone(server.STATE["kpi"]["closedOrderRate"])
         server.trigger_scenario("dust")
@@ -199,6 +305,17 @@ class PvOmStateMachineTest(unittest.TestCase):
         server.trigger_scenario("dust")
         self.inspect("A05-A06")
         self.assertEqual(len(server.STATE["defects"]),2)
+
+    def test_legacy_wash_rework_restores_all_areas(self):
+        server.trigger_scenario("dust")
+        self.inspect("A05-A06")
+        w=server.create_work_order({"defectId":server.STATE["defects"][0]["id"]})
+        for action in ("dispatch","accept","arrive","process","complete","rework"):
+            server.transition_work_order(w["id"],action)
+        self.advance_until_verify_done()
+        self.assertEqual(set(server.STATE["scenario"]["dirty"]),set(server.STATE["dustAreas"]))
+        self.assertNotIn("dust",server.STATE["scenario"]["recovered"])
+        self.assertFalse(w["verifyPassed"])
 
     def test_stale_verify_and_callback(self):
         server.trigger_scenario("fuse")

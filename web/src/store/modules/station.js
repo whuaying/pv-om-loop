@@ -40,6 +40,7 @@ const useStationStore = defineStore('station', {
     listMode: false,
     bigMap: false,
     // 道路通行状态（调度测算页修改，GIS 与移动导航共用）：0 主路 / 1 北侧绕行 / 2 全部阻断
+    comparisonPlan: null,
     road: 0,
     gisLayers: { terrain: true, roads: true, heat: true, route: true, devices: true, fence: false }
   }),
@@ -220,6 +221,7 @@ const useStationStore = defineStore('station', {
       tour.stop(true)
       this.orderFilter = ''
       this.zone = this.targetArray
+      this.comparisonPlan = null
       this.selectedWO = null
       this.selectedDefect = null
       const data = await this.run(post('/api/sim/reset'), '演示数据已重置，设备台账与账号配置已保留')
