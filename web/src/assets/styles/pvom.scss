@@ -8,8 +8,10 @@
   --pv-ok-bg: #dff5ea;
   --pv-warn: #975a0a;
   --pv-warn-bg: #fff1d6;
+  --pv-warn-edge: #6f3c00;
   --pv-danger: #c02a3c;
   --pv-danger-bg: #fdecef;
+  --pv-danger-edge: #761729;
   --pv-accent: #0e7490;
   --pv-accent-bg: #dff6fa;
   /* 组件示意色（方阵缩略图里的光伏板） */
@@ -29,10 +31,12 @@ html.dark {
   --pv-info-bg: #203a5c;
   --pv-ok: #6ee7b7;
   --pv-ok-bg: #154437;
-  --pv-warn: #fcd34d;
-  --pv-warn-bg: #4a3a14;
-  --pv-danger: #fda4af;
-  --pv-danger-bg: #4b2029;
+  --pv-warn: #ffd166;
+  --pv-warn-bg: #49300d;
+  --pv-warn-edge: #ffdf91;
+  --pv-danger: #ff9ba5;
+  --pv-danger-bg: #4b1824;
+  --pv-danger-edge: #ffd1d5;
   --pv-accent: #67e8f9;
   --pv-accent-bg: #164049;
   --pv-cell: #2f5c8c;
@@ -204,14 +208,39 @@ html:not(.dark) .pv-page .el-tag.el-tag--light {
 
   .pv-kpi-sub {
     margin-top: 2px;
+    padding-right: 60px;
     font-size: var(--pv-small);
     color: var(--text-secondary);
+  }
+
+  .pv-kpi-trail {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    width: 56px;
+    height: 20px;
+    pointer-events: none;
+    opacity: 0.55;
+
+    polyline {
+      fill: none;
+      stroke: var(--text-secondary);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
   }
 
   &.is-danger .pv-kpi-value { color: var(--pv-danger); }
   &.is-warning .pv-kpi-value { color: var(--pv-warn); }
   &.is-success .pv-kpi-value { color: var(--pv-ok); }
   &.is-info .pv-kpi-value { color: var(--pv-info); }
+
+  &.is-danger .pv-kpi-trail polyline { stroke: var(--pv-danger); }
+  &.is-warning .pv-kpi-trail polyline { stroke: var(--pv-warn); }
+  &.is-success .pv-kpi-trail polyline { stroke: var(--pv-ok); }
+  &.is-info .pv-kpi-trail polyline { stroke: var(--pv-info); }
 
   &.is-clickable {
     cursor: pointer;
@@ -413,12 +442,16 @@ html:not(.dark) .pv-page .el-tag.el-tag--light {
     }
 
     i.warning {
-      filter: saturate(0.35);
+      background: var(--pv-warn);
+      border: 2px dashed var(--pv-warn-edge);
+      opacity: calc(0.35 + var(--cell-intensity, 0.5) * 0.5);
     }
 
     i.fault {
       background: var(--pv-danger);
-      border-color: var(--pv-danger);
+      border: 2px solid var(--pv-danger-edge);
+      background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--pv-danger-edge) 50%, transparent) 4px 6px);
+      opacity: calc(0.55 + var(--cell-intensity, 0.7) * 0.45);
       animation: pv-blink 1.2s ease-in-out infinite;
     }
   }

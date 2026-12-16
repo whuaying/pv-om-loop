@@ -31,7 +31,7 @@
 
         <div class="pv-grid ai-body">
           <div class="pv-col-6" v-if="d.ivCurve?.length">
-            <h4 class="ai-sub-title">IV 曲线特征</h4>
+            <h4 class="ai-sub-title">IV 曲线特征 <span class="pv-note iv-hint">对比健康参考曲线判读异常形态</span></h4>
             <pv-e-chart :option="ivOption" :height="250" />
           </div>
           <div :class="d.ivCurve?.length?'pv-col-6':'pv-col-12'">
@@ -106,14 +106,24 @@ const has = key => d.value?.fusion?.used.includes(key) ?? !d.value?.zone
 const ivOption = computed(() => {
   const t = chartTheme.value
   const curve = d.value?.ivCurve || []
+  const reference = d.value?.referenceCurve || []
+  const kind = d.value?.thermalKind
+  const seriesColor = kind === 'fuse' ? (t.series[4] || '#dc2626') : kind === 'dust' ? (t.series[2] || '#f59e0b') : '#facc15'
+  const seriesName = kind === 'fuse' ? '实测 · 疑似断路' : kind === 'dust' ? '实测 · 疑似积灰' : '实测曲线'
   return {
-    grid: { left: 46, right: 18, top: 30, bottom: 38 },
+    grid: { left: 46, right: 18, top: 36, bottom: 38 },
+    legend: {
+      top: 0,
+      right: 0,
+      textStyle: { color: t.text, fontSize: 12 },
+      data: reference.length ? [seriesName, '健康参考'] : [seriesName]
+    },
     tooltip: {
       trigger: 'axis',
       backgroundColor: t.tooltipBg,
       borderColor: t.axis,
       textStyle: { color: t.text, fontSize: 12 },
-      formatter: params => `电压 ${params[0].value[0]} V<br/>电流 ${params[0].value[1]} A`
+      formatter: params => params.map(p => `${p.seriesName}：${p.value[1]} A（${p.value[0]} V）`).join('<br/>')
     },
     xAxis: {
       type: 'value',
@@ -134,14 +144,26 @@ const ivOption = computed(() => {
       splitLine: { lineStyle: { color: t.line } }
     },
     series: [
+      ...(reference.length ? [{
+        name: '健康参考',
+        type: 'line',
+        smooth: true,
+        showSymbol: false,
+        data: reference,
+        lineStyle: { color: t.text, width: 1.5, type: 'dashed', opacity: 0.6 },
+        itemStyle: { color: t.text },
+        z: 1
+      }] : []),
       {
-        name: 'IV 曲线',
+        name: seriesName,
         type: 'line',
         smooth: true,
         showSymbol: false,
         data: curve,
-        lineStyle: { color: '#facc15', width: 2.5 },
-        itemStyle: { color: '#facc15' }
+        lineStyle: { color: seriesColor, width: 2.5 },
+        itemStyle: { color: seriesColor },
+        areaStyle: reference.length ? { color: seriesColor, opacity: 0.08 } : undefined,
+        z: 2
       }
     ]
   }
@@ -154,10 +176,19 @@ const ivOption = computed(() => {
 }
 
 .ai-sub-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
   margin: 0 0 var(--space-2);
   font-size: var(--pv-size);
   font-weight: 600;
   color: var(--text-primary);
+}
+
+.iv-hint {
+  font-size: var(--pv-small);
+  font-weight: 400;
 }
 
 .ai-score {

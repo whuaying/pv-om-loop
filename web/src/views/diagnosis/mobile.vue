@@ -15,8 +15,8 @@
         </el-select>
 
         <!-- 离线待办 -->
-        <div v-if="queueCount > 0" class="pv-strip">
-          <b>本机待同步 {{ queueCount }} 条</b>
+        <div v-if="queueCount > 0" class="pv-strip mobile-sync-strip" role="status" aria-live="polite">
+          <b><span aria-hidden="true">⟳</span> 此设备待同步 {{ queueCount }} 条</b>
           <span>
             <el-button link type="primary" @click="station.flushQueue()">同步待办</el-button>
             <el-button link @click="station.dropQueued()">放弃首条</el-button>
@@ -32,7 +32,7 @@
               <pv-status-tag :status="o.status" />
             </div>
             <div v-if="o.zone" class="pv-proof">仅限 {{ o.zone }} · 预算 {{ o.estimate.cost.toFixed(2) }} 元 · {{o.estimate.water}} m³ <field-record :order="o" :key="o.id" /></div>
-            <div class="pv-nav-row">
+            <div class="pv-nav-row mobile-nav-card">
               <div class="pv-nav-text">
                 <b>{{ nav.distanceM ?? '—' }} 米 · 约 {{ nav.etaMin ?? '—' }} 分钟</b>
                 <div class="pv-note">{{ nav.route }}</div>
@@ -58,11 +58,11 @@
             </div>
 
             <label class="photo-btn" :class="{ 'is-busy': uploading }">
-              拍照或选图
+              <span aria-hidden="true">＋</span> {{ uploading ? '正在处理照片…' : '拍摄现场照片或从相册选择' }}
               <input hidden type="file" accept="image/*" capture="environment" @change="onPhoto">
             </label>
             <el-button v-if="o.hasPhoto" class="pv-photo-view" size="small" :loading="photoLoading" @click="viewPhoto">查看照片</el-button>
-            <div class="pv-note">每单保留最新一张，离线时暂存本机</div>
+            <div class="pv-note photo-guidance">每单保留最新一张；断网时先存于本机，联网后同步</div>
 
             <div v-if="o.recoveryMetrics" class="pv-proof">{{ metricsText(o.recoveryMetrics) }}</div>
 
@@ -213,6 +213,11 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
   width: 100%;
 }
 
+.pv-mobile-select :deep(.el-select__wrapper) {
+  min-height: 48px;
+  border: 1px solid var(--border-base);
+}
+
 .pv-mobile-title {
   margin: 0;
   font-size: var(--pv-large);
@@ -253,6 +258,19 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
   }
 }
 
+.mobile-nav-card {
+  border: 1px solid var(--border-base);
+}
+
+.mobile-nav-card .pv-nav-text b {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--pv-info-bg);
+  color: var(--pv-info);
+  font-size: var(--text-lg);
+}
+
 .pv-section-title {
   margin: var(--space-3) 0 var(--space-2);
   font-size: var(--pv-size);
@@ -279,11 +297,14 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
   justify-content: center;
   width: 100%;
   margin-top: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px dashed var(--border-base);
+  min-height: 56px;
+  padding: var(--space-3);
+  border: 2px dashed var(--pv-accent);
   border-radius: var(--radius-md);
-  color: var(--text-regular);
-  font-size: var(--pv-size);
+  background: var(--pv-accent-bg);
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: 700;
   cursor: pointer;
   user-select: none;
   transition: border-color var(--transition-fast) var(--ease-in-out), color var(--transition-fast) var(--ease-in-out), background-color var(--transition-fast) var(--ease-in-out);
@@ -294,6 +315,17 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
     background: var(--bg-hover);
   }
 
+  &:focus-within {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  span {
+    margin-right: var(--space-2);
+    font-size: 22px;
+    line-height: 1;
+  }
+
   &.is-busy {
     pointer-events: none;
     opacity: 0.6;
@@ -302,16 +334,63 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
 
 .pv-photo-view {
   margin-top: var(--space-2);
+  min-height: 44px;
+}
+
+.photo-guidance {
+  margin-top: var(--space-1);
+  line-height: 1.5;
 }
 
 /* 窄屏时操作区固定在底部，页面底部留出空间 */
 .pv-mobile-actions-bar {
-  margin-top: var(--space-3);
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: var(--space-3) calc(var(--space-5) * -1) calc(var(--space-4) * -1);
+  padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-base);
+  background: var(--bg-surface);
+  box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
+
+  :deep(.el-button) {
+    min-height: 48px;
+    padding-inline: var(--space-4);
+    font-size: var(--text-md);
+    font-weight: 700;
+  }
+}
+
+.mobile-sync-strip {
+  border: 2px solid var(--pv-warn-edge);
+  background: var(--pv-warn-bg);
+  color: var(--text-primary);
+}
+
+.mobile-sync-strip b span {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 5px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 16px;
 }
 
 @media screen and (max-width: 768px) {
   .pv-mobile-page {
-    padding-bottom: 90px;
+    padding: var(--space-3) var(--space-3) calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .pv-mobile-actions-bar {
+    margin-inline: calc(var(--space-3) * -1);
+    padding-inline: var(--space-3);
+  }
+
+  .pv-mobile-actions-bar :deep(.pv-order-actions) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   }
 }
 

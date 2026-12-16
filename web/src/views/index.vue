@@ -5,7 +5,7 @@
       <div class="welcome-text">
         <h2 class="welcome-title">
           {{ station.baseName || '光伏基地运行总览' }}
-          <span class="welcome-badge">V4.4</span>
+          <span class="welcome-badge">V4.5</span>
         </h2>
         <p class="welcome-desc">
           光伏装机 {{ kpi.capacityMw }} MW　·　{{ arrays.length }} 个方阵　·　{{ strings.length }} 路组串　·　目标巡检周期 {{ kpi.targetCycleDays }} 天
@@ -37,8 +37,8 @@
     <section class="stat-grid">
       <pv-kpi-card label="活动告警" :value="activeAlarms.length" unit="条" :sub="alarmSummary" :tone="urgent ? 'danger' : ''" to="/inspection/monitor" />
       <pv-kpi-card label="待处置工单" :value="openOrders.length" unit="单" :sub="`现场处理中 ${processingCount} 单`" to="/diagnosis/orders" />
-      <pv-kpi-card label="估算日损失" :value="fmt(kpi.estimatedLossKwh)" unit="kWh" :sub="`预计日恢复 ${fmt(kpi.recoveredKwh)} kWh`" tone="warning" to="/analysis/report" />
-      <pv-kpi-card label="今日发电" :value="fmt(kpi.todayGenerationMwh)" unit="MWh" :sub="`当前性能比 ${fmt(kpi.pr)}%`" tone="success" />
+      <pv-kpi-card label="估算日损失" :value="fmt(kpi.estimatedLossKwh)" unit="kWh" :sub="`预计日恢复 ${fmt(kpi.recoveredKwh)} kWh`" tone="warning" to="/analysis/report" :trail="station.kpiTrail.estimatedLossKwh" />
+      <pv-kpi-card label="今日发电" :value="fmt(kpi.todayGenerationMwh)" unit="MWh" :sub="`当前性能比 ${fmt(kpi.pr)}%`" tone="success" :trail="station.kpiTrail.todayGenerationMwh" />
     </section>
 
     <div class="pv-grid">
@@ -56,7 +56,7 @@
             <b>{{ a.code }}</b>
             <span class="pv-zone-meta">{{ a.stringCount }} 串 · {{ statusName(a.status) }}</span>
             <span class="pv-zone-cells">
-              <i v-for="s in station.stringsOf(a.id)" :key="s.id" :class="s.status" :title="`${s.id} ${s.current}A`" />
+              <i v-for="s in station.stringsOf(a.id)" :key="s.id" :class="s.status" :style="cellStyle(s)" :title="`${s.id} ${s.current}A · ${statusName(s.status)} · 偏离基准 ${deviationPct(s)}%`" :aria-label="`${s.id}，${statusName(s.status)}，${s.current}安培，偏离基准${deviationPct(s)}%`" />
             </span>
           </button>
         </div>
@@ -165,6 +165,23 @@ function countOf(status) {
 
 function statusName(status) {
   return { normal: '正常', warning: '预警', fault: '故障' }[status] || status
+}
+
+/** 组串电流相对自身基准的偏离幅度（百分比，只读展示，不参与状态判定） */
+function deviationPct(s) {
+  if (!s.baseCurrent) return '—'
+  return Math.round(Math.abs(s.current - s.baseCurrent) / s.baseCurrent * 100)
+}
+
+/**
+ * 预警/故障格子按偏离幅度调制视觉强度，让早期轻度偏离和严重异常在方阵缩略图里可区分；
+ * 状态分类本身仍完全由后端判据给出，这里只做强弱着色，不改变三态结论。
+ */
+function cellStyle(s) {
+  if (s.status === 'normal' || !s.baseCurrent) return {}
+  const pct = Math.abs(s.current - s.baseCurrent) / s.baseCurrent
+  const intensity = Math.max(0.35, Math.min(1, pct / 0.3))
+  return { '--cell-intensity': intensity }
 }
 
 const orderOf = (alarmId) => station.openOrders.find(o => o.alarmId === alarmId)

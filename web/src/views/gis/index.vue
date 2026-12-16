@@ -2,7 +2,7 @@
   <div class="app-container pv-page">
     <pv-page-header
       title="GIS 数字孪生与移动导航"
-      description="方阵边界、缺陷坐标、机巢航线、道路软基区和现场导航一张图；当前为离线示意坐标，可替换天地图/Cesium。"
+      description="方阵按场地真实坐标（米制 ENU）等比例投影；缺陷坐标、机巢航线、道路软基区和现场导航一张图。装饰性地形/道路仍为示意，可替换天地图/Cesium。"
     >
       <template #actions>
         <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">注入故障并上图</el-button>
@@ -25,14 +25,23 @@
               <pattern id="pvSand" width="30" height="30" patternUnits="userSpaceOnUse">
                 <circle cx="4" cy="5" r="1.1" fill="rgba(220,190,140,.18)" />
               </pattern>
+              <pattern id="pvGrid" width="41" height="41" patternUnits="userSpaceOnUse">
+                <path d="M41,0 L0,0 0,41" fill="none" class="grid-line" />
+              </pattern>
               <radialGradient id="pvHeat">
                 <stop offset="0%" stop-color="rgba(239,68,68,.72)" />
                 <stop offset="55%" stop-color="rgba(249,115,22,.28)" />
                 <stop offset="100%" stop-color="rgba(239,68,68,0)" />
               </radialGradient>
+              <radialGradient id="pvDust">
+                <stop offset="0%" stop-color="rgba(217,160,61,.62)" />
+                <stop offset="45%" stop-color="rgba(217,160,61,.26)" />
+                <stop offset="100%" stop-color="rgba(217,160,61,0)" />
+              </radialGradient>
             </defs>
 
             <rect width="820" height="470" fill="url(#pvSand)" />
+            <rect width="820" height="470" fill="url(#pvGrid)" />
 
             <!-- 地形/沙地纹理 -->
             <template v-if="station.gisLayers.terrain">
@@ -55,24 +64,35 @@
             </template>
 
             <!-- 方阵：5×3 小板格，断路目标板行 3 列 2 标红；点击跳转方阵监控 -->
-            <g v-for="a in station.arrays" :key="a.id" style="cursor: pointer" @click="station.openZone(a.id)">
+            <g v-for="a in projected" :key="a.id" style="cursor: pointer" @click="station.openZone(a.id)">
+              <rect class="zone-shadow" :x="a.x + 3" :y="a.y + 5" :width="a.w" :height="a.h" rx="10" />
               <rect class="zone" :class="['zone-' + a.status, { 'zone-selected': selectedAreas.includes(a.id) }]" :x="a.x" :y="a.y" :width="a.w" :height="a.h" rx="10" />
-              <text class="zone-code" :x="a.x + 12" :y="a.y + 24">{{ a.code }}</text>
-              <text class="zone-meta" :x="a.x + 12" :y="a.y + 42">{{ a.stringCount }} 串 · {{ statusName(a.status) }}</text>
+              <text class="zone-code" :x="a.x + 12" :y="a.y + 22">{{ a.code }}</text>
+              <text class="zone-meta" :x="a.x + 12" :y="a.y + 40">{{ a.stringCount }} 串 · {{ statusName(a.status) }}</text>
               <template v-for="r in 5" :key="a.id + '-r' + r">
                 <rect
                   v-for="c in 3"
                   :key="a.id + '-r' + r + '-c' + c"
                   class="cell"
                   :class="{ 'cell-hot': a.id === map.targetId && a.status === 'fault' && r === 3 && c === 2 }"
-                  :x="a.x + 14 + (c - 1) * 62"
-                  :y="a.y + 56 + (r - 1) * 14"
-                  width="49"
-                  height="8"
+                  :x="a.x + 14 + (c - 1) * ((a.w - 28) / 3)"
+                  :y="a.y + Math.min(52, a.h * 0.42) + (r - 1) * Math.max(7, (a.h - Math.min(52, a.h * 0.42) - 12) / 5)"
+                  :width="(a.w - 28) / 3 - 6"
+                  height="7"
                   rx="1.5"
                 />
               </template>
             </g>
+
+            <!-- 多期巡检变化：新增/复发/状态变化角标，与分析报告页的基准/本期选择联动 -->
+            <template v-if="station.gisLayers.compare">
+              <g v-for="a in projected" :key="'chg-' + a.id" class="change-badge">
+                <template v-if="changeOf(a.id)">
+                  <circle class="change-dot" :class="'change-' + changeKind(a.id)" :cx="a.x + a.w - 11" :cy="a.y + 11" r="9" />
+                  <text class="change-icon" :x="a.x + a.w - 11" :y="a.y + 15">{{ changeIcon(a.id) }}</text>
+                </template>
+              </g>
+            </template>
 
             <!-- 导入的 GeoJSON 叠加层：点/线/面按经纬度包围盒投影 -->
             <g class="geojson-layer">
@@ -90,7 +110,7 @@
 
             <!-- 缺陷热力 -->
             <template v-if="station.gisLayers.heat && map.isDust">
-              <ellipse v-for="(e, i) in map.dustAreas" :key="'dust-' + i" fill="url(#pvHeat)" :cx="e.cx" :cy="e.cy" rx="92" ry="58" />
+              <ellipse v-for="(e, i) in map.dustAreas" :key="'dust-' + i" fill="url(#pvDust)" :cx="e.cx" :cy="e.cy" rx="92" ry="58" />
             </template>
             <template v-else-if="station.gisLayers.heat && (map.faultString || map.defect)">
               <circle fill="url(#pvHeat)" :cx="map.tx + 72" :cy="map.ty + 78" r="58" />
@@ -130,13 +150,26 @@
           <span class="fault">断路·热斑</span>
           <span class="nest">机巢·机器人</span>
           <span class="soft">软基·围栏风险</span>
+          <template v-if="station.gisLayers.compare && station.inspectionChangeByArray.size">
+            <span class="change-legend"><i class="change-key change-key-new">!</i>新增</span>
+            <span class="change-legend"><i class="change-key change-key-relapse">↻</i>复发</span>
+            <span class="change-legend"><i class="change-key change-key-shift">~</i>状态变化</span>
+          </template>
         </div>
+        <p v-if="station.gisLayers.compare && station.inspectionChangeRows.length" class="pv-note coord-note">
+          多期对比：{{ compareLabel }}　<el-button link type="primary" @click="router.push('/analysis/report')">更改批次 ↗</el-button>
+        </p>
+        <p class="pv-note coord-note">
+          <template v-if="ctx?.site?.arrays">方阵按 {{ ctx.site.siteId }} 场地坐标（{{ ctx.site.frame || 'ENU-m' }}）等比例投影，版本 {{ ctx.site.siteRevision }}。</template>
+          <template v-else-if="ctxError">场地坐标获取失败（{{ ctxError }}），已回退为网格示意布局，方阵相对位置不代表真实场地。</template>
+          <template v-else>正在加载场地坐标…</template>
+        </p>
       </pv-panel-card>
 
       <!-- 右侧：移动导航 / 图层控制 / 复杂地形提示 -->
       <div class="pv-col-4 pv-stack">
         <pv-panel-card title="异常与作业范围">
-          <el-checkbox-group v-model="selectedAreas" class="area-select"><el-checkbox v-for="a in station.arrays" :key="a.id" :value="a.id">{{a.id}}</el-checkbox></el-checkbox-group>
+          <el-checkbox-group v-model="selectedAreas" class="area-select"><el-checkbox v-for="a in projected" :key="a.id" :value="a.id">{{a.id}}</el-checkbox></el-checkbox-group>
           <el-button size="small" type="primary" @click="station.createMission('inspect',selectedAreas.join('-')||station.targetArray)">按选定范围生成巡检任务</el-button>
           <p class="pv-note">已选 {{selectedAreas.length}} 个方阵；地图高亮与当前作业范围联动。</p>
         </pv-panel-card>
@@ -163,6 +196,7 @@
             <el-checkbox v-model="station.gisLayers.route" label="巡检/导航航线" />
             <el-checkbox v-model="station.gisLayers.devices" label="机巢/机器人/升压站" />
             <el-checkbox v-model="station.gisLayers.fence" label="电子围栏/软基区" />
+            <el-checkbox v-model="station.gisLayers.compare" label="多期巡检变化角标" />
           </div>
           <el-upload
             v-hasPermi="['gis:import']"
@@ -196,13 +230,80 @@ import useStationStore from '@/store/modules/station'
 import { arrayCode } from '@/utils/format'
 import { labRoute } from '@/utils/lab'
 import { errorMessage } from '@/utils/request'
+import { getContext } from '@/api/v1'
 
 const station = useStationStore()
+const router = useRouter()
 const selectedAreas=ref([])
+const ctx = ref(null)
+const ctxError = ref('')
+const compareLabel = computed(() => {
+  const rows=station.inspectionHistoryRows
+  const older=rows.find(x=>x.id===station.inspectionCompare.olderId)
+  const newer=rows.find(x=>x.id===station.inspectionCompare.newerId)
+  return older && newer ? `${older.ts} → ${newer.ts}` : '未选择可比较批次'
+})
+
+/** 真实场地坐标（米制 ENU）加载一次；巡检/清洗页改坐标后刷新版本时重新拉取 */
+async function loadContext() {
+  try {
+    ctx.value = (await getContext()).data
+    ctxError.value = ''
+  } catch (e) {
+    ctxError.value = errorMessage(e)
+  }
+}
+onMounted(loadContext)
+watch(() => station.assetBook?.revision, loadContext)
+
+const MAP_W = 820, MAP_H = 470, MAP_PAD = 56
+
+/**
+ * 方阵真实布局：以 context.site.arrays[].center/sizeM（米制 ENU，与调度测算、地形轴测同一坐标系）
+ * 等比例投影到画布，替代旧版按行列写死的 x/y/w/h 示意网格。
+ * 场地坐标不可用时（context 未加载/站点未配置）回退到 station.arrays 自带的网格坐标，保证地图始终可渲染。
+ */
+const projected = computed(() => {
+  const real = ctx.value?.site?.arrays
+  const base = station.arrays
+  if (!Array.isArray(real) || !real.length) return base
+  const byId = new Map(base.map(a => [a.id, a]))
+  const sizes = real.map(a => a.sizeM || [160, 100])
+  const minX = Math.min(...real.map((a, i) => a.center[0] - sizes[i][0] / 2))
+  const maxX = Math.max(...real.map((a, i) => a.center[0] + sizes[i][0] / 2))
+  const minY = Math.min(...real.map((a, i) => a.center[1] - sizes[i][1] / 2))
+  const maxY = Math.max(...real.map((a, i) => a.center[1] + sizes[i][1] / 2))
+  const spanX = Math.max(1, maxX - minX), spanY = Math.max(1, maxY - minY)
+  const scale = Math.min((MAP_W - MAP_PAD * 2) / spanX, (MAP_H - MAP_PAD * 2) / spanY)
+  const offX = MAP_PAD + ((MAP_W - MAP_PAD * 2) - spanX * scale) / 2
+  const offY = MAP_PAD + ((MAP_H - MAP_PAD * 2) - spanY * scale) / 2
+  // Y 轴在真实坐标中朝北为正，画布 Y 轴朝下，南北方向需要翻转
+  return real.map((a, i) => {
+    const [w, h] = [Math.max(60, sizes[i][0] * scale), Math.max(40, sizes[i][1] * scale)]
+    const x = offX + (a.center[0] - sizes[i][0] / 2 - minX) * scale
+    const y = offY + (maxY - (a.center[1] + sizes[i][1] / 2)) * scale
+    const match = byId.get(a.id) || {}
+    return { ...match, id: a.id, code: match.code || a.id, x, y, w, h }
+  })
+})
 
 const STATUS_NAMES = { normal: '正常', warning: '预警', fault: '故障' }
 function statusName(status) {
   return STATUS_NAMES[status] || status
+}
+
+// 多期巡检变化角标：按方阵归并自 station.inspectionChangeByArray（变化含义以分析报告页说明为准）
+const CHANGE_ICON = { 新增: '!', 复发: '⟲', 状态变化: '~' }
+const CHANGE_KIND = { 新增: 'new', 复发: 'relapse', 状态变化: 'shift' }
+function changeOf(arrayId) {
+  const row = station.inspectionChangeByArray.get(arrayId)
+  return row && CHANGE_ICON[row.change] ? row : null
+}
+function changeKind(arrayId) {
+  return CHANGE_KIND[changeOf(arrayId)?.change] || ''
+}
+function changeIcon(arrayId) {
+  return CHANGE_ICON[changeOf(arrayId)?.change] || ''
 }
 
 /** GeoJSON geometry 里展开全部 [x, y] 坐标（Point/LineString/Polygon/MultiPolygon 通用） */
@@ -263,7 +364,7 @@ const map = computed(() => {
   const warningString = station.strings.find(s => s.status === 'warning') || null
   const isDust = defect ? defect.thermalKind === 'dust' : station.scenario.dust && !station.scenario.fuse
   const targetId = String(defect?.arrayId || '').match(/A\d{2}/)?.[0] || faultString?.arrayId || warningString?.arrayId || station.targetArray
-  const target = station.arrays.find(a => a.id === targetId) || station.arrays[2]
+  const target = projected.value.find(a => a.id === targetId) || projected.value[2]
   if (!target) return null
   const activeMission = station.missions.find(
     m => ['飞行中', '执行中'].includes(m.status) && arrayCode(m.target, station.targetArray) === targetId
@@ -283,7 +384,7 @@ const map = computed(() => {
   const routePoints = `110,425 ${station.road === 1 ? '28,408 28,55 532,55' : '288,370 532,370'} 532,${ty} ${tx},${ty}`
   const dustAreas = isDust
     ? (station.scenario.dirty ?? station.dustAreas)
-        .map(code => station.arrays.find(x => x.id === code))
+        .map(code => projected.value.find(x => x.id === code))
         .filter(Boolean)
         .map(a => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2 }))
     : []
@@ -327,9 +428,7 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
   gap: var(--space-2) var(--space-3);
   margin-top: var(--space-2);
 
-  .nest::before {
-    background: var(--pv-ok);
-  }
+  .nest::before { background: var(--pv-ok); }
 
   /* 软基风险用条纹示意禁入 */
   .soft::before {
@@ -338,8 +437,44 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
   }
 }
 
+.change-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: var(--pv-small);
+}
+
+.change-key {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.change-key-new { background: #dc2626; }
+.change-key-relapse { background: #d97706; }
+.change-key-shift { background: #2563eb; }
+
 /* ---------- SVG 图层配色：全部走主题变量，亮暗主题均可读 ---------- */
 .pv-gis-svg {
+  .grid-line {
+    stroke: var(--text-disabled);
+    stroke-opacity: 0.08;
+    stroke-width: 1;
+  }
+
+  .zone-shadow {
+    fill: var(--overlay-veil);
+    fill-opacity: 0.05;
+  }
+
   .terrain-a {
     fill: none;
     stroke: var(--pv-warn);
@@ -404,9 +539,7 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
     fill-opacity: 0.55;
     stroke: var(--pv-info);
     stroke-opacity: 0.45;
-  }
-
-  .zone-warning {
+  }  .zone-warning {
     fill: var(--pv-warn-bg);
     fill-opacity: 0.5;
     stroke: var(--pv-warn);
@@ -533,6 +666,21 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
   .dev-team-text {
     fill: var(--text-primary);
     font-size: 11px;
+  }
+
+  .change-dot {
+    stroke: var(--bg-surface);
+    stroke-width: 2;
+  }
+  .change-new { fill: #dc2626; }
+  .change-relapse { fill: #d97706; }
+  .change-shift { fill: #2563eb; }
+  .change-icon {
+    fill: #fff;
+    text-anchor: middle;
+    font-size: 12px;
+    font-weight: 800;
+    pointer-events: none;
   }
 }
 

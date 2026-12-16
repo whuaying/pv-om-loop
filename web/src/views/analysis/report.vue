@@ -18,9 +18,9 @@
       </el-table>
       <p class="pv-note">工单关闭不自动确认电量。分区核验使用人工录入的同期对照，独立于下方演示日估算。</p>
     </pv-panel-card>
-    <pv-panel-card title="历次巡检变化分析" v-if="historyRows.length">
-      <div class="pv-toolbar"><el-select v-model="olderId" placeholder="基准巡检"><el-option v-for="x in historyRows" :key="x.id" :label="x.ts+' · '+x.id" :value="x.id"/></el-select><el-select v-model="newerId" placeholder="本次巡检"><el-option v-for="x in historyRows" :key="x.id" :label="x.ts+' · '+x.id" :value="x.id"/></el-select></div>
-      <el-table :data="changeRows"><el-table-column prop="asset" label="对象"/><el-table-column prop="previous" label="上期判读"/><el-table-column prop="current" label="本期判读"/><el-table-column prop="change" label="变化"/><el-table-column prop="evidence" label="覆盖证据" min-width="160"/></el-table>
+    <pv-panel-card title="历次巡检变化分析" v-if="station.inspectionHistoryRows.length">
+      <div class="pv-toolbar"><el-select v-model="station.inspectionCompare.olderId" placeholder="基准巡检"><el-option v-for="x in station.inspectionHistoryRows" :key="x.id" :label="x.ts+' · '+x.id" :value="x.id"/></el-select><el-select v-model="station.inspectionCompare.newerId" placeholder="本次巡检"><el-option v-for="x in station.inspectionHistoryRows" :key="x.id" :label="x.ts+' · '+x.id" :value="x.id"/></el-select><el-button link type="primary" @click="router.push('/inspection/gis')">在 GIS 地图上查看变化 →</el-button></div>
+      <el-table :data="changeRows"><el-table-column prop="asset" label="对象"/><el-table-column prop="previous" label="上期判读"/><el-table-column prop="current" label="本期判读"/><el-table-column label="变化"><template #default="{row}"><el-tag size="small" :type="changeTagType(row.change)" effect="plain">{{row.change}}</el-tag></template></el-table-column><el-table-column prop="evidence" label="覆盖证据" min-width="160"/></el-table>
       <p class="pv-note">本功能按稳定资产/方阵与告警类型关联。新一期没有记录只标“缺少本期证据”，不会自动推断为已修复；需补拍或人工复核。</p>
     </pv-panel-card>
     <!-- 核心指标 -->
@@ -85,20 +85,12 @@ import { fmt } from '@/utils/format'
 import { useChartTheme } from '@/utils/chartTheme'
 
 const station = useStationStore()
-const historyRows = computed(()=>[...(station.data?.inspectionHistory||station.defects.map(d=>({id:d.id,ts:d.ts,arrayId:d.arrayId,stringId:d.stringId,kind:d.thermalKind,status:d.status,summary:d.summary})))].sort((a,b)=>String(a.ts).localeCompare(String(b.ts))))
-const olderId=ref(''),newerId=ref('')
-watch(historyRows,rows=>{if(rows.length>1){olderId.value ||= rows[0].id;newerId.value ||= rows[rows.length-1].id}}, {immediate:true})
-const changeRows=computed(()=>{
-  const a=historyRows.value.find(x=>x.id===olderId.value),b=historyRows.value.find(x=>x.id===newerId.value)
-  if(!a&&!b)return []
-  const key=x=>`${x.arrayId||'未知'}|${x.stringId||''}|${x.kind||''}`
-  const prev=new Map((a?[a]:[]).map(x=>[key(x),x])),curr=new Map((b?[b]:[]).map(x=>[key(x),x]))
-  return [...new Set([...prev.keys(),...curr.keys()])].map(id=>{
-    const x=prev.get(id),y=curr.get(id)
-    return {asset:id.split('|').slice(0,2).join(' / '),previous:x?.status||x?.summary||'无记录',current:y?.status||y?.summary||'无记录',
-      change:!x?'新增':!y?'缺少本期证据':x.status==='已关闭'&&y.status!=='已关闭'?'复发':x.status!==y.status?'状态变化':'持续',evidence:y?.fusion?.independentDirect?`${y.fusion.independentDirect} 份独立凭据`:'待核证'}
-  })
-})
+const router = useRouter()
+const changeRows = computed(() => station.inspectionChangeRows)
+const CHANGE_TAG_TYPE = { 新增: 'danger', 复发: 'warning', 状态变化: 'info', 持续: '', 缺少本期证据: 'info' }
+function changeTagType(change) {
+  return CHANGE_TAG_TYPE[change] ?? ''
+}
 const k = computed(() => station.kpi)
 
 const closed = computed(() => station.workOrders.filter(w => w.status === '已关闭'))

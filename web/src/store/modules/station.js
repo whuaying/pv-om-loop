@@ -50,7 +50,11 @@ const useStationStore = defineStore('station', {
     // 道路通行状态（调度测算页修改，GIS 与移动导航共用）：0 主路 / 1 北侧绕行 / 2 全部阻断
     comparisonPlan: null,
     road: 0,
-    gisLayers: { terrain: true, roads: true, heat: true, route: true, devices: true, fence: false }
+    gisLayers: { terrain: true, roads: true, heat: true, route: true, devices: true, fence: false, compare: true },
+    // 本会话内的 KPI 短期走势：每次轮询真实取到的数值，仅用于卡片 sparkline，不是长期历史
+    kpiTrail: { pr: [], todayGenerationMwh: [], estimatedLossKwh: [] },
+    // 多期巡检对比的基准/本期选择，报告页与 GIS 页共用同一次对比结果
+    inspectionCompare: { olderId: '', newerId: '' }
   }),
   getters: {
     kpi: (s) => s.data?.kpi || {},
@@ -90,7 +94,41 @@ const useStationStore = defineStore('station', {
     },
     workOrder: (s) => (id) => findId(s.data?.workOrders, id),
     defect: (s) => (id) => findId(s.data?.defects, id),
-    stringsOf: (s) => (arrayId) => (s.data?.strings || []).filter(x => x.arrayId === arrayId)
+    stringsOf: (s) => (arrayId) => (s.data?.strings || []).filter(x => x.arrayId === arrayId),
+    // 多期巡检对比：按稳定资产/方阵 + 告警类型关联，新一期没有记录只标“缺少本期证据”，不自动推断为已修复
+    inspectionHistoryRows: (s) => [...(s.data?.inspectionHistory || s.defects.map(d => ({ id: d.id, ts: d.ts, arrayId: d.arrayId, stringId: d.stringId, kind: d.thermalKind, status: d.status, summary: d.summary })))].sort((a, b) => String(a.ts).localeCompare(String(b.ts))),
+    inspectionChangeRows() {
+      const rows = this.inspectionHistoryRows
+      const a = rows.find(x => x.id === this.inspectionCompare.olderId)
+      const b = rows.find(x => x.id === this.inspectionCompare.newerId)
+      if (!a && !b) return []
+      const key = x => `${x.arrayId || '未知'}|${x.stringId || ''}|${x.kind || ''}`
+      const prev = new Map((a ? [a] : []).map(x => [key(x), x]))
+      const curr = new Map((b ? [b] : []).map(x => [key(x), x]))
+      return [...new Set([...prev.keys(), ...curr.keys()])].map(id => {
+        const x = prev.get(id), y = curr.get(id)
+        return {
+          asset: id.split('|').slice(0, 2).join(' / '),
+          arrayId: (y || x)?.arrayId || null,
+          previous: x?.status || x?.summary || '无记录',
+          current: y?.status || y?.summary || '无记录',
+          change: !x ? '新增' : !y ? '缺少本期证据' : x.status === '已关闭' && y.status !== '已关闭' ? '复发' : x.status !== y.status ? '状态变化' : '持续',
+          evidence: y?.fusion?.independentDirect ? `${y.fusion.independentDirect} 份独立凭据` : '待核证'
+        }
+      })
+    },
+    // 按方阵归并的变化结论，供 GIS 地图高亮：一个方阵内若有多条记录，取最高优先级的变化类型
+    inspectionChangeByArray() {
+      const priority = { 新增: 4, 复发: 3, 状态变化: 2, 持续: 1, 缺少本期证据: 0 }
+      const byArray = new Map()
+      for (const row of this.inspectionChangeRows) {
+        const id = row.arrayId
+        if (!id) continue
+        const existing = byArray.get(id)
+        if (!existing || priority[row.change] > priority[existing.change]) byArray.set(id, row)
+      }
+      return byArray
+    }
   },
   actions: {
     start() {
@@ -104,6 +142,14 @@ const useStationStore = defineStore('station', {
     applyState(data) {
       this.data = data
       this.loaded = true
+      const kpi = data?.kpi || {}
+      const TRAIL_MAX = 30
+      for (const key of Object.keys(this.kpiTrail)) {
+        if (typeof kpi[key] !== 'number' || Number.isNaN(kpi[key])) continue
+        const trail = this.kpiTrail[key]
+        trail.push(kpi[key])
+        if (trail.length > TRAIL_MAX) trail.shift()
+      }
       try {
         localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ time: new Date().toLocaleString(), data }))
       } catch (e) {
@@ -113,6 +159,12 @@ const useStationStore = defineStore('station', {
       if (!findId(this.defects, this.selectedDefect)) this.selectedDefect = null
       if (!this.selectedWO && this.workOrders.length) this.selectedWO = this.workOrders[0].id
       if (!this.selectedDefect && this.defects.length) this.selectedDefect = this.defects[0].id
+      // 多期对比默认选最早一次为基准、最近一次为本期；后续保留用户的手动选择
+      const rows = this.inspectionHistoryRows
+      if (rows.length > 1) {
+        if (!findId(rows, this.inspectionCompare.olderId)) this.inspectionCompare.olderId = rows[0].id
+        if (!findId(rows, this.inspectionCompare.newerId)) this.inspectionCompare.newerId = rows[rows.length - 1].id
+      }
     },
     /** silent 为 false 时（仅启动调用）把连接异常抛给调用方 */
     async refresh(silent = true) {

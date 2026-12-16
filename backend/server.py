@@ -1210,6 +1210,7 @@ def archive_diagnosis(scenario,alarm,result):
             "lossKwhPerDay": 23.6,
             "thermalKind": "fuse",
             "ivCurve": iv_curve("fault") if "iv" in result["used"] else [],
+            "referenceCurve": iv_curve("normal") if "iv" in result["used"] else [],
             "workOrderId": None,
         }
         STATE["defects"].insert(0, defect)
@@ -1235,6 +1236,7 @@ def archive_diagnosis(scenario,alarm,result):
             "lossKwhPerDay": 178.0,
             "thermalKind": "dust",
             "ivCurve": iv_curve("dust") if "iv" in result["used"] else [],
+            "referenceCurve": iv_curve("normal") if "iv" in result["used"] else [],
             "workOrderId": None,
         }
         STATE["defects"].insert(0, defect)
