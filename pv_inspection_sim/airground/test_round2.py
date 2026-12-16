@@ -279,6 +279,99 @@ class Round2KubuqiTests(unittest.TestCase):
         # Alternate unit cost table (1 vehicle, 32k kit, 25k UAV) reflects cleanly in CAPEX
         self.assertEqual(d_row["capex_cny"], 91600.0)
 
+    # --- Task 007: Real Jiergalangtu Kubuqi Station Layout (S1-S3) ---
+    def test_real_station_s1_enu_alignment_connected_corridors_and_hubs(self):
+        cfg_path = Path(__file__).resolve().parents[1] / "configs" / "kubuqi_real_station_config.json"
+        self.assertTrue(cfg_path.is_file())
+        scene = build_kubuqi_airground(DATA_DIR, site_config_path=cfg_path)
+        self.assertEqual(scene.get("profile_mode"), "real_station")
+        self.assertEqual(scene.get("boundary_status"), "unverified_boundary")
+        # S1 gate 1: ENU alignment error < 0.001 m
+        align = scene["coordinate_system"]["alignment_verification"]
+        self.assertTrue(align["gate_lt_0_001m_passed"])
+        self.assertLess(align["max_alignment_error_m"], 0.001)
+        # S1 gate 2: single connected corridor road graph (connected_components == 1)
+        self.assertEqual(scene["road_graph"]["connected_components"], 1)
+        road_ids = {r["road_id"] for r in scene["roads"]}
+        for req in ("CORR-NS-SPINE", "CORR-WEST-STEPPED", "CORR-EAST-STEPPED",
+                    "CORR-MID-NORTH-EW", "CORR-SOUTH-EW-1", "CORR-WEST-PERIMETER",
+                    "CORR-SOUTH-ENTRANCE"):
+            self.assertIn(req, road_ids)
+        # S1 gate 3: two real white substation clearings assigned as hubs
+        fac_ids = {f["facility_id"] for f in scene.get("facilities", [])}
+        self.assertEqual(fac_ids, {"HUB-SOUTH", "HUB-NORTH"})
+        self.assertEqual(scene["fixed_base"]["facility_id"], "HUB-SOUTH")
+        self.assertEqual(scene["secondary_hub"]["facility_id"], "HUB-NORTH")
+        # Natural corridor-partitioned irregular PV blocks
+        self.assertGreaterEqual(len(scene["assets"]), 10)
+        for asset in scene["assets"]:
+            self.assertGreaterEqual(len(asset["clusters"]), 2)
+            self.assertGreater(asset["dark_pixel_coverage"], 0.90)
+
+    def test_real_station_s3_strategies_bundling_l3_zero_solo_and_costs(self):
+        cfg_path = Path(__file__).resolve().parents[1] / "configs" / "kubuqi_real_station_config.json"
+        scene = build_kubuqi_airground(DATA_DIR, site_config_path=cfg_path)
+        comp = compare_strategies(scene, strategy="S4")
+        by_label = {r["label"]: r for r in comp["rows"]}
+        row_b = by_label["B fixed base screened"]
+        row_d = by_label["D mobile nest screened"]
+        row_ds = by_label["D-Single mobile nest screened (1 vehicle)"]
+        row_du = by_label["D mobile nest screened (unbundled baseline)"]
+
+        for r in (row_b, row_d, row_ds, row_du):
+            self.assertEqual(r["plan_status"], "feasible")
+            self.assertEqual(r["accepted_evidence_tasks"], r["planned_tasks"])
+        # Spatial bundling & L3 zero solo flight verified on real station
+        self.assertGreater(row_d["multi_task_sorties"], 0)
+        self.assertGreater(row_d["bundled_l3_count"], 0)
+        self.assertEqual(row_d["unbundled_l3_pool_count"], 0)
+        self.assertLess(row_d["flight_sorties"], row_du["flight_sorties"])
+        self.assertGreater(row_d["accepted_evidence_tasks"], row_du["accepted_evidence_tasks"])
+        # Mobile nest D cuts flight distance, CAPEX, and annual cost vs Fixed Base B
+        self.assertLess(row_d["flight_distance_m"], row_b["flight_distance_m"])
+        self.assertLess(row_d["capex_cny"], row_b["capex_cny"])
+        self.assertLess(row_d["annual_total_cny"], row_b["annual_total_cny"])
+        self.assertLess(row_ds["capex_cny"], row_d["capex_cny"])
+
+        plan_d = comp["plans"]["D"]
+        validate_airground_plan(plan_d)
+        # Verify L3 tasks never fly solo
+        for sortie in plan_d["sorties"]:
+            if not sortie.get("executed"):
+                continue
+            task_types = [
+                next(t["type"] for t in plan_d["tasks"] if t["task_id"] == tid)
+                for tid in sortie["task_ids"]
+            ]
+            if "l3_rideshare" in task_types:
+                self.assertGreater(len(task_types), 1)
+
+    def test_real_station_s3_corridor_roadblock_and_immutable_rework(self):
+        cfg_path = Path(__file__).resolve().parents[1] / "configs" / "kubuqi_real_station_config.json"
+        scene = build_kubuqi_airground(DATA_DIR, site_config_path=cfg_path)
+        plan_d = run_closed_loop(scene, launch_mode="mobile", screened=True, strategy="S4")
+        validate_airground_plan(plan_d)
+
+        # Corridor roadblock detour
+        rb = run_closed_loop(
+            scene, launch_mode="mobile", screened=True,
+            blocked_road_ids=("CORR-NS-SPINE",), strategy="S4",
+        )
+        validate_airground_plan(rb)
+        self.assertEqual(rb["closed_loop"]["accepted_evidence_tasks"], rb["closed_loop"]["planned_tasks"])
+
+        # Evidence-rejected immutable rework
+        first = plan_d["sorties"][0]
+        ev_s = first["end_s"] + 1.0
+        old_to = sum(1 for e in plan_d["events"] if e["event"] == "takeoff" and e["timestamp_s"] <= ev_s)
+        rework = replan_closed_loop(scene, plan_d, {
+            "type": "evidence_rejected", "timestamp_s": ev_s, "task_id": first["task_ids"][0]
+        })
+        validate_airground_plan(rework, previous_plan=plan_d)
+        new_to = sum(1 for e in rework["events"] if e["event"] == "takeoff" and e["timestamp_s"] <= ev_s)
+        self.assertEqual(old_to, new_to)
+        self.assertEqual(rework["closed_loop"]["closure_status"], "ready_for_review")
+
 
 if __name__ == "__main__":
     unittest.main()

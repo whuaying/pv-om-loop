@@ -1,0 +1,175 @@
+{
+  "asset_ids": [
+    "BLK-NW",
+    "BLK-NC-N",
+    "BLK-NC-S",
+    "BLK-NE",
+    "BLK-WM",
+    "BLK-CM",
+    "BLK-EM-N",
+    "BLK-EM-S",
+    "BLK-SW",
+    "BLK-SE-N",
+    "BLK-SE-S"
+  ],
+  "blender_version": "5.3.1",
+  "boundary_status": "unverified_boundary",
+  "console": {
+    "camera_view": "Real-time Three.js WebGL perspective cameras bound to active UAV ENU (x,y,z,yaw) with -90/-60 pitch and RGB/SIMULATED THERMAL toggle.",
+    "plan_id": "AIRGROUND-mobile-screened-mr",
+    "sortie_count": 4,
+    "uav_camera_count": 2,
+    "view": "Unified-ENU 2D bird-eye + Three.js 3D free-orbit + real-time 3D dual-spectrum (RGB / Simulated Thermal) onboard UAV camera wall"
+  },
+  "coordinate_convention": "Direct local ENU (East +X, North +Y, Up +Z relative to vertical_origin_m); glTF exports standard Y-up (X, Z, -Y)",
+  "coordinate_reference": {
+    "alignment_verification": {
+      "dem_half_pixel_shift_eliminated": true,
+      "gate_lt_0_001m_passed": true,
+      "legacy_geojson_retired": true,
+      "max_alignment_error_m": 2.911e-05,
+      "max_dem_pixel_center_error_m": 2.911e-05,
+      "max_imagery_crop_error_m": 0.0,
+      "max_polygon_affine_error_m": 0.0,
+      "y_axis_convention": "north_positive_ENU"
+    },
+    "axes": "East +X, North +Y, Up +Z (local ENU, metres)",
+    "boundary_status": "unverified_boundary",
+    "horizontal_crs": "EPSG:32648",
+    "legacy_geojson_retired": true,
+    "local_origin_utm_m": [
+      723570.0,
+      4501510.0
+    ],
+    "origin": {
+      "origin_height_m": 1049.9712,
+      "origin_lat_deg": 40.63418874,
+      "origin_lon_deg": 107.64362752,
+      "vertical_datum": "EGM2008"
+    },
+    "type": "local_ENU_m",
+    "utm_bounds_m": [
+      723570.0,
+      4501510.0,
+      728640.0,
+      4508200.0
+    ],
+    "y_axis": "north"
+  },
+  "files": [
+    "kubuqi_6array_inspection.blend",
+    "kubuqi_6array_inspection.glb",
+    "m1_render_top.png",
+    "m1_render_oblique.png",
+    "m1_render_closeup.png",
+    "kubuqi_6array_preview.png",
+    "kubuqi_3d_scene_preview.png",
+    "m1_real_render_top.png",
+    "m1_real_render_oblique.png",
+    "m1_real_render_closeup.png",
+    "kubuqi_real_station_inspection.glb",
+    "inspection_console.html",
+    "kubuqi_satellite_crop.png",
+    "scenario.json",
+    "plan_D.json",
+    "comparison.json",
+    "replay.html"
+  ],
+  "glb_size_bytes": 14065980,
+  "profile_mode": "real_station",
+  "pv_engineering_model": {
+    "azimuth_deg": 180.0,
+    "booster_substations": 2,
+    "box_transformers_35kv": 11,
+    "cluster_meshes_in_glb": 42,
+    "combiner_boxes": 42,
+    "pile_embed_depth_m": 2.2,
+    "rack_instances_total": 4552,
+    "rack_slant_height_m": 9.6,
+    "rack_width_m": 60.0,
+    "row_pitch_m": 28.0,
+    "tilt_deg": 33.0
+  },
+  "scene_id": "KUBUQI-JIERGALANGTU-REAL-STATION",
+  "schema_version": "1.0",
+  "terrain_provenance": {
+    "alignment_verification": {
+      "dem_half_pixel_shift_eliminated": true,
+      "gate_lt_0_001m_passed": true,
+      "legacy_geojson_retired": true,
+      "max_alignment_error_m": 2.911e-05,
+      "max_dem_pixel_center_error_m": 2.911e-05,
+      "max_imagery_crop_error_m": 0.0,
+      "max_polygon_affine_error_m": 0.0,
+      "y_axis_convention": "north_positive_ENU"
+    },
+    "block_ids": [
+      "BLK-NW",
+      "BLK-NC-N",
+      "BLK-NC-S",
+      "BLK-NE",
+      "BLK-WM",
+      "BLK-CM",
+      "BLK-EM-N",
+      "BLK-EM-S",
+      "BLK-SW",
+      "BLK-SE-N",
+      "BLK-SE-S"
+    ],
+    "boundary_status": "unverified_boundary",
+    "candidate_bounds_utm_m": [
+      723570.0,
+      4501510.0,
+      728640.0,
+      4508200.0
+    ],
+    "candidate_bounds_xy_m": [
+      0.0,
+      0.0,
+      5070.0,
+      6690.0
+    ],
+    "capacity_is_measured": false,
+    "capacity_mw_assumption": 450.0,
+    "cluster_count": 42,
+    "coordinate_source": "Single EPSG:32648 rasterio Affine Transform -> local ENU (real_station.py)",
+    "dem_resampling": "bicubic_pixel_center_aligned",
+    "dem_resolution_m": 30,
+    "fixed_base_binding": {
+      "facility_id": "HUB-SOUTH",
+      "node": "N027",
+      "xy_m": [
+        3128.9,
+        1677.7
+      ]
+    },
+    "highres_mesh_resolution_m": 30.0,
+    "image_resolution_m": 10,
+    "location": "内蒙古鄂尔多斯市杭锦旗吉日嘎朗图镇（库布其沙漠光伏电站）",
+    "roads_status": "Sentinel-2 extracted corridors (connected_components=1, 12 corridors, 63 nodes)",
+    "scan_due_threshold_days": 5.0,
+    "secondary_hub_binding": {
+      "facility_id": "HUB-NORTH",
+      "node": "N033",
+      "xy_m": [
+        2272.7,
+        3875.0
+      ]
+    },
+    "site_config_source": "pv_inspection_sim\\configs\\kubuqi_real_station_config.json",
+    "site_profile_id": "KUBUQI-JIERGALANGTU-REAL-V1",
+    "source_boundary": "raw/station_boundary.geojson (unverified_boundary)",
+    "source_crs": "EPSG:32648",
+    "source_dem": "raw/dem.tif (Copernicus DEM GLO-30, 30m, 2011-2015)",
+    "source_geotiff": "processed/kubuqi_satellite.tif (Sentinel-2A 2026-11-28, 10m)",
+    "station_area_km2": 12.445,
+    "vertical_datum": "EGM2008"
+  },
+  "terrain_verification": {
+    "all_normals_plus_z": true,
+    "quad_faces": 37687,
+    "resolution_m": 30.0,
+    "upward_normal_fraction": 1.0
+  },
+  "vertical_exaggeration": 1.0
+}

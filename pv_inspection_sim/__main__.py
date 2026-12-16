@@ -141,13 +141,25 @@ def main(argv=None) -> int:
             source=Path(__file__).resolve().parent/"blender"/"create_scene.py"
             terrain=scenario["terrain"]
             datum=float(scenario["coordinate_system"]["origin"]["origin_height_m"])
-            rasters=load_kubuqi_rasters(args.data_dir)
+            is_real=scenario.get("profile_mode")=="real_station"
+            if is_real:
+                from .airground.real_station import (
+                    load_real_station_rasters,
+                    render_real_road_topology_png,
+                )
+                rasters=load_real_station_rasters(
+                    args.data_dir,
+                    bounds_utm=scenario["site_config"]["site"]["utm_bounds_m"],
+                )
+                render_real_road_topology_png(out/"m2_real_road_topology.png",rasters,scenario)
+            else:
+                rasters=load_kubuqi_rasters(args.data_dir)
             frame=rasters["frame"]
             sat_rgb=rasters["sat_rgb"]
             pv_mask=rasters["pv_mask"]
             satellite_path=out/"kubuqi_satellite_crop.png"
             _Image.fromarray(sat_rgb,"RGB").save(satellite_path)
-            highres_res=float(terrain.get("highres_mesh_resolution_m",4.0))
+            highres_res=float(terrain.get("highres_mesh_resolution_m",30.0 if is_real else 4.0))
             _, _, z_hr = resample_dem_grid_enu(rasters["dem_full"], frame, highres_res)
             highres_terrain={
                 "resolution_m":highres_res,
@@ -159,6 +171,9 @@ def main(argv=None) -> int:
             terrain_pbr=generate_terrain_pbr_maps(
                 out, sat_rgb, pv_mask, scenario["roads"], scenario["stops"],
                 width_m=frame.width_m, height_m=frame.height_m,
+                tex_w=1200,
+                tex_h=1584 if is_real else 800,
+                facilities=scenario.get("facilities",()),
             )
             panel_pbr=generate_pv_panel_pbr_maps(out)
             alarm_cids=sorted({
@@ -168,12 +183,15 @@ def main(argv=None) -> int:
             })
             pilot={
                 "schema_version":"1.0",
+                "profile_mode":scenario.get("profile_mode","six_array_pilot"),
                 "scene_id":scenario["scenario_id"],
                 "coordinate_system":scenario["coordinate_system"],
                 "terrain":terrain,
                 "highres_terrain":highres_terrain,
                 "pv_mask_grid":[[1 if int(px)>0 else 0 for px in row] for row in pv_mask],
                 "alarm_cluster_ids":alarm_cids,
+                "facilities":scenario.get("facilities",[]),
+                "station_boundary_xy_m":scenario.get("station_boundary_xy_m",[]),
                 "terrain_provenance":scenario["terrain_provenance"],
                 "assets":scenario["assets"],
                 "roads":scenario["roads"],

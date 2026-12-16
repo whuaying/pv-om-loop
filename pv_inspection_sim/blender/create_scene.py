@@ -229,83 +229,151 @@ def build_terrain_mesh(data, sampler, target_col, terrain_mat):
     return obj, total_polys, upward_frac
 
 
-def create_pv_rack_prototype(panel_mat, frame_mat, steel_mat):
-    """Build reusable 2-row south-facing 33-deg tilted PV rack mesh with steel piles.
-
-    Local coordinates of prototype:
-      - Origin (0, 0, 0) sits right on local DEM surface z(x, y) under rack center.
-      - East-West width: 22.0 m (x in [-11, +11]).
-      - Slant height: 4.4 m (2 portrait rows of 2.15 m mono-Si modules).
-      - Tilt: 33 deg facing due South (-Y), so panel rises toward +Y North.
-        South bottom edge z = +0.65 m; North top edge z = +3.05 m (zero ground clipping).
-      - 3 galvanized steel H-beam piles extend from z = -1.25 m (anchored into dune!)
-        up to the central torque tube at z = +1.76 m (zero floating on slopes!).
-    """
+def create_pv_rack_prototype(panel_mat, frame_mat, steel_mat, *,
+                             rack_w=22.0, slant_h=4.4, pile_bottom_z=-1.25,
+                             uv_u_tiles=5.0, uv_v_tiles=1.0,
+                             lightweight_lod=False,
+                             name="PV_Rack_2Row_33deg_Proto"):
+    """Build reusable 2-row south-facing 33-deg tilted PV rack mesh with steel piles."""
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
 
-    rack_w = 22.0
-    slant_h = 4.4
     tilt_rad = math.radians(33.0)
     cos_t = math.cos(tilt_rad)
     sin_t = math.sin(tilt_rad)
-    panel_thick = 0.06
-    center_z = 0.65 + 0.5 * slant_h * sin_t  # ~1.848 m
+    panel_thick = 0.10 if rack_w > 30.0 else 0.06
+    base_clear = 0.80 if rack_w > 30.0 else 0.65
+    center_z = base_clear + 0.5 * slant_h * sin_t
 
-    # 1. Tilted PV module assembly box (material 0 = silicon top face, 1 = frame sides/back)
     mat_panel = Matrix.Translation((0.0, 0.0, center_z)) @ Matrix.Rotation(tilt_rad, 4, "X")
     ret = bmesh.ops.create_cube(bm, size=1.0)
     panel_verts = ret["verts"]
     for v in panel_verts:
         v.co = mat_panel @ Vector((v.co.x * rack_w, v.co.y * slant_h, v.co.z * panel_thick))
 
-    # Assign silicon material & tiled UV to the top (+local Z) face of the tilted panel
     expected_top_n = Vector((0.0, -sin_t, cos_t)).normalized()
     for f in bm.faces:
         if f.normal.dot(expected_top_n) > 0.8:
             f.material_index = 0
-            # Map local (x in [-11,11], slant in [-2.2,2.2]) -> U in [0, 5], V in [0, 1]
             inv_m = mat_panel.inverted()
             for loop in f.loops:
                 lc = inv_m @ loop.vert.co
-                u = (lc.x / rack_w + 0.5) * 5.0
-                v = (lc.y / slant_h + 0.5) * 1.0
+                u = (lc.x / rack_w + 0.5) * uv_u_tiles
+                v = (lc.y / slant_h + 0.5) * uv_v_tiles
                 loop[uv_layer].uv = (u, v)
         else:
             f.material_index = 1
 
-    # 2. Longitudinal galvanized steel torque tube / main purlin beneath panel
-    tube_z = center_z - 0.14
-    ret_tube = bmesh.ops.create_cube(bm, size=1.0)
-    for v in ret_tube["verts"]:
-        v.co = Vector((v.co.x * (rack_w - 0.8), v.co.y * 0.14, v.co.z * 0.14 + tube_z))
-    tube_vert_set = set(ret_tube["verts"])
-    for f in bm.faces:
-        if all(v in tube_vert_set for v in f.verts):
-            f.material_index = 2
+    tube_z = center_z - (0.22 if rack_w > 30.0 else 0.14)
+    if not lightweight_lod:
+        tube_size = 0.24 if rack_w > 30.0 else 0.14
+        ret_tube = bmesh.ops.create_cube(bm, size=1.0)
+        for v in ret_tube["verts"]:
+            v.co = Vector((v.co.x * (rack_w - 1.2), v.co.y * tube_size, v.co.z * tube_size + tube_z))
+        tube_vert_set = set(ret_tube["verts"])
+        for f in bm.faces:
+            if all(v in tube_vert_set for v in f.verts):
+                f.material_index = 2
 
-    # 3. 3 galvanized steel ground piles anchored from z=-1.25 m up to torque tube
-    pile_bottom_z = -1.25
     pile_top_z = tube_z
     pile_h = pile_top_z - pile_bottom_z
     pile_mid_z = 0.5 * (pile_bottom_z + pile_top_z)
-    for px in (-8.2, 0.0, 8.2):
+    pile_w = 0.42 if rack_w > 30.0 else 0.22
+    pile_span = rack_w * 0.34
+    pile_xs = (-pile_span, pile_span) if lightweight_lod else (-rack_w * 0.37, 0.0, rack_w * 0.37)
+    for px in pile_xs:
         ret_p = bmesh.ops.create_cube(bm, size=1.0)
         for v in ret_p["verts"]:
-            v.co = Vector((v.co.x * 0.22 + px, v.co.y * 0.22, v.co.z * pile_h + pile_mid_z))
+            v.co = Vector((v.co.x * pile_w + px, v.co.y * pile_w, v.co.z * pile_h + pile_mid_z))
         p_set = set(ret_p["verts"])
         for f in bm.faces:
             if all(v in p_set for v in f.verts):
                 f.material_index = 2
 
-    mesh = bpy.data.meshes.new("PV_Rack_2Row_33deg_Proto")
+    mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
-    mesh.materials.append(panel_mat)  # 0: monocrystalline silicon cell grid
-    mesh.materials.append(frame_mat)  # 1: anodized aluminium frame
-    mesh.materials.append(steel_mat)  # 2: galvanized steel piles & torque tube
+    mesh.materials.append(panel_mat)
+    mesh.materials.append(frame_mat)
+    mesh.materials.append(steel_mat)
     mesh.update()
     return mesh
+
+
+def build_substation_complexes(data, sampler, equip_col,
+                               white_wall_mat, roof_mat, concrete_mat,
+                               dark_steel_mat, hv_accent):
+    """Build realistic 3D white booster/substation complexes on real clearings."""
+    substation_objs = []
+    for fac in data.get("facilities", []):
+        fid = fac["facility_id"]
+        cx, cy = fac["center_xy_m"]
+        cz = sampler.z(cx, cy)
+        w = max(90.0, float(fac.get("width_m", 110.0)))
+        h = max(75.0, float(fac.get("height_m", 90.0)))
+
+        bm = bmesh.new()
+
+        def add_box(lx, ly, lz, sx, sy, sz, mat_idx):
+            ret = bmesh.ops.create_cube(bm, size=1.0)
+            for v in ret["verts"]:
+                v.co = Vector((v.co.x * sx + lx, v.co.y * sy + ly, v.co.z * sz + lz))
+            vs = set(ret["verts"])
+            for f in bm.faces:
+                if all(v in vs for v in f.verts):
+                    f.material_index = mat_idx
+
+        # 1. Embedded concrete compound slab (-2.5 m into dune sand up to +0.5 m)
+        add_box(0.0, 0.0, -1.0, w, h, 3.0, 2)
+        # 2. Main 2-story bright-white control & inverter operations building
+        bw, bh, bz_h = w * 0.44, h * 0.34, 9.5
+        add_box(-w * 0.16, h * 0.14, 0.5 + bz_h * 0.5, bw, bh, bz_h, 0)
+        # Roof parapet slab
+        add_box(-w * 0.16, h * 0.14, 0.5 + bz_h + 0.35, bw + 1.2, bh + 1.2, 0.7, 1)
+        # Dark horizontal glass window ribbons (front/back)
+        add_box(-w * 0.16, h * 0.14 - bh * 0.5 - 0.1, 4.0, bw * 0.78, 0.25, 1.8, 3)
+        add_box(-w * 0.16, h * 0.14 - bh * 0.5 - 0.1, 7.2, bw * 0.78, 0.25, 1.8, 3)
+        # Rooftop HVAC boxes
+        add_box(-w * 0.24, h * 0.14, 0.5 + bz_h + 1.4, 5.5, 4.0, 1.8, 1)
+        add_box(-w * 0.08, h * 0.14, 0.5 + bz_h + 1.4, 5.5, 4.0, 1.8, 1)
+        # 3. Secondary white GIS switchgear hall
+        sw, sh, sz_h = w * 0.30, h * 0.26, 7.2
+        add_box(w * 0.24, h * 0.16, 0.5 + sz_h * 0.5, sw, sh, sz_h, 0)
+        add_box(w * 0.24, h * 0.16, 0.5 + sz_h + 0.3, sw + 0.8, sh + 0.8, 0.6, 1)
+        # 4. Pair of outdoor step-up main power transformers + gantry columns
+        for tx in (-w * 0.16, w * 0.16):
+            add_box(tx, -h * 0.20, 3.2, 11.0, 7.5, 5.4, 3)
+            add_box(tx, -h * 0.20, 6.4, 8.5, 4.8, 1.0, 1)
+            add_box(tx - 4.5, -h * 0.20 - 4.0, 3.2, 0.6, 0.6, 5.4, 4)
+        # Steel HV busbar portal gantry
+        for gx in (-w * 0.28, 0.0, w * 0.28):
+            add_box(gx, -h * 0.36, 7.0, 0.8, 0.8, 13.0, 3)
+        add_box(0.0, -h * 0.36, 13.2, w * 0.58, 0.8, 0.8, 3)
+        # 5. Low white perimeter yard wall (open on corridor gate side)
+        wall_h = 2.6
+        add_box(0.0, h * 0.5 - 0.3, 0.5 + wall_h * 0.5, w, 0.6, wall_h, 0)
+        add_box(-w * 0.5 + 0.3, 0.0, 0.5 + wall_h * 0.5, 0.6, h, wall_h, 0)
+        add_box(w * 0.5 - 0.3, 0.0, 0.5 + wall_h * 0.5, 0.6, h, wall_h, 0)
+        add_box(-w * 0.28, -h * 0.5 + 0.3, 0.5 + wall_h * 0.5, w * 0.44, 0.6, wall_h, 0)
+        add_box(w * 0.28, -h * 0.5 + 0.3, 0.5 + wall_h * 0.5, w * 0.44, 0.6, wall_h, 0)
+
+        mesh = bpy.data.meshes.new(f"Substation_{fid}_Mesh")
+        bm.to_mesh(mesh)
+        bm.free()
+        mesh.materials.append(white_wall_mat)  # 0
+        mesh.materials.append(roof_mat)        # 1
+        mesh.materials.append(concrete_mat)    # 2
+        mesh.materials.append(dark_steel_mat)  # 3
+        mesh.materials.append(hv_accent)       # 4
+        mesh.update()
+
+        obj = bpy.data.objects.new(f"Substation_{fid}", mesh)
+        obj.location = (cx, cy, cz)
+        equip_col.objects.link(obj)
+        obj["facility_id"] = fid
+        obj["equipment_type"] = fac.get("building_type", "booster_substation")
+        substation_objs.append(obj)
+    return substation_objs
 
 
 def create_combiner_box_prototype(box_mat, steel_mat, accent_mat):
@@ -381,10 +449,20 @@ def create_box_transformer_prototype(body_mat, concrete_mat, louver_mat, accent_
     return mesh
 
 
+def _point_to_segment_dist(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    seg2 = dx * dx + dy * dy
+    if seg2 < 1e-9:
+        return math.hypot(px - ax, py - ay)
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / seg2))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
 def build_pv_arrays_and_equipment(data, sampler, assets_col, equip_col,
                                   rack_mesh, combiner_mesh, xformer_mesh,
                                   outline_mat, alarm_outline_mat):
     """Instantiate terrain-following 3D PV racks per cluster using pixel dark-mask."""
+    is_real = data.get("profile_mode") == "real_station"
     mask_grid = data["pv_mask_grid"]  # north-up 2D list (H x W) of 0/1
     mask_h = len(mask_grid)
     mask_w = len(mask_grid[0])
@@ -392,19 +470,41 @@ def build_pv_arrays_and_equipment(data, sampler, assets_col, equip_col,
     height_m = sampler.height_m
 
     def mask_active(x, y):
+        if x < 0.0 or x >= width_m or y < 0.0 or y >= height_m:
+            return False
         c = min(mask_w - 1, max(0, int(x / width_m * mask_w)))
         r = min(mask_h - 1, max(0, int((1.0 - y / height_m) * mask_h)))
         return bool(mask_grid[r][c])
 
-    # Keep clear of all road centerlines (half-width + margin)
-    road_xs = [0.0, 300.0, 600.0, 900.0]
-    road_ys = [0.0, 300.0, 600.0]
+    # Precompute road segments and facility keepout zones for real_station zero-spill check
+    road_segs = []
+    if is_real:
+        for rd in data.get("roads", []):
+            pts = rd.get("polyline_xy_m", [])
+            clear_m = 26.0 if rd.get("road_class") == "main" else 16.0
+            for a, b in zip(pts, pts[1:]):
+                road_segs.append((float(a[0]), float(a[1]), float(b[0]), float(b[1]), clear_m))
+        fac_boxes = [f.get("bounds_enu_m") for f in data.get("facilities", []) if f.get("bounds_enu_m")]
+    else:
+        road_xs = [0.0, 300.0, 600.0, 900.0]
+        road_ys = [0.0, 300.0, 600.0]
+        fac_boxes = []
 
     def clear_of_roads(x, y):
-        if any(abs(x - rx) < 15.5 for rx in road_xs):
-            return False
-        if any(abs(y - ry) < 8.5 for ry in road_ys):
-            return False
+        if not is_real:
+            if any(abs(x - rx) < 15.5 for rx in road_xs):
+                return False
+            if any(abs(y - ry) < 8.5 for ry in road_ys):
+                return False
+            return True
+        for fb in fac_boxes:
+            if (fb[0] - 25.0) <= x <= (fb[2] + 25.0) and (fb[1] - 20.0) <= y <= (fb[3] + 20.0):
+                return False
+        for ax, ay, bx, by, cm in road_segs:
+            if (min(ax, bx) - cm <= x <= max(ax, bx) + cm
+                    and min(ay, by) - cm <= y <= max(ay, by) + cm):
+                if _point_to_segment_dist(x, y, ax, ay, bx, by) < cm:
+                    return False
         return True
 
     alarm_clusters = set(data.get("alarm_cluster_ids", []))
@@ -414,24 +514,30 @@ def build_pv_arrays_and_equipment(data, sampler, assets_col, equip_col,
     total_racks = 0
     closeup_candidate = None
 
-    row_pitch_m = 8.0   # 7-9 m engineering spec
-    col_pitch_m = 25.0  # 22 m rack + 3 m E-W aisle
+    row_pitch_m = 28.0 if is_real else 8.0
+    col_pitch_m = 68.0 if is_real else 25.0
+    half_check_x = 27.0 if is_real else 0.0
+    half_check_y = 4.5 if is_real else 0.0
+
+    # Pick closeup anchor near HUB-SOUTH adjacent PV array for real_station
+    hub_south = next((f for f in data.get("facilities", []) if f["facility_id"] == "HUB-SOUTH"), None)
+    best_closeup_dist = 1e9
 
     for asset in data["assets"]:
         aid = asset["asset_id"]
-        # Subtle draped cell boundary outline (kept in Blender render & optional GLB)
         ring = asset["polygon_xy_m"]
-        border = [(float(x), float(y), sampler.z(x, y) + 0.25) for x, y in ring]
-        outline = make_curve(f"Boundary_{aid}", border, 0.35, outline_mat, assets_col, cyclic=True)
+        border = [(float(x), float(y), sampler.z(x, y) + (0.6 if is_real else 0.25)) for x, y in ring]
+        outline = make_curve(f"Boundary_{aid}", border, 1.8 if is_real else 0.35, outline_mat, assets_col, cyclic=True)
         if outline:
             outline["asset_id"] = aid
             outline["boundary_status"] = "unverified_boundary"
 
-        # 35 kV Box Transformer per 300 m cell
         bx, by = asset["box_transformer_xy_m"]
         bz = sampler.z(bx, by)
         xf = bpy.data.objects.new(f"BoxTransformer_{aid}", xformer_mesh)
         xf.location = (bx, by, bz)
+        if is_real:
+            xf.scale = (1.6, 1.6, 1.5)
         equip_col.objects.link(xf)
         xf["asset_id"] = aid
         xf["equipment_type"] = "box_transformer_35kv"
@@ -442,37 +548,48 @@ def build_pv_arrays_and_equipment(data, sampler, assets_col, equip_col,
             cl_col = make_collection(f"Cluster_{cid}", assets_col)
             cx0, cy0, cx1, cy1 = cl["bounds_enu_m"]
 
-            # Combiner box per string cluster
             cbx, cby = cl["combiner_xy_m"]
             cbz = sampler.z(cbx, cby)
             cb = bpy.data.objects.new(f"Combiner_{cid}", combiner_mesh)
             cb.location = (cbx, cby, cbz)
+            if is_real:
+                cb.scale = (1.6, 1.6, 1.5)
             equip_col.objects.link(cb)
             cb["asset_id"] = aid
             cb["cluster_id"] = cid
             cb["equipment_type"] = "dc_combiner_box"
             combiner_objs.append(cb)
 
-            # Optional subtle alarm highlight frame on alarmed clusters
             if cid in alarm_clusters:
                 c_ring = cl["polygon_xy_m"]
-                c_border = [(float(x), float(y), sampler.z(x, y) + 0.30) for x, y in c_ring]
-                c_out = make_curve(f"AlarmCluster_{cid}", c_border, 0.28,
+                c_border = [(float(x), float(y), sampler.z(x, y) + (0.7 if is_real else 0.30)) for x, y in c_ring]
+                c_out = make_curve(f"AlarmCluster_{cid}", c_border, 1.4 if is_real else 0.28,
                                    alarm_outline_mat, assets_col, cyclic=True)
                 if c_out:
                     c_out["asset_id"] = aid
                     c_out["cluster_id"] = cid
 
             cl_racks = []
-            y = cy0 + 8.0
-            while y <= cy1 - 7.0:
-                x = cx0 + 18.0
-                while x <= cx1 - 16.0:
-                    # Keep clear of roads, box transformer pad, and combiner box
-                    if (clear_of_roads(x, y)
-                            and math.hypot(x - bx, y - by) > 15.0
-                            and math.hypot(x - cbx, y - cby) > 7.5
-                            and mask_active(x, y)):
+            y = cy0 + (12.0 if is_real else 8.0)
+            while y <= cy1 - (10.0 if is_real else 7.0):
+                x = cx0 + (28.0 if is_real else 18.0)
+                while x <= cx1 - (26.0 if is_real else 16.0):
+                    if is_real:
+                        # Strict 5-point zero-spill check inside segmented dark PV mask
+                        inside_dark = (
+                            mask_active(x, y)
+                            and mask_active(x - half_check_x, y - half_check_y)
+                            and mask_active(x + half_check_x, y - half_check_y)
+                            and mask_active(x - half_check_x, y + half_check_y)
+                            and mask_active(x + half_check_x, y + half_check_y)
+                        )
+                    else:
+                        inside_dark = mask_active(x, y)
+
+                    if (inside_dark
+                            and clear_of_roads(x, y)
+                            and math.hypot(x - bx, y - by) > (24.0 if is_real else 15.0)
+                            and math.hypot(x - cbx, y - cby) > (12.0 if is_real else 7.5)):
                         z_ground = sampler.z(x, y)
                         roll_y = max(math.radians(-3.5), min(math.radians(3.5), sampler.slope_x(x, y)))
                         obj = bpy.data.objects.new(f"Rack_{cid}_{len(cl_racks) + 1:03d}", rack_mesh)
@@ -484,9 +601,17 @@ def build_pv_arrays_and_equipment(data, sampler, assets_col, equip_col,
                         cl_racks.append(obj)
                         total_racks += 1
 
-                        # Pick a scenic sloped dune rack near a combiner box & sandy edge for closeup
-                        if cid == "PV-CAND-R12-C15-CL02" and closeup_candidate is None and len(cl_racks) >= 4:
-                            closeup_candidate = (x, y, z_ground, cbx, cby)
+                        if not is_real:
+                            if cid == "PV-CAND-R12-C15-CL02" and closeup_candidate is None and len(cl_racks) >= 4:
+                                closeup_candidate = (x, y, z_ground, cbx, cby)
+                        elif hub_south is not None:
+                            hx, hy = hub_south["center_xy_m"]
+                            # Pick rack just east/southeast of HUB-SOUTH so closeup frames BOTH 33-deg racks & white substation!
+                            if x > hx + 90.0 and abs(y - hy) < 220.0:
+                                d_hub = math.hypot(x - (hx + 160.0), y - (hy - 30.0))
+                                if d_hub < best_closeup_dist:
+                                    best_closeup_dist = d_hub
+                                    closeup_candidate = (x, y, z_ground, hx, hy)
                     x += col_pitch_m
                 y += row_pitch_m
 
@@ -498,12 +623,16 @@ def build_pv_arrays_and_equipment(data, sampler, assets_col, equip_col,
 def build_tracks_for_renders(data, sampler, flight_col, vehicle_col,
                              flight_mat, vehicle_mat, stop_mat, uav_mat):
     """Build 3D terrain-following UAV paths, vehicle paths, and stops for Blender renders."""
+    is_real = data.get("profile_mode") == "real_station"
     z0 = float(data["vertical_origin_m"])
     plan = data["plan"]
+    stop_r = 16.0 if is_real else 3.0
+    flight_r = 3.2 if is_real else 0.55
+    veh_r = 4.6 if is_real else 0.9
     for stop in data["stops"]:
         x, y, _ = stop["position_m"]
-        z = sampler.z(x, y) + 0.6
-        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=3.0, depth=0.6, location=(x, y, z))
+        z = sampler.z(x, y) + (1.5 if is_real else 0.6)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=stop_r, depth=1.6 if is_real else 0.6, location=(x, y, z))
         marker = bpy.context.object
         marker.name = f"StopPad_{stop['stop_id']}"
         link_only(marker, vehicle_col)
@@ -514,15 +643,15 @@ def build_tracks_for_renders(data, sampler, flight_col, vehicle_col,
             continue
         pts = [(float(p["x_m"]), float(p["y_m"]), float(p["z_m"]) - z0)
                for p in sortie.get("waypoints", [])]
-        make_curve(f"FlightPath_{sortie.get('mission_id', idx)}", pts, 0.55, flight_mat, flight_col)
+        make_curve(f"FlightPath_{sortie.get('mission_id', idx)}", pts, flight_r, flight_mat, flight_col)
 
     for idx, seg in enumerate(plan.get("vehicle_segments", [])):
-        pts = [(float(x), float(y), sampler.z(x, y) + 0.85)
+        pts = [(float(x), float(y), sampler.z(x, y) + (2.0 if is_real else 0.85))
                for x, y in seg.get("polyline_xy_m", [])]
-        make_curve(f"VehicleRoute_{seg.get('vehicle_id', idx)}_{idx}", pts, 0.9, vehicle_mat, vehicle_col)
+        make_curve(f"VehicleRoute_{seg.get('vehicle_id', idx)}_{idx}", pts, veh_r, vehicle_mat, vehicle_col)
 
 
-def setup_kubuqi_sun_and_cameras(root, scene, sampler, closeup_target):
+def setup_kubuqi_sun_and_cameras(root, scene, sampler, closeup_target, is_real=False):
     """Configure Kubuqi (~40.65 N) desert sky, sun lighting, and 3 cameras."""
     # Clean realistic desert azure sky gradient (avoids Nishita double-sun overexposure)
     world = scene.world
@@ -558,7 +687,7 @@ def setup_kubuqi_sun_and_cameras(root, scene, sampler, closeup_target):
     sun_dir = Vector((-0.52, 0.65, -0.55)).normalized()
     sun.rotation_euler = sun_dir.to_track_quat("-Z", "Y").to_euler()
 
-    def make_cam(name, loc, target, cam_type="PERSP", lens=35.0, ortho_scale=1020.0):
+    def make_cam(name, loc, target, cam_type="PERSP", lens=35.0, ortho_scale=1020.0, clip_end=6000.0):
         cd = bpy.data.cameras.new(name)
         cd.type = cam_type
         if cam_type == "ORTHO":
@@ -566,7 +695,7 @@ def setup_kubuqi_sun_and_cameras(root, scene, sampler, closeup_target):
         else:
             cd.lens = lens
         cd.clip_start = 0.25
-        cd.clip_end = 6000.0
+        cd.clip_end = clip_end
         co = bpy.data.objects.new(name, cd)
         root.objects.link(co)
         co.location = Vector(loc)
@@ -576,44 +705,80 @@ def setup_kubuqi_sun_and_cameras(root, scene, sampler, closeup_target):
     cx, cy = sampler.width_m * 0.5, sampler.height_m * 0.5
     cz = sampler.z(cx, cy)
 
-    # 1. Top-down overview (North = +Y up, East = +X right)
-    cam_top = make_cam(
-        "Cam_Top_Overview",
-        loc=(cx, cy, cz + 1100.0),
-        target=(cx, cy, cz),
-        cam_type="ORTHO",
-        ortho_scale=950.0,
-    )
-
-    # 2. Oblique 3D aerial perspective framed cleanly inside the desert landscape
-    cam_oblique = make_cam(
-        "Cam_Oblique_Array",
-        loc=(185.0, -145.0, cz + 165.0),
-        target=(520.0, 325.0, cz + 5.0),
-        cam_type="PERSP",
-        lens=40.0,
-    )
-
-    # 3. Low 3/4 side-aisle closeup showing BOTH deep-blue 33-deg silicon cell grids AND
-    # galvanized steel H-beam piles + torque tube firmly anchored in golden rippled sand!
-    if closeup_target is not None:
-        rx, ry, rz, cbx, cby = closeup_target
-        cam_closeup = make_cam(
-            "Cam_Closeup_Rack_Contact",
-            loc=(rx - 19.5, ry - 4.2, rz + 2.3),
-            target=(rx + 3.5, ry + 4.5, rz + 1.3),
-            cam_type="PERSP",
-            lens=38.0,
+    if is_real:
+        clip_far = 25000.0
+        # 1. Orthographic top-down directly matching Sentinel-2 5070m x 6690m portrait layout
+        cam_top = make_cam(
+            "Cam_Top_Overview",
+            loc=(cx, cy, cz + 6500.0),
+            target=(cx, cy, cz),
+            cam_type="ORTHO",
+            ortho_scale=max(sampler.width_m, sampler.height_m) * 1.01,
+            clip_end=clip_far,
         )
+        # 2. Dramatic sweeping oblique aerial view framing the FULL station from SSW
+        cam_oblique = make_cam(
+            "Cam_Oblique_Array",
+            loc=(sampler.width_m * 0.02, -1100.0, cz + 1850.0),
+            target=(sampler.width_m * 0.52, sampler.height_m * 0.48, cz),
+            cam_type="PERSP",
+            lens=27.0,
+            clip_end=clip_far,
+        )
+        # 3. Low 3/4 closeup showing 33-deg deep-blue PV racks + piles in sand + HUB-SOUTH booster station
+        if closeup_target is not None:
+            rx, ry, rz, hx, hy = closeup_target
+            cam_closeup = make_cam(
+                "Cam_Closeup_Rack_Contact",
+                loc=(rx + 68.0, ry - 52.0, rz + 12.5),
+                target=(0.50 * rx + 0.50 * hx, 0.52 * ry + 0.48 * hy, rz + 4.2),
+                cam_type="PERSP",
+                lens=36.0,
+                clip_end=clip_far,
+            )
+        else:
+            tz = sampler.z(3280.0, 1680.0)
+            cam_closeup = make_cam(
+                "Cam_Closeup_Rack_Contact",
+                loc=(3345.0, 1625.0, tz + 7.2),
+                target=(3190.0, 1685.0, tz + 3.6),
+                cam_type="PERSP",
+                lens=38.0,
+                clip_end=clip_far,
+            )
     else:
-        tz = sampler.z(420.0, 350.0)
-        cam_closeup = make_cam(
-            "Cam_Closeup_Rack_Contact",
-            loc=(400.5, 345.8, tz + 2.3),
-            target=(423.5, 354.5, tz + 1.3),
-            cam_type="PERSP",
-            lens=38.0,
+        cam_top = make_cam(
+            "Cam_Top_Overview",
+            loc=(cx, cy, cz + 1100.0),
+            target=(cx, cy, cz),
+            cam_type="ORTHO",
+            ortho_scale=950.0,
         )
+        cam_oblique = make_cam(
+            "Cam_Oblique_Array",
+            loc=(185.0, -145.0, cz + 165.0),
+            target=(520.0, 325.0, cz + 5.0),
+            cam_type="PERSP",
+            lens=40.0,
+        )
+        if closeup_target is not None:
+            rx, ry, rz, cbx, cby = closeup_target
+            cam_closeup = make_cam(
+                "Cam_Closeup_Rack_Contact",
+                loc=(rx - 19.5, ry - 4.2, rz + 2.3),
+                target=(rx + 3.5, ry + 4.5, rz + 1.3),
+                cam_type="PERSP",
+                lens=38.0,
+            )
+        else:
+            tz = sampler.z(420.0, 350.0)
+            cam_closeup = make_cam(
+                "Cam_Closeup_Rack_Contact",
+                loc=(400.5, 345.8, tz + 2.3),
+                target=(423.5, 354.5, tz + 1.3),
+                cam_type="PERSP",
+                lens=38.0,
+            )
 
     scene.render.resolution_x = 1600
     scene.render.resolution_y = 1080
@@ -622,7 +787,8 @@ def setup_kubuqi_sun_and_cameras(root, scene, sampler, closeup_target):
 
 
 def consolidate_for_webgl_glb(cluster_objects_map, combiner_objs, xformer_objs,
-                              terrain_obj, assets_col, equip_col, track_cols):
+                              terrain_obj, assets_col, equip_col, track_cols,
+                              substation_objs=()):
     """Merge per-cluster rack instances into 36 lightweight cluster meshes for WebGL GLB.
 
     Preserves exact 3D geometry, materials, cell-grid UVs, and per-cluster
@@ -687,6 +853,8 @@ def consolidate_for_webgl_glb(cluster_objects_map, combiner_objs, xformer_objs,
 
     join_group(combiner_objs, "Equip_Combiner_Boxes", equip_col, {"kind": "dc_combiner_boxes"})
     join_group(xformer_objs, "Equip_Box_Transformers", equip_col, {"kind": "box_transformers_35kv"})
+    if substation_objs:
+        join_group(substation_objs, "Equip_Booster_Substations", equip_col, {"kind": "booster_substations"})
     return len(merged_clusters)
 
 
@@ -740,20 +908,39 @@ def main():
     vehicle_mat = simple_material("Vehicle_Track_Teal", (0.08, 0.78, 0.56), roughness=0.40,
                                   emission=(0.08, 0.78, 0.56), emission_strength=1.10)
     stop_mat = simple_material("Stop_Marker_Cyan", (0.12, 0.72, 0.54), roughness=0.50)
-    skirt_mat = simple_material("Desert_Horizon_Skirt", (0.64, 0.48, 0.30), metallic=0.0, roughness=0.95)
+    skirt_mat = simple_material("Desert_Horizon_Skirt", (0.72, 0.54, 0.34), metallic=0.0, roughness=0.95)
+
+    is_real = data.get("profile_mode") == "real_station"
+    white_wall_mat = simple_material("Substation_White_Wall", (0.92, 0.93, 0.94), metallic=0.04, roughness=0.52)
+    roof_mat = simple_material("Substation_Roof_Grey", (0.76, 0.78, 0.80), metallic=0.18, roughness=0.50)
 
     sampler = TerrainSampler(data["highres_terrain"], data["vertical_origin_m"])
     terrain_obj, terrain_faces, upward_frac = build_terrain_mesh(data, sampler, terrain_col, terrain_mat)
 
-    # Render-only distant desert horizon skirt so oblique views have zero black corner void
+    # Render-only distant desert horizon skirt placed strictly BELOW lowest DEM point (zero terrain clipping!)
     skirt_col = make_collection("06_Render_Horizon_Skirt", root)
-    bpy.ops.mesh.primitive_plane_add(size=6000.0, location=(450.0, 300.0, -2.5))
+    skirt_size = max(6000.0, max(sampler.width_m, sampler.height_m) * 4.5)
+    min_terrain_z = min(min(row) for row in sampler.grid) - sampler.z0
+    skirt_z = (min_terrain_z - 8.0) if is_real else -2.5
+    bpy.ops.mesh.primitive_plane_add(
+        size=skirt_size,
+        location=(sampler.width_m * 0.5, sampler.height_m * 0.5, skirt_z),
+    )
     skirt_obj = bpy.context.object
     skirt_obj.name = "Desert_Horizon_Skirt"
     link_only(skirt_obj, skirt_col)
     skirt_obj.data.materials.append(skirt_mat)
 
-    rack_proto = create_pv_rack_prototype(panel_mat, frame_mat, steel_mat)
+    if is_real:
+        rack_proto = create_pv_rack_prototype(
+            panel_mat, frame_mat, steel_mat,
+            rack_w=60.0, slant_h=9.6, pile_bottom_z=-2.2,
+            uv_u_tiles=12.0, uv_v_tiles=2.0,
+            lightweight_lod=True,
+            name="PV_Rack_RealStation_33deg_Proto",
+        )
+    else:
+        rack_proto = create_pv_rack_prototype(panel_mat, frame_mat, steel_mat)
     combiner_proto = create_combiner_box_prototype(comb_mat, steel_mat, hv_accent)
     xformer_proto = create_box_transformer_prototype(xform_mat, concrete_mat, louver_mat, hv_accent)
 
@@ -761,6 +948,9 @@ def main():
         data, sampler, assets_col, equip_col, rack_proto, combiner_proto, xformer_proto,
         outline_mat, alarm_mat,
     )
+    substation_objs = build_substation_complexes(
+        data, sampler, equip_col, white_wall_mat, roof_mat, concrete_mat, louver_mat, hv_accent
+    ) if is_real else []
     build_tracks_for_renders(data, sampler, flight_col, vehicle_col,
                              flight_mat, vehicle_mat, stop_mat, hv_accent)
 
@@ -779,7 +969,9 @@ def main():
     scene["y_axis"] = "north_positive_ENU"
     scene["boundary_status"] = "unverified_boundary"
 
-    cam_top, cam_oblique, cam_closeup = setup_kubuqi_sun_and_cameras(root, scene, sampler, closeup_target)
+    cam_top, cam_oblique, cam_closeup = setup_kubuqi_sun_and_cameras(
+        root, scene, sampler, closeup_target, is_real=is_real
+    )
     scene.camera = cam_top
 
     # Save instanced .blend first (true mesh data-block instancing!)
@@ -792,30 +984,44 @@ def main():
     closeup_png = output_dir / "m1_render_closeup.png"
 
     scene.camera = cam_top
+    if is_real:
+        # True portrait aspect matching 5070 m x 6690 m real station footprint
+        scene.render.resolution_x = 1440
+        scene.render.resolution_y = 1900
     scene.render.filepath = str(top_png)
     bpy.ops.render.render(write_still=True)
 
+    scene.render.resolution_x = 1600
+    scene.render.resolution_y = 1080
     scene.camera = cam_oblique
     scene.render.filepath = str(oblique_png)
     bpy.ops.render.render(write_still=True)
 
-    # Hide tall flight tracks for the crisp rack-contact closeup so piles/panels are unobstructed
+    # Hide tall flight tracks (and thick vehicle tubes on real_station) for unobstructed closeup
     flight_col.hide_render = True
+    if is_real:
+        vehicle_col.hide_render = True
     scene.camera = cam_closeup
     scene.render.filepath = str(closeup_png)
     bpy.ops.render.render(write_still=True)
     flight_col.hide_render = False
+    vehicle_col.hide_render = False
     scene.camera = cam_top
 
-    # Also write compatibility aliases expected by console / manifest
+    # Also write compatibility aliases expected by console / manifest (+ real_station names)
     import shutil
     shutil.copy2(top_png, output_dir / "kubuqi_6array_preview.png")
     shutil.copy2(oblique_png, output_dir / "kubuqi_3d_scene_preview.png")
+    if is_real:
+        shutil.copy2(top_png, output_dir / "m1_real_render_top.png")
+        shutil.copy2(oblique_png, output_dir / "m1_real_render_oblique.png")
+        shutil.copy2(closeup_png, output_dir / "m1_real_render_closeup.png")
 
     # Consolidate into lightweight per-cluster GLB for fast Three.js WebGL loading
     cluster_mesh_count = consolidate_for_webgl_glb(
         cluster_map, combiner_objs, xformer_objs, terrain_obj,
         assets_col, equip_col, [flight_col, vehicle_col, skirt_col],
+        substation_objs=substation_objs,
     )
     glb_path = output_dir / "kubuqi_6array_inspection.glb"
     bpy.ops.export_scene.gltf(
@@ -827,11 +1033,14 @@ def main():
         export_lights=False,
         export_yup=True,
         export_image_format="JPEG",
-        export_jpeg_quality=82,
+        export_jpeg_quality=80 if is_real else 82,
     )
+    if is_real:
+        shutil.copy2(glb_path, output_dir / "kubuqi_real_station_inspection.glb")
 
     manifest = {
         "schema_version": "1.0",
+        "profile_mode": data.get("profile_mode", "six_array_pilot"),
         "scene_id": data["scene_id"],
         "blender_version": bpy.app.version_string,
         "boundary_status": "unverified_boundary",
@@ -844,7 +1053,7 @@ def main():
             closeup_png.name,
             "kubuqi_6array_preview.png",
             "kubuqi_3d_scene_preview.png",
-        ],
+        ] + (["m1_real_render_top.png", "m1_real_render_oblique.png", "m1_real_render_closeup.png", "kubuqi_real_station_inspection.glb"] if is_real else []),
         "terrain_verification": {
             "resolution_m": sampler.step,
             "quad_faces": terrain_faces,
@@ -856,12 +1065,13 @@ def main():
             "cluster_meshes_in_glb": cluster_mesh_count,
             "tilt_deg": 33.0,
             "azimuth_deg": 180.0,
-            "row_pitch_m": 8.0,
-            "rack_width_m": 22.0,
-            "rack_slant_height_m": 4.4,
-            "pile_embed_depth_m": 1.25,
+            "row_pitch_m": 28.0 if is_real else 8.0,
+            "rack_width_m": 60.0 if is_real else 22.0,
+            "rack_slant_height_m": 9.6 if is_real else 4.4,
+            "pile_embed_depth_m": 2.2 if is_real else 1.25,
             "combiner_boxes": len(combiner_objs),
             "box_transformers_35kv": len(xformer_objs),
+            "booster_substations": len(substation_objs),
         },
         "coordinate_reference": data["coordinate_system"],
         "terrain_provenance": data["terrain_provenance"],

@@ -55,6 +55,7 @@ def _build_hotspots(scenario, plan):
         for cl in asset.get("clusters", []):
             clusters_by_id[cl["cluster_id"]] = cl
 
+    is_real = scenario.get("profile_mode") == "real_station"
     rank = {"L1": 3, "L2": 2, "L3": 1}
     chosen = {}
     all_alarms = list(plan.get("screening", {}).get("alarms", [])) + list(
@@ -70,10 +71,12 @@ def _build_hotspots(scenario, plan):
                 cx, cy = clusters_by_id[cid]["center_xy_m"]
                 if cid == "PV-CAND-R12-C15-CL03":
                     cx, cy = cx + 32.0, cy - 8.0
-                rad = 58.0 if lvl == "L1" else (52.0 if lvl == "L2" else 40.0)
+                elif cid == "BLK-NC-S-CL02":
+                    cx, cy = cx - 42.0, cy + 38.0
+                rad = (175.0 if lvl == "L1" else (155.0 if lvl == "L2" else 105.0)) if is_real else (58.0 if lvl == "L1" else (52.0 if lvl == "L2" else 40.0))
             elif aid in assets_by_id:
                 cx, cy = assets_by_id[aid]["center_xy_m"]
-                rad = 68.0
+                rad = 155.0 if is_real else 68.0
             else:
                 continue
             delta_c = 31.0 if lvl == "L1" else (26.0 if lvl == "L2" else 10.5)
@@ -145,6 +148,9 @@ def _pack_case_payload(scenario, plan, *, case_id="baseline", label="", banner="
     data["vertical_origin_m"] = float(z0)
     data["y_axis"] = scenario.get("coordinate_system", {}).get("y_axis", "north")
     data["boundary_status"] = scenario.get("boundary_status", "unverified_boundary")
+    data["profile_mode"] = scenario.get("profile_mode", "six_array_pilot")
+    data["facilities"] = scenario.get("facilities", [])
+    data["station_boundary_xy_m"] = scenario.get("station_boundary_xy_m", [])
     data["hotspots"] = _build_hotspots(scenario, plan)
     data["site_config"] = scenario.get("site_config") or {}
     return data
@@ -154,8 +160,13 @@ def _build_anomaly_cases(scenario, baseline_plan):
     """Run real Python abnormal-input simulation cases for 1-click live demo."""
     cases = {}
     road_ids = [r["road_id"] for r in scenario.get("roads", [])]
-    block_road = "SIM-H2" if "SIM-H2" in road_ids else (
-        "RD-H2" if "RD-H2" in road_ids else (road_ids[1] if len(road_ids) > 1 else None)
+    cfg_block = (scenario.get("site_config") or {}).get("anomaly_demo", {}).get("block_road_id")
+    block_road = (
+        cfg_block if cfg_block in road_ids else (
+            "SIM-H2" if "SIM-H2" in road_ids else (
+                "RD-H2" if "RD-H2" in road_ids else (road_ids[1] if len(road_ids) > 1 else None)
+            )
+        )
     )
     if block_road:
         try:
@@ -341,9 +352,16 @@ function rebuildEventLog(d){
   return list;
 }
 
+function getMapBox(){
+  if(Math.abs((SITE_W/SITE_H) - 1.5) < 0.12) return {x:70, y:40, w:1060, h:690};
+  const maxW=1060, maxH=690, sc=Math.min(maxW/SITE_W, maxH/SITE_H);
+  const w=SITE_W*sc, h=SITE_H*sc;
+  return {x:70+(maxW-w)/2, y:40+(maxH-h)/2, w, h};
+}
 function pxy(x,y){
+  const b=getMapBox();
   const ny=Y_NORTH?(1-y/SITE_H):(y/SITE_H);
-  return [70+(x/SITE_W)*1060, 40+ny*690];
+  return [b.x+(x/SITE_W)*b.w, b.y+ny*b.h];
 }
 function line(points,color,width,alpha=1,dash=null){
   if(!points||points.length<2) return;
@@ -426,28 +444,34 @@ function initThreeEngine(){
     renderer3d.toneMapping=THREE.ACESFilmicToneMapping;
     renderer3d.toneMappingExposure=1.08;
 
+    const siteSpan=Math.max(SITE_W, SITE_H);
+    const isMultiKm=siteSpan > 1500;
     scene3d=new THREE.Scene();
     rgbBg=new THREE.Color(0x7fb3e2);
     thermalBg=new THREE.Color(0x060318);
     scene3d.background=rgbBg;
-    scene3d.fog=new THREE.FogExp2(0xc9d7e2, 0.00032);
+    scene3d.fog=new THREE.FogExp2(0xc9d7e2, 0.00032 * (900.0 / Math.max(900.0, siteSpan)));
 
     scene3d.add(new THREE.HemisphereLight(0x98ccff, 0x9b7a52, 0.95));
     const sun=new THREE.DirectionalLight(0xfff1d6, 2.55);
-    sun.position.set(780, 420, 120);
-    sun.target.position.set(450, 0, -300);
+    sun.position.set(SITE_W*0.85, Math.max(420, siteSpan*0.55), SITE_H*0.2);
+    sun.target.position.set(SITE_W*0.5, 0, -SITE_H*0.5);
     scene3d.add(sun); scene3d.add(sun.target);
     scene3d.add(new THREE.AmbientLight(0xffffff, 0.24));
 
-    cam3d=new THREE.PerspectiveCamera(56, 16/9, 0.35, 3500);
-    orbitCamera=new THREE.PerspectiveCamera(45, orbitCanvas.width/orbitCanvas.height, 0.5, 5000);
-    orbitCamera.position.set(160, 220, 180);
+    cam3d=new THREE.PerspectiveCamera(56, 16/9, 0.35, Math.max(3500, siteSpan*3.0));
+    orbitCamera=new THREE.PerspectiveCamera(45, orbitCanvas.width/orbitCanvas.height, isMultiKm?2.0:0.5, Math.max(5000, siteSpan*4.2));
+    if(isMultiKm){
+      orbitCamera.position.set(SITE_W*0.10, siteSpan*0.34, -SITE_H*0.02 + siteSpan*0.24);
+    }else{
+      orbitCamera.position.set(160, 220, 180);
+    }
     if(window.THREE_OrbitControls){
       orbitControls=new window.THREE_OrbitControls(orbitCamera, orbitCanvas);
-      orbitControls.target.set(SITE_W*0.5, 4, -SITE_H*0.5);
+      orbitControls.target.set(SITE_W*0.50, isMultiKm?10:4, -SITE_H*0.48);
       orbitControls.enableDamping=false;
       orbitControls.maxPolarAngle=Math.PI*0.485;
-      orbitControls.minDistance=25; orbitControls.maxDistance=2000;
+      orbitControls.minDistance=isMultiKm?120:25; orbitControls.maxDistance=Math.max(2000, siteSpan*2.4);
       orbitControls.update();
       orbitControls.addEventListener('change', ()=>{ if(window.__threeState.mainView==='orbit') renderOrbitView(current); });
     }
@@ -578,6 +602,7 @@ function rebuildDynamic3DFleet(){
     const pts=v.polyline_xy_m.map(p=>new THREE.Vector3(p[0], terrainAt(p[0],p[1])-Z0+1.1, -p[1]));
     if(pts.length>=2) fleetGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), carPathMat));
   }
+  const visScale=(Math.max(SITE_W, SITE_H) > 1500) ? 5.5 : 1.0;
   // Highlight blocked roads in 3D Orbit view with red warning ribbon
   const blockedSet=new Set(D.blocked_road_ids||[]);
   if(blockedSet.size){
@@ -587,9 +612,9 @@ function rebuildDynamic3DFleet(){
       for(let i=0;i<r.polyline_xy_m.length-1;i++){
         const a=r.polyline_xy_m[i], b=r.polyline_xy_m[i+1];
         const len=Math.hypot(b[0]-a[0], b[1]-a[1]);
-        const bar=new THREE.Mesh(new THREE.BoxGeometry(len, 2.2, 4.5), blkMat);
+        const bar=new THREE.Mesh(new THREE.BoxGeometry(len, 2.2*visScale*0.6, 4.5*visScale*0.6), blkMat);
         const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
-        bar.position.set(mx, terrainAt(mx,my)-Z0+1.4, -my);
+        bar.position.set(mx, terrainAt(mx,my)-Z0+1.4*visScale*0.6, -my);
         bar.rotation.y=Math.atan2(b[1]-a[1], b[0]-a[0]);
         fleetGroup.add(bar);
       }
@@ -598,17 +623,17 @@ function rebuildDynamic3DFleet(){
   for(const id of [...new Set((D.sorties||[]).map(s=>s.uav_id))]){
     const g=new THREE.Group();
     g.add(
-      new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 3.2), new THREE.MeshStandardMaterial({color:0xff6633, emissive:0x661a08})),
-      new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.35, 0.55), new THREE.MeshStandardMaterial({color:0xeef4fa})),
-      new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.35, 7.2), new THREE.MeshStandardMaterial({color:0xeef4fa}))
+      new THREE.Mesh(new THREE.BoxGeometry(3.2*visScale, 1.1*visScale, 3.2*visScale), new THREE.MeshStandardMaterial({color:0xff6633, emissive:0x661a08})),
+      new THREE.Mesh(new THREE.BoxGeometry(7.2*visScale, 0.35*visScale, 0.55*visScale), new THREE.MeshStandardMaterial({color:0xeef4fa})),
+      new THREE.Mesh(new THREE.BoxGeometry(0.55*visScale, 0.35*visScale, 7.2*visScale), new THREE.MeshStandardMaterial({color:0xeef4fa}))
     );
     g.visible=false; fleetGroup.add(g); uavMeshes.set(id, g);
   }
   for(const id of (D.vehicle_ids||[])){
     const g=new THREE.Group();
-    const chassis=new THREE.Mesh(new THREE.BoxGeometry(7.0, 2.4, 3.6), new THREE.MeshStandardMaterial({color:0x2bb88f}));
-    const deck=new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.5, 3.2), new THREE.MeshStandardMaterial({color:0x1b2b36}));
-    deck.position.set(-1.3, 1.45, 0); g.add(chassis, deck);
+    const chassis=new THREE.Mesh(new THREE.BoxGeometry(7.0*visScale, 2.4*visScale, 3.6*visScale), new THREE.MeshStandardMaterial({color:0x2bb88f}));
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(3.4*visScale, 0.5*visScale, 3.2*visScale), new THREE.MeshStandardMaterial({color:0x1b2b36}));
+    deck.position.set(-1.3*visScale, 1.45*visScale, 0); g.add(chassis, deck);
     fleetGroup.add(g); carMeshes.set(id, g);
   }
 }
@@ -679,9 +704,11 @@ function nearestHotspotPeak(x,y,heading,pitchDeg,agl){
   const lookDist=(pitchDeg===-90)?0:Math.min(55, agl/Math.tan(Math.abs(pitchDeg)*Math.PI/180));
   const gx=x+Math.cos(heading)*lookDist, gy=y+Math.sin(heading)*lookDist;
   for(const h of (D.hotspots||[])){
+    const rad=Number(h.radius_m||55);
+    const sig=Math.max(58, rad*0.72);
     const d=Math.min(Math.hypot(x-h.x_m, y-h.y_m), Math.hypot(gx-h.x_m, gy-h.y_m));
-    if(d < (h.radius_m||55)*2.0){
-      peak=Math.max(peak, 48.0 + Number(h.delta_c||24)*1.08*Math.exp(-d*d/(2*58*58)));
+    if(d < rad*2.0){
+      peak=Math.max(peak, 48.0 + Number(h.delta_c||24)*1.08*Math.exp(-d*d/(2*sig*sig)));
     }
   }
   return Math.min(77.8, peak);
@@ -792,31 +819,44 @@ function carStates(t){
 
 function drawMap(t){
   let W=map.width,H=map.height;
-  m.clearRect(0,0,W,H); m.fillStyle='#18231e'; m.fillRect(0,0,W,H);
-  if(IMG.complete&&IMG.naturalWidth) m.drawImage(IMG,70,40,1060,690);
-  m.fillStyle='#08101936'; m.fillRect(70,40,1060,690);
+  const mb=getMapBox();
+  m.clearRect(0,0,W,H); m.fillStyle='#131c22'; m.fillRect(0,0,W,H);
+  if(IMG.complete&&IMG.naturalWidth) m.drawImage(IMG,mb.x,mb.y,mb.w,mb.h);
+  m.fillStyle='#08101930'; m.fillRect(mb.x,mb.y,mb.w,mb.h);
+  if(D.station_boundary_xy_m && D.station_boundary_xy_m.length>=3){
+    line([...D.station_boundary_xy_m, D.station_boundary_xy_m[0]], '#00f0ff', 2.4, 0.85);
+  }
   const blockedSet=new Set(D.blocked_road_ids||[]);
   for(const r of D.roads){
     if(blockedSet.has(r.road_id)){
       line(r.polyline_xy_m,'#ff453a',5,.95,[14,9]);
       const mid=r.polyline_xy_m[Math.floor(r.polyline_xy_m.length/2)];
-      if(mid){ const q=pxy(...mid); m.fillStyle='#5c1212ee'; m.fillRect(q[0]-58,q[1]-14,116,22); m.fillStyle='#ffd2ce'; m.font='bold 12px sans-serif'; m.fillText('⛔ '+r.road_id+' 封路',q[0]-48,q[1]+2); }
+      if(mid){ const q=pxy(...mid); m.fillStyle='#5c1212ee'; m.fillRect(q[0]-72,q[1]-14,144,22); m.fillStyle='#ffd2ce'; m.font='bold 12px sans-serif'; m.fillText('⛔ '+r.road_id+' 封路',q[0]-64,q[1]+2); }
     }else{
       line(r.polyline_xy_m, r.road_class==='spur'?'#8a9da8':'#c5d5dc', r.road_class==='spur'?1.6:2.6, .8);
     }
   }
   const alarm=new Set(D.alarm_assets);
   const l3Assets=new Set((D.pending_l3_pool||[]).map(x=>x.asset_id));
+  const manyAssets=D.assets.length>8;
   D.assets.forEach(a=>{
     let pp=a.polygon_xy_m.map(p=>pxy(...p));
     m.beginPath(); pp.forEach((p,j)=>j?m.lineTo(...p):m.moveTo(...p)); m.closePath();
     m.fillStyle=accepted.has(a.asset_id)?'#4ac58a50':(alarm.has(a.asset_id)?'#ce554f58':(l3Assets.has(a.asset_id)?'#3a82d645':'#d8b96722'));
     m.strokeStyle=accepted.has(a.asset_id)?'#62d4af':(alarm.has(a.asset_id)?'#ee6b61':(l3Assets.has(a.asset_id)?'#58a6ff':'#f1ca69'));
-    m.lineWidth=2; m.fill(); m.stroke();
+    m.lineWidth=manyAssets?1.6:2; m.fill(); m.stroke();
     let c=pxy(...a.center_xy_m);
-    m.fillStyle='#f4ead5'; m.font='bold 17px Segoe UI,Microsoft YaHei';
-    m.fillText(a.asset_id.replace('PV-CAND-',''),c[0]-37,c[1]+5);
+    const lbl=a.asset_id.replace('PV-CAND-','');
+    m.fillStyle='#f4ead5'; m.font=manyAssets?'bold 12px Segoe UI,Microsoft YaHei':'bold 17px Segoe UI,Microsoft YaHei';
+    m.fillText(lbl,c[0]-(manyAssets?lbl.length*3.6:37),c[1]+4);
   });
+  for(const fac of (D.facilities||[])){
+    const q=pxy(...fac.center_xy_m);
+    const isMain=fac.facility_id==='HUB-SOUTH';
+    m.fillStyle=isMain?'#ff5252':'#b180ff'; m.fillRect(q[0]-6,q[1]-6,12,12);
+    m.strokeStyle='#ffffff'; m.lineWidth=1.5; m.strokeRect(q[0]-6,q[1]-6,12,12);
+    m.fillStyle='#fff4e0'; m.font='bold 11px sans-serif'; m.fillText(fac.facility_id,q[0]+9,q[1]+4);
+  }
   for(const v of D.vehicles){ if(t>=v.start_s) line(v.polyline_xy_m,'#45c7a1',3,.52); }
   for(const {id,v} of carStates(t)){
     const p=v?interp(v.polyline_xy_m,v.start_s,v.end_s,t):D.depot?.position_m;
@@ -840,11 +880,11 @@ function drawMap(t){
     m.font='bold 15px sans-serif'; m.fillStyle='#101821'; m.fillRect(q[0]+10,q[1]-26,78,22);
     m.fillStyle='#ffdfd1'; m.fillText(s.uav_id,q[0]+15,q[1]-10);
   }
-  if(D.depot){let q=pxy(D.depot.position_m[0],D.depot.position_m[1]);m.font='bold 14px sans-serif';m.fillStyle='#9e83ed';m.fillRect(q[0]-6,q[1]-6,12,12);m.fillStyle='#ece4ff';m.fillText('出发点',q[0]+14,q[1]+5)}
-  m.strokeStyle='#91a2ad'; m.lineWidth=1; m.strokeRect(70,40,1060,690);
+  if(D.depot && !(D.facilities&&D.facilities.length)){let q=pxy(D.depot.position_m[0],D.depot.position_m[1]);m.font='bold 14px sans-serif';m.fillStyle='#9e83ed';m.fillRect(q[0]-6,q[1]-6,12,12);m.fillStyle='#ece4ff';m.fillText('出发点',q[0]+14,q[1]+5)}
+  m.strokeStyle='#91a2ad'; m.lineWidth=1; m.strokeRect(mb.x,mb.y,mb.w,mb.h);
   m.fillStyle='#e7edf1'; m.font='13px sans-serif';
-  m.fillText('N ↑',1090,65);
-  m.fillText('Unified ENU (East +X, North +Y) · '+SITE_W+' m × '+SITE_H+' m',84,718);
+  m.fillText('N ↑',mb.x+mb.w-32,mb.y+24);
+  m.fillText('Unified ENU (East +X, North +Y) · '+SITE_W+' m × '+SITE_H+' m',mb.x+12,mb.y+mb.h-10);
 }
 
 function makeCameras(){
@@ -1109,7 +1149,13 @@ function initReplay(){
   byId('sceneTab').onclick=()=>setMainView('scene');
 
   byId('preview').src=PREVIEW; byId('scene').src=OBLIQUE;
-  byId('provenance').textContent='数据来源：公开 Sentinel-2 10 m 影像（ESA Copernicus Open Access）+ Copernicus GLO-30 30 m DEM，统一 EPSG:32648 仿射变换至局部 ENU（对准误差 < 0.001 m）。边界标记：'+(D.boundary_status||'unverified_boundary')+'；电参量、道路与单价表均为外化 JSON 可配置仿真参数。';
+  if(D.profile_mode==='real_station'){
+    const sub=document.querySelector('.title small');
+    if(sub) sub.textContent='杭锦旗吉日嘎朗图镇库布其真实电站 · Sentinel-2A 10m + Copernicus DEM 30m · 统一 ENU · Three.js 三维双光';
+    byId('provenance').textContent='数据来源：Sentinel-2A L2A（2026-11-28, 10 m/px）+ Copernicus DEM GLO-30（30 m, 2011–2015），杭锦旗吉日嘎朗图镇真实电站布局（12.445 km²，11 个自然方阵，单连通提取砂廊路网，双升压站空地 HUB-SOUTH/HUB-NORTH），统一 EPSG:32648 仿射变换至局部 ENU（误差 < 0.001 m）。边界标记：'+(D.boundary_status||'unverified_boundary')+'（遥感自动提取估算边界，待官方测绘确认）。';
+  }else{
+    byId('provenance').textContent='数据来源：公开 Sentinel-2 10 m 影像（ESA Copernicus Open Access）+ Copernicus GLO-30 30 m DEM，统一 EPSG:32648 仿射变换至局部 ENU（对准误差 < 0.001 m）。边界标记：'+(D.boundary_status||'unverified_boundary')+'；电参量、道路与单价表均为外化 JSON 可配置仿真参数。';
+  }
 
   initThreeEngine();
   const initCase=query.get('case')||'baseline';

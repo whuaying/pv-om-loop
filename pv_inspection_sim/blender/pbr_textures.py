@@ -45,6 +45,7 @@ def generate_terrain_pbr_maps(
     tex_w: int = 1200,
     tex_h: int = 800,
     seed: int = 42,
+    facilities: Sequence[Dict] = (),
 ) -> Dict[str, Path]:
     """Generate aligned Kubuqi desert sand + gravel + road PBR textures (north-up)."""
     out = Path(out_dir)
@@ -107,19 +108,36 @@ def generate_terrain_pbr_maps(
     def enu_to_px(pt):
         return (float(pt[0]) * px_per_m_x, (float(height_m) - float(pt[1])) * px_per_m_y)
 
+    is_multi_km = max(float(width_m), float(height_m)) > 1500.0
+    main_road_w_m = 24.0 if is_multi_km else 8.5
+    spur_road_w_m = 14.0 if is_multi_km else 5.0
+    stop_pad_r_m = 20.0 if is_multi_km else 7.5
+
     for road in roads:
         pts = [enu_to_px(p) for p in road.get("polyline_xy_m", [])]
         if len(pts) < 2:
             continue
         is_spur = road.get("road_class") == "spur"
-        w_px = int(round((5.0 if is_spur else 8.5) * px_per_m_x))
+        w_px = int(round((spur_road_w_m if is_spur else main_road_w_m) * px_per_m_x))
         (draw_spur if is_spur else draw_main).line(pts, fill=255, width=max(4, w_px))
         draw_track.line(pts, fill=255, width=max(2, w_px // 3))
 
     for stop in stops:
         sx, sy = enu_to_px(stop["position_m"][:2])
-        r = int(round(7.5 * px_per_m_x))
+        r = int(round(stop_pad_r_m * px_per_m_x))
         draw_main.ellipse([sx - r, sy - r, sx + r, sy + r], fill=255)
+
+    # Optional concrete aprons for real substation/booster clearings
+    fac_mask_img = Image.new("L", (tex_w, tex_h), 0)
+    if facilities:
+        draw_fac = ImageDraw.Draw(fac_mask_img)
+        for fac in facilities:
+            b = fac.get("bounds_enu_m")
+            if b and len(b) == 4:
+                p0 = enu_to_px((b[0], b[3]))
+                p1 = enu_to_px((b[2], b[1]))
+                draw_fac.rectangle([p0[0], p0[1], p1[0], p1[1]], fill=255)
+    fac_f = gaussian_filter(np.asarray(fac_mask_img, dtype=np.float32) / 255.0, sigma=1.2)
 
     road_main_f = gaussian_filter(np.asarray(road_mask_img, dtype=np.float32) / 255.0, sigma=1.2)
     road_spur_f = gaussian_filter(np.asarray(spur_mask_img, dtype=np.float32) / 255.0, sigma=1.2)
@@ -135,17 +153,30 @@ def generate_terrain_pbr_maps(
     r3 = road_any[:, :, None]
     albedo = albedo * (1.0 - r3) + road_col * r3
 
+    if facilities:
+        f3 = fac_f[:, :, None]
+        conc_col = np.zeros_like(albedo)
+        c_mod = 0.94 + 0.06 * n_mid + 0.015 * n_fine
+        conc_col[:, :, 0] = np.clip(0.76 * c_mod, 0.0, 1.0)
+        conc_col[:, :, 1] = np.clip(0.76 * c_mod, 0.0, 1.0)
+        conc_col[:, :, 2] = np.clip(0.74 * c_mod, 0.0, 1.0)
+        albedo = albedo * (1.0 - f3) + conc_col * f3
+
     # 4. Subtle, crisp tangent-space normal map (gentle natural sand ripples + fine gravel)
     bump_sand = 0.14 * sand_ripples + 0.08 * sand_ripples_micro + 0.06 * n_fine
     bump_gravel = 0.12 * n_fine + 0.05 * n_mid
     bump_road = 0.06 * n_fine - 0.05 * road_track_f
     bump = bump_sand * (1.0 - mask_blend) + bump_gravel * mask_blend
     bump = bump * (1.0 - road_any) + bump_road * road_any
+    if facilities:
+        bump = bump * (1.0 - fac_f) + (0.02 * n_fine) * fac_f
     normal_rgb = _height_to_normal_rgb(bump, strength=1.55)
 
     # 5. Roughness map: dry matte sand (0.94), compacted gravel subgrade (0.88), haul road (0.80)
     rough = 0.94 * (1.0 - mask_blend) + 0.88 * mask_blend
     rough = rough * (1.0 - road_any) + 0.80 * road_any + 0.02 * n_fine
+    if facilities:
+        rough = rough * (1.0 - fac_f) + 0.86 * fac_f
     rough_u8 = (np.clip(rough, 0.68, 0.98) * 255.0).astype(np.uint8)
 
     albedo_path = out / "kubuqi_terrain_albedo.png"
