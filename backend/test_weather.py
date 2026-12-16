@@ -185,6 +185,69 @@ class AlertAndHoldTest(unittest.TestCase):
         server.reset_state()
 
 
+class OutlookTest(unittest.TestCase):
+    """未来 120 小时预警展望与沙尘结束事件。"""
+
+    def setUp(self):
+        server.reset_state()
+
+    def tearDown(self):
+        wx.clear()
+        self.assertEqual(wx.pop_events(), [])
+        server.reset_state()
+
+    def test_outlook_empty_by_default(self):
+        wx.clear()
+        self.assertEqual(wx.outlook(), [])
+
+    def test_outlook_merges_gale_into_single_event(self):
+        wx.clear()
+        wx.inject("gale", 6)
+        events = [e for e in wx.outlook() if e["key"] == "gale"]
+        self.assertEqual(len(events), 1, "同一时段大风应合并为一个事件")
+        ev = events[0]
+        self.assertGreaterEqual(ev["hours"], 6)
+        self.assertLessEqual(ev["hours"], 9)  # 前后 30 分钟过渡
+        self.assertEqual(ev["title"], "大风蓝色预警（预计）")
+        self.assertTrue(ev["start"] < ev["end"])
+
+    def test_dust_end_event_fires_once_with_action(self):
+        wx.clear()
+        wx.inject("sandstorm", 1)
+        t = wx.now_utc()
+        # 人为把过程结束时刻拨到过去，模拟时间流逝
+        for p in wx.STATE["processes"]:
+            if p["kind"] == "sandstorm":
+                p["end"] = wx.fmt_z(t - timedelta(hours=2))
+        wx.tick()
+        events = wx.pop_events()
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["action"], "dust")
+        self.assertIn("积灰", events[0]["text"])
+        # 再次 tick 不重复发送
+        wx.tick()
+        self.assertEqual(wx.pop_events(), [])
+        # reset 清空
+        wx.inject("sandstorm", 1)
+        for p in wx.STATE["processes"]:
+            if p["kind"] == "sandstorm":
+                p["end"] = wx.fmt_z(t - timedelta(hours=2))
+        wx.tick()
+        wx.reset()
+        self.assertEqual(wx.pop_events(), [])
+
+    def test_daily_includes_flyable_and_ghi(self):
+        wx.clear()
+        days = wx.daily(5)
+        self.assertEqual(len(days), 5)
+        for d in days:
+            self.assertGreaterEqual(d["flyableHours"], 0)
+            self.assertLessEqual(d["flyableHours"], 24)
+            self.assertIsInstance(d["alertKinds"], list)
+        # 白天样本应有辐照量
+        self.assertGreater(sum(x["ghiKwhM2"] for x in days), 0)
+
+
 class NightClosureTest(unittest.TestCase):
     """问题回归：夜间低辐照下熔断闭环仍能复飞通过并关单。"""
 

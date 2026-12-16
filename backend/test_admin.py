@@ -238,7 +238,7 @@ class PlatformAdminTest(unittest.TestCase):
                           "weather.ecUrl": "https://api.open-meteo.com/v1/forecast",
                           "weather.model": "ecmwf_ifs", "weather.replayNow": "",
                           "weather.flightWind": 8, "weather.flightGust": 12,
-                          "weather.flightRain": 0.1, "weather.flightVis": 1})
+                          "weather.flightRain": 0.1, "weather.flightVis": 1, "weather.autoDust": False})
         # 气象参数校验：select 取值受限
         self.call("/api/system/configs", {"items": [{"key": "weather.source", "value": "bogus"}]}, auth=admin, expected=400)
         self.call("/api/system/configs", {"items": [{"key": "weather.model", "value": "ecmwf_aifs"}]}, auth=admin, expected=400)

@@ -86,6 +86,8 @@ CONFIG_SPECS = (
      "min": 0, "max": 10, "step": 0.1, "remark": "降水超限触发气象暂缓。"},
     {"key": "weather.flightVis", "name": "无人机能见度下限（km）", "value": 1, "type": "number", "group": "气象判据",
      "min": 0.1, "max": 30, "step": 0.1, "remark": "沙尘、雾等低能见度天气触发气象暂缓。"},
+    {"key": "weather.autoDust", "name": "沙尘结束后自动注入积灰场景", "value": False, "type": "boolean", "group": "气象判据",
+     "remark": "开启后，注入的沙尘过程结束时自动触发 A05/A06 积灰演示场景，形成“沙尘—积灰—清洗”无人值守路演链路。"},
 )
 
 ACTION_TITLES = {

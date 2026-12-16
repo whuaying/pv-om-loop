@@ -78,14 +78,30 @@
         </div>
         <p v-if="op?.cleaning?.reasons?.length" class="pv-note">{{ op.cleaning.reasons.join('；') }}</p>
         <div class="wx-cells">
-          <i
-            v-for="(c, i) in op?.windows24 || []"
-            :key="i"
-            :class="{ ok: c.flightOk && c.cleaningOk, clean: c.flightOk && !c.cleaningOk, bad: !c.flightOk }"
-            :title="`${c.local} ${!c.flightOk ? '无人机暂缓' : c.cleaningOk ? '均可作业' : '仅地面作业'}`"
-          />
+          <template v-if="cellMode === '24h'">
+            <i
+              v-for="(c, i) in op?.windows24 || []"
+              :key="i"
+              :class="{ ok: c.flightOk && c.cleaningOk, clean: c.flightOk && !c.cleaningOk, bad: !c.flightOk }"
+              :title="`${c.local} ${!c.flightOk ? '无人机暂缓' : c.cleaningOk ? '均可作业' : '仅地面作业'}`"
+            />
+          </template>
+          <template v-else>
+            <i
+              v-for="(ok, i) in op?.hours120 || []"
+              :key="'h' + i"
+              :class="{ ok }"
+              :title="`未来第 ${i + 1} 小时 ${ok ? '可作业' : '暂缓'}`"
+            />
+          </template>
         </div>
-        <p class="pv-note">未来 24 小时逐时：绿 = 均可作业，黄 = 仅地面，红 = 均不可。</p>
+        <div class="wx-cell-toggle">
+          <el-radio-group v-model="cellMode" size="small">
+            <el-radio-button value="24h">24 小时</el-radio-button>
+            <el-radio-button value="120h">未来 5 天</el-radio-button>
+          </el-radio-group>
+        </div>
+        <p class="pv-note">逐时可作业：绿 = 可作业，黄 = 仅地面，红 = 均不可；5 天视图只标可/不可。</p>
         <p v-if="op?.note" class="pv-note">{{ op.note }}</p>
       </pv-panel-card>
 
@@ -98,6 +114,19 @@
           </div>
         </template>
         <app-empty-state v-else text="当前无气象预警" icon="Sunny" />
+      </pv-panel-card>
+
+      <!-- 未来 5 天预警展望 -->
+      <pv-panel-card class="pv-col-12" title="未来 5 天预警展望" tag="逐小时评估 · 连续时段合并" flush>
+        <template v-if="outlook.length">
+          <div v-for="(e, i) in outlook" :key="e.key + e.start" class="wx-alert wx-outlook">
+            <el-tag :type="alertTag(e.color)" size="small" effect="dark">{{ e.title }}</el-tag>
+            <span class="wx-outlook-range">{{ e.startLocal }} ~ {{ e.endLocal }}（北京时间）</span>
+            <span class="pv-note">持续约 {{ e.hours }} 小时 · {{ e.detail }}</span>
+          </div>
+        </template>
+        <app-empty-state v-else text="未来 5 天无气象预警" icon="Sunny" />
+        <p class="pv-note">展望按气象模型与预报逐时评估，仅作排程参考；作业前仍以实时预警与现场确认为准。</p>
       </pv-panel-card>
 
       <!-- 曲线：过去 24h + 未来 120h -->
@@ -119,15 +148,27 @@
         <el-table :data="daily" size="small">
           <el-table-column prop="date" label="日期" width="90" />
           <el-table-column prop="weekday" label="星期" width="70" />
-          <el-table-column prop="condition" label="天气" min-width="90" />
+          <el-table-column prop="condition" label="天气" min-width="80" />
           <el-table-column label="气温" width="110">
             <template #default="{ row }">{{ row.tminC }} ~ {{ row.tmaxC }} ℃</template>
           </el-table-column>
-          <el-table-column label="降水" width="90" align="right">
+          <el-table-column label="降水" width="80" align="right">
             <template #default="{ row }">{{ row.rainMm > 0 ? row.rainMm + ' mm' : '—' }}</template>
           </el-table-column>
-          <el-table-column label="最大风" width="100" align="right">
+          <el-table-column label="最大风" width="90" align="right">
             <template #default="{ row }">{{ row.windMaxMs }} m/s</template>
+          </el-table-column>
+          <el-table-column label="可飞" width="80" align="right">
+            <template #default="{ row }">{{ row.flyableHours }} h</template>
+          </el-table-column>
+          <el-table-column label="日辐照" width="90" align="right">
+            <template #default="{ row }">{{ row.ghiKwhM2 }} kWh/m²</template>
+          </el-table-column>
+          <el-table-column label="预警" min-width="80">
+            <template #default="{ row }">
+              <el-tag v-for="k in row.alertKinds" :key="k" size="small" type="warning" effect="plain" class="wx-day-alert">{{ alertName(k) }}</el-tag>
+              <span v-if="!row.alertKinds.length">—</span>
+            </template>
           </el-table-column>
         </el-table>
       </pv-panel-card>
@@ -195,12 +236,19 @@ let timer = null
 const cur = computed(() => series.value?.current || {})
 const op = computed(() => series.value?.operational || {})
 const alerts = computed(() => series.value?.alerts || [])
+const outlook = computed(() => series.value?.outlook || [])
 const norm = computed(() => series.value?.normalize || {})
 const daily = computed(() => dailyRows(series.value?.daily || []))
 const processes = computed(() => series.value?.processes || [])
 const isEc = computed(() => series.value?.source === 'ec')
 const hasProcess = computed(() => processes.value.length > 0)
 const kpi = computed(() => station.kpi)
+const cellMode = ref('24h')
+
+const ALERT_KIND_NAMES = { sandstorm: '沙尘', gale: '大风', rain: '降水', heat: '高温', cold: '寒潮' }
+function alertName(key) {
+  return ALERT_KIND_NAMES[key] || key
+}
 
 const sourceText = computed(() => (series.value ? sourceLine(series.value) : '正在加载气象数据…'))
 const arrayRows = computed(() => station.arrays.map(a => ({
@@ -528,6 +576,31 @@ const rainOption = computed(() => {
   .pv-note {
     margin: var(--space-1) 0 0;
   }
+}
+
+.wx-outlook {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+
+  .wx-outlook-range {
+    font-size: var(--pv-size);
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .pv-note {
+    margin: 0;
+  }
+}
+
+.wx-cell-toggle {
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+.wx-day-alert {
+  margin-right: 4px;
 }
 
 .wx-process {

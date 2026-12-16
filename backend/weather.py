@@ -45,6 +45,8 @@ STATE = {
 }
 _KICK = threading.Event()
 _LAST_PUBLISH = {"key": ""}
+_EVENT_QUEUE = []
+_NOTIFIED_ENDS = set()
 
 PROCESS_KINDS = {
     "sandstorm": "沙尘暴",
@@ -555,7 +557,7 @@ def _clean_block(s):
 def operational(t=None):
     """作业门槛与未来 24 小时逐时窗口；限值来自参数设置，与预警规则分离。"""
     t = t or now_utc()
-    cur = observe(t) if not (_ec_mode() and _ec_usable()) else _ec_live(t)
+    cur = _obs_at(t)
     wlim = float(_setting("weather.flightWind", 8))
     glim = float(_setting("weather.flightGust", 12))
     rlim = float(_setting("weather.flightRain", 0.1))
@@ -576,17 +578,22 @@ def operational(t=None):
     if (cur.get("windSpeed") or 0) > 10.8:
         clean.append("平均风达 6 级，暂停清洁作业")
     windows24 = []
-    for h in range(24):
+    hours120 = []
+    for h in range(120):
         ts = t + timedelta(hours=h)
-        s = _ec_live(ts) if (_ec_mode() and _ec_usable()) else observe(ts)
-        windows24.append({"ts": fmt_z(ts), "local": fmt_local(ts)[5:16],
-                          "flightOk": not _flight_block(s, wlim, glim, rlim, vlim),
-                          "cleaningOk": not _clean_block(s)})
+        s = _obs_at(ts)
+        f_ok = not _flight_block(s, wlim, glim, rlim, vlim)
+        c_ok = not _clean_block(s)
+        if h < 24:
+            windows24.append({"ts": fmt_z(ts), "local": fmt_local(ts)[5:16],
+                              "flightOk": f_ok, "cleaningOk": c_ok})
+        hours120.append(f_ok and c_ok)
     note = "" if (cur.get("irradiance") or 0) >= 120 else \
         "夜间与低辐照不作放飞限制；红外/可见光判据灵敏度下降，缺陷复核建议移至日照时段。"
     return {"flight": {"hold": bool(flight), "reasons": flight},
             "cleaning": {"hold": bool(clean), "reasons": clean},
-            "note": note, "windows24": windows24}
+            "limits": {"flightWind": wlim, "flightGust": glim, "flightRain": rlim, "flightVis": vlim},
+            "note": note, "windows24": windows24, "hours120": hours120}
 
 
 def hold_reason(mtype):
@@ -604,20 +611,18 @@ def _mk_alert(key, name, color, detail):
             "startLocal": fmt_local(t), "at": fmt_z(t)}
 
 
-def alerts(t=None):
-    """当前与未来 3 小时的气象预警（取最严等级）；返回列表可为空。"""
-    t = t or now_utc()
-    def sample(offset):
-        ts = t + timedelta(hours=offset)
-        return _ec_live(ts) if (_ec_mode() and _ec_usable()) else observe(ts)
-    samples = [sample(h) for h in (0, 1, 2, 3)]
-    out = []
-    vis = min((s.get("visibilityKm") if s.get("visibilityKm") is not None else 99) for s in samples)
+def _evaluate(s):
+    """对单一时刻观测评估四类即时预警（寒潮需 24h 对比，另行计算）。
+
+    返回 {key: (name, color, detail)}，可为空。
+    """
+    out = {}
+    vis = s.get("visibilityKm") if s.get("visibilityKm") is not None else 99
     if vis < 1.0:
         color = "橙" if vis < 0.3 else ("黄" if vis < 0.5 else "蓝")
-        out.append(_mk_alert("sandstorm", "沙尘暴", color, f"能见度约 {vis:.2f} km，沙尘影响作业与诊断判据"))
-    wind = max((s.get("windSpeed") or 0) for s in samples)
-    gust = max((s.get("gustMs") or 0) for s in samples)
+        out["sandstorm"] = ("沙尘暴", color, f"能见度约 {vis:.2f} km，沙尘影响作业与诊断判据")
+    wind = s.get("windSpeed") or 0
+    gust = s.get("gustMs") or 0
     if wind >= 10.8 or gust >= 13.9:
         if wind >= 20.8 or gust >= 24.5:
             color = "橙"
@@ -625,18 +630,36 @@ def alerts(t=None):
             color = "黄"
         else:
             color = "蓝"
-        out.append(_mk_alert("gale", "大风", color,
-                             f"最大平均风 {wind:.1f} m/s（{_beaufort(wind)}），阵风约 {gust:.1f} m/s，无人机作业暂缓"))
-    rain = max((s.get("precipRateMmH") or 0) for s in samples)
+        out["gale"] = ("大风", color, f"平均风 {wind:.1f} m/s（{_beaufort(wind)}），阵风约 {gust:.1f} m/s")
+    rain = s.get("precipRateMmH") or 0
     if rain >= 4.0:
         color = "橙" if rain >= 16 else ("黄" if rain >= 8 else "蓝")
-        snow = any((s.get("precipRateMmH") or 0) >= 4 and (s.get("temperature") if s.get("temperature") is not None else 5) < 0.5 for s in samples)
+        snow = (s.get("temperature") if s.get("temperature") is not None else 5) < 0.5
         name = ("暴雪" if rain >= 8 else "降雪") if snow else "强降水"
-        out.append(_mk_alert("rain", name, color, f"最大小时降水 {rain:.1f} mm" + ("（雪）" if snow else "")))
-    hot = max((s.get("temperature") if s.get("temperature") is not None else -99) for s in samples)
+        out["rain"] = (name, color, f"小时降水 {rain:.1f} mm" + ("（雪）" if snow else ""))
+    hot = s.get("temperature") if s.get("temperature") is not None else -99
     if hot >= 35.0:
         color = "红" if hot >= 40 else ("橙" if hot >= 37 else "黄")
-        out.append(_mk_alert("heat", "高温", color, f"最高气温 {hot:.1f} ℃，组件温度随之抬升"))
+        out["heat"] = ("高温", color, f"气温 {hot:.1f} ℃，组件温度随之抬升")
+    return out
+
+
+def alerts(t=None):
+    """当前与未来 3 小时的气象预警（逐类取最严等级）；返回列表可为空。"""
+    t = t or now_utc()
+    rank = {"蓝": 1, "黄": 2, "橙": 3, "红": 4}
+    def sample(offset):
+        ts = t + timedelta(hours=offset)
+        return _ec_live(ts) if (_ec_mode() and _ec_usable()) else observe(ts)
+    samples = [sample(h) for h in (0, 1, 2, 3)]
+    # 逐类汇总：取窗口内最严等级与对应的描述
+    best = {}
+    for s in samples:
+        for key, (name, color, detail) in _evaluate(s).items():
+            prev = best.get(key)
+            if prev is None or rank.get(color, 0) > prev[1]:
+                best[key] = ((key, name, color, detail), rank.get(color, 0))
+    out = [_mk_alert(*payload[0]) for payload in best.values()]
     ago = _ec_live(t - timedelta(hours=24)) if (_ec_mode() and _ec_usable()) else observe(t - timedelta(hours=24))
     cold_min = min((s.get("temperature") if s.get("temperature") is not None else 99) for s in samples)
     drop = (ago.get("temperature") if ago.get("temperature") is not None else cold_min) - cold_min
@@ -645,6 +668,48 @@ def alerts(t=None):
         name = "寒潮" if drop >= 10 else "低温"
         out.append(_mk_alert("cold", name, color, f"24 小时降温 {drop:.1f} ℃，最低气温 {cold_min:.1f} ℃"))
     return out
+
+
+def outlook(hours=120, t=None):
+    """未来 N 小时逐时预警展望：把连续同类型同时段的预警合并为事件。"""
+    t = bucket(t or now_utc())
+    rank = {"蓝": 1, "黄": 2, "橙": 3, "红": 4}
+    events, open_ev = [], {}
+    for h in range(hours):
+        ts_h = t + timedelta(hours=h)
+        s = _obs_at(ts_h)
+        found = dict(_evaluate(s))
+        ago = _obs_at(ts_h - timedelta(hours=24))
+        cold_now = s.get("temperature")
+        drop = (ago.get("temperature") if ago.get("temperature") is not None else 99) - (cold_now if cold_now is not None else 99)
+        if drop >= 10.0 or (cold_now is not None and cold_now <= -20.0):
+            color = "橙" if drop >= 16 else ("黄" if drop >= 10 else "蓝")
+            found["cold"] = ("寒潮" if drop >= 10 else "低温", color, f"24 小时降温 {drop:.1f} ℃，最低 {cold_now:.1f} ℃")
+        for key in set(open_ev) | set(found):
+            cur = found.get(key)
+            op = open_ev.get(key)
+            if cur and not op:
+                name, color, detail = cur
+                open_ev[key] = {"key": key, "name": name, "color": color, "level": _LEVEL_MAP.get(color, "提示"),
+                                "rank": rank.get(color, 0), "title": f"{name}{color}色预警（预计）",
+                                "detail": detail, "start": fmt_z(ts_h), "startLocal": fmt_local(ts_h), "hours": 1}
+            elif cur and op:
+                name, color, detail = cur
+                if rank.get(color, 0) > op["rank"]:
+                    op.update(color=color, level=_LEVEL_MAP.get(color, "提示"), rank=rank.get(color, 0),
+                              title=f"{name}{color}色预警（预计）", detail=detail)
+                op["hours"] += 1
+            elif op and not cur:
+                op["end"] = fmt_z(ts_h)
+                op["endLocal"] = fmt_local(ts_h)
+                events.append(op)
+                del open_ev[key]
+    horizon = t + timedelta(hours=hours)
+    for op in open_ev.values():
+        op["end"] = fmt_z(horizon)
+        op["endLocal"] = fmt_local(horizon)
+        events.append(op)
+    return sorted(events, key=lambda e: e["start"])
 
 
 # ---------------- 合同窗口（供协同排程与清洗决策） ----------------
@@ -812,21 +877,43 @@ def clear():
 
 
 def reset():
-    """演示重置：清除注入过程（EC 缓存属于环境数据，保留）。"""
+    """演示重置：清除注入过程与待处理事件（EC 缓存属于环境数据，保留）。"""
     with LOCK:
         STATE["processes"] = []
+        _EVENT_QUEUE.clear()
+        _NOTIFIED_ENDS.clear()
     _publish()
 
 
 def tick():
-    """主站模拟循环每秒调用：清理过期过程并按需向协同排程发布预报快照。"""
+    """主站模拟循环每秒调用：清理过期过程、发送沙尘结束提示并按需发布预报快照。"""
     t = now_utc()
     ramp = timedelta(minutes=PROCESS_RAMP_MIN)
-    alive = [p for p in STATE["processes"] if (parse_utc(p.get("end")) or t) + ramp >= t]
-    if len(alive) != len(STATE["processes"]):
-        STATE["processes"] = alive
+    expired = [p for p in STATE["processes"] if (parse_utc(p.get("end")) or t) + ramp < t]
+    if expired:
+        # 沙尘过程结束：一次性事件提示积灰风险（主循环取走后可按参数自动注入积灰场景）
+        for p in expired:
+            key = (p["id"], p["end"])
+            if p["kind"] == "sandstorm" and key not in _NOTIFIED_ENDS:
+                _NOTIFIED_ENDS.add(key)
+                with LOCK:
+                    _EVENT_QUEUE.append({
+                        "type": "weather",
+                        "action": "dust",
+                        "text": f"沙尘过程已结束（{p.get('startLocal', '')} ~ {p.get('endLocal', '')}），"
+                                "建议关注 A05/A06 积灰风险并评估清洗时机。"
+                    })
+        STATE["processes"] = [p for p in STATE["processes"] if p not in expired]
     if _publish_key() != _LAST_PUBLISH.get("key"):
         _publish()
+
+
+def pop_events():
+    """取走气象模块产生的待处理事件（沙尘结束提示等）；由主循环在锁内调用。"""
+    with LOCK:
+        out = list(_EVENT_QUEUE)
+        _EVENT_QUEUE.clear()
+    return out
 
 
 def backfill(w):
@@ -870,14 +957,18 @@ def hourly_forecast(count=120):
 
 
 def daily(count=5):
-    """按北京时间日期汇总的逐日预报。"""
+    """按北京时间日期汇总的逐日预报：含可飞小时、日辐照量与预警类型。"""
     t0 = now_utc()
     local0 = (t0 + timedelta(hours=8)).date()
+    wlim = float(_setting("weather.flightWind", 8))
+    glim = float(_setting("weather.flightGust", 12))
+    rlim = float(_setting("weather.flightRain", 0.1))
+    vlim = float(_setting("weather.flightVis", 1))
     out = []
     for d in range(count):
         day = local0 + timedelta(days=d)
         base = datetime(day.year, day.month, day.day, tzinfo=timezone.utc) - timedelta(hours=8)
-        temps, rains, winds, conds = [], [], [], []
+        temps, rains, winds, conds, alert_keys, flyable, ghi = [], [], [], [], set(), 0.0, 0.0
         for k in range(12):
             t = base + timedelta(hours=2 * k)
             if t > t0 + timedelta(days=count):
@@ -887,11 +978,17 @@ def daily(count=5):
             rains.append(obs.get("precipRateMmH") or 0)
             winds.append(obs.get("windSpeed") or 0)
             conds.append(obs.get("condition") or "")
+            ghi += (obs.get("irradiance") or 0) * 2 / 1000.0
+            if not _flight_block(obs, wlim, glim, rlim, vlim):
+                flyable += 2
+            alert_keys.update(_evaluate(obs).keys())
         if not temps:
             continue
         out.append({"date": day.strftime("%m-%d"), "weekday": "周" + "一二三四五六日"[day.weekday()],
                     "tminC": round(min(temps), 1), "tmaxC": round(max(temps), 1),
                     "rainMm": round(sum(rains) * 2, 1), "windMaxMs": round(max(winds), 1),
+                    "flyableHours": round(flyable, 1), "ghiKwhM2": round(ghi, 2),
+                    "alertKinds": sorted(alert_keys),
                     "condition": _dominant(conds)})
     return out
 
@@ -932,6 +1029,7 @@ def series():
         "processes": processes_view(),
         "alerts": live_alerts,
         "alertLevel": alert_level,
+        "outlook": outlook(),
         "operational": operational(),
         "normalize": normalize(cur.get("irradiance"), cur.get("moduleTempC")),
         "attribution": "ECMWF IFS（经 Open-Meteo 转发）· CC BY 4.0" if use_ec else "模拟气象站数据，仅用于演示",

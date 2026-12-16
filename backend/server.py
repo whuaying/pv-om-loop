@@ -1643,6 +1643,14 @@ def simulation_loop():
             with LOCK:
                 tick += 1
                 weather_mod.tick()
+                for ev in weather_mod.pop_events():
+                    add_event(ev.get("text", ""), ev.get("type", "system"))
+                    # 沙尘结束 → 可选自动注入积灰场景（无人值守路演链路）
+                    if ev.get("action") == "dust" and admin.setting("weather.autoDust"):
+                        try:
+                            trigger_scenario("dust")
+                        except ValueError:
+                            pass
                 apply_weather()
                 if tick % 3 == 0:
                     recalc_electrical()
