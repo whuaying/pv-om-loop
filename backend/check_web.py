@@ -42,6 +42,7 @@ atexit.register(_cleanup)
 ROUTES = {
     "/index": "光伏基地运行总览",
     "/inspection/weather": "气象监测",
+    "/inspection/scene": "三维孪生",
     "/inspection/gis": "GIS 数字孪生",
     "/inspection/monitor": "组串级发电监测",
     "/inspection/missions": "任务中心",
