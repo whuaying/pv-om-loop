@@ -20,10 +20,11 @@ _ORIG_OVERVIEW = rs.OVERVIEW_FILE
 _TMP = Path(tempfile.mkdtemp(prefix="pvom-remote-"))
 
 
-def make_cog(width, height, tile, bits, scale, tie_x, tie_y, fill_fn, compression=8):
-    """最小可解析瓦片 GeoTIFF（小端、单波段、deflate/无压缩）。"""
+def make_cog(width, height, tile, bits, scale, tie_x, tie_y, fill_fn, compression=8, predictor=1):
+    """最小可解析瓦片 GeoTIFF（小端、单波段、deflate/无压缩，可选水平差分）。"""
     step = bits // 8
     fmt = "B" if step == 1 else "H"
+    mask = (1 << bits) - 1
     tiles_x = math.ceil(width / tile)
     tiles_y = math.ceil(height / tile)
     tiles = []
@@ -32,9 +33,13 @@ def make_cog(width, height, tile, bits, scale, tie_x, tie_y, fill_fn, compressio
             buf = bytearray()
             for j in range(tile):
                 gy = ty * tile + j
+                prev = 0
                 for i in range(tile):
                     gx = tx * tile + i
                     v = fill_fn(gx, gy) if (gx < width and gy < height) else 0
+                    if predictor == 2:
+                        v = (v - prev) & mask  # 水平差分编码
+                    prev = fill_fn(gx, gy) if (gx < width and gy < height) else 0
                     buf += struct.pack("<" + fmt, v)
             tiles.append(zlib.compress(bytes(buf)) if compression == 8 else bytes(buf))
 
@@ -49,7 +54,7 @@ def make_cog(width, height, tile, bits, scale, tie_x, tie_y, fill_fn, compressio
     scale_off = 8  # 先占位，最后重排布局：IFD → 外部值 → 瓦片数据
     # 顺序：IFD(8) → scale(24B) → tiepoint(48B) → offsets(count*4) → counts(count*4) → tiles
     pos = 8
-    n_entries = 12
+    n_entries = 13  # 含 317 Predictor
     ifd_size = 2 + n_entries * 12 + 4
     pos += ifd_size
     scale_off = pos; pos += 24
@@ -68,6 +73,7 @@ def make_cog(width, height, tile, bits, scale, tie_x, tie_y, fill_fn, compressio
     add(259, 3, 1, inline=compression)
     add(262, 3, 1, inline=1)
     add(277, 3, 1, inline=1)
+    add(317, 3, 1, inline=predictor)
     add(322, 3, 1, inline=tile)
     add(323, 3, 1, inline=tile)
     add(324, 4, len(tiles), payload=b"".join(struct.pack(bo + "I", v) for v in tile_offs))
@@ -124,6 +130,24 @@ class CogReaderTest(unittest.TestCase):
         self.assertEqual(info.bits, 16)
         rows = cr.read_window(fetch_of(cog), info, 0, 0, 128, 128)
         self.assertEqual(rows[3][4], 4000 + (4 % 5) * 7)
+
+    def test_window_predictor2(self):
+        """Sentinel-2 COG 实际形态：deflate + 水平差分（uint16）。"""
+        w, h, tile = 128, 128, 64
+        cog = make_cog(w, h, tile, 16, 10.0, 500000, 4400000,
+                       lambda x, y: 800 + (x % 7) * 13 + (y % 11), compression=8, predictor=2)
+        info = cr.read_info(fetch_of(cog))
+        self.assertEqual(info.predictor, 2)
+        rows = cr.read_window(fetch_of(cog), info, 5, 9, 117, 125)
+        self.assertEqual(rows[0][0], 800 + (5 % 7) * 13 + (9 % 11))
+        self.assertEqual(rows[-1][-1], 800 + (116 % 7) * 13 + (124 % 11))
+        # uint8 差分同样还原
+        cog8 = make_cog(w, h, 64, 8, 20.0, 490000, 4450000,
+                        lambda x, y: (x * 3 + y) % 251, compression=8, predictor=2)
+        info8 = cr.read_info(fetch_of(cog8))
+        self.assertEqual(info8.predictor, 2)
+        rows8 = cr.read_window(fetch_of(cog8), info8, 0, 0, 64, 64)
+        self.assertEqual(rows8[10][10], (10 * 3 + 10) % 251)
 
 
 class PipelineTest(unittest.TestCase):

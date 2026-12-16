@@ -25,6 +25,7 @@ class CogInfo:
         self.tile_h = kw["tile_h"]
         self.bits = kw["bits"]
         self.compression = kw["compression"]
+        self.predictor = kw.get("predictor", 1)  # 2 = 水平差分（Sentinel-2 COG 常用）
         self.scale = kw["scale"]            # (sx, sy) 米/像素
         self.tiepoint = kw["tiepoint"]      # (i, j, k, x, y, z)
         self.nodata = kw.get("nodata")
@@ -79,6 +80,7 @@ def read_info(fetch, header_bytes=65536):
         tile_h=_read_value(bo, entries, 323),
         bits=_read_value(bo, entries, 258),
         compression=_read_value(bo, entries, 259),
+        predictor=_read_value(bo, entries, 317) or 1,
         scale=None,
         tiepoint=None,
         nodata=_read_value(bo, entries, 42113),
@@ -111,6 +113,8 @@ def read_window(fetch, info, x0, y0, x1, y1, header_bytes=65536):
     tx1 = min(info.tiles_x - 1, (x1 - 1) // info.tile_w)
     ty1 = min(info.tiles_y - 1, (y1 - 1) // info.tile_h)
     rows = [[None] * (x1 - x0) for _ in range(y1 - y0)]
+    mask = (1 << info.bits) - 1
+    fmt = "B" if bytes_per == 1 else "H"
     for ty in range(ty0, ty1 + 1):
         for tx in range(tx0, tx1 + 1):
             idx = ty * info.tiles_x + tx
@@ -119,12 +123,17 @@ def read_window(fetch, info, x0, y0, x1, y1, header_bytes=65536):
             raw = fetch(offsets[idx], offsets[idx] + counts[idx])
             if info.compression == 8:
                 raw = zlib.decompress(raw)
-            step = bytes_per
-            fmt = "B" if bytes_per == 1 else "H"
             tile = []
             for r in range(info.tile_h):
-                row_off = r * info.tile_w * step
-                tile.append(struct.unpack(bo + fmt * info.tile_w, raw[row_off:row_off + info.tile_w * step]))
+                row_off = r * info.tile_w * bytes_per
+                row = list(struct.unpack(bo + fmt * info.tile_w, raw[row_off:row_off + info.tile_w * bytes_per]))
+                if info.predictor == 2:
+                    # 还原水平差分（mod 2^bits 回绕）
+                    prev = 0
+                    for i in range(info.tile_w):
+                        prev = (prev + row[i]) & mask
+                        row[i] = prev
+                tile.append(row)
             # 交集拷贝
             gy0, gy1 = ty * info.tile_h, (ty + 1) * info.tile_h
             gx0, gx1 = tx * info.tile_w, (tx + 1) * info.tile_w
