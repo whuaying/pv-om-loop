@@ -1,11 +1,12 @@
 import cache from '@/plugins/cache'
+import { roleDemo } from '@/utils/auth'
 import useSettingsStore from '@/store/modules/settings'
 
 const PERSIST_KEY = 'tags-view-visited'
-const PIN_KEY = 'tags-view-pinned'
+const PIN_KEY = roleDemo ? 'pvom-demo-pins-' + roleDemo.run : 'tags-view-pinned'
 
 function isPersistEnabled() {
-  return useSettingsStore().tagsViewPersist
+  return !roleDemo && useSettingsStore().tagsViewPersist
 }
 
 function saveVisitedViews(views) {

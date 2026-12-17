@@ -54,16 +54,27 @@
       <notice-bell id="header-notice" class="right-menu-item" />
 
       <el-dropdown trigger="click" class="avatar-container right-menu-item" @command="handleCommand">
-        <div class="avatar-wrapper">
-          <span class="operator-avatar"><PvGlyph name="user" /></span>
+        <div class="avatar-wrapper" :aria-label="roleDemo ? userStore.name + ' · ' + userStore.roleName + '，切换演示账号' : undefined" :title="roleDemo ? '切换演示账号' : undefined">
+          <span class="operator-avatar"><b v-if="roleDemo">{{ userStore.name?.slice(0,1) }}</b><PvGlyph v-else name="user" /></span>
           <span class="user-nickname">{{ userStore.name || userStore.username }}</span>
           <span v-if="userStore.roleName && userStore.roleName !== userStore.name" class="user-role">{{ userStore.roleName }}</span>
           <PvGlyph class="avatar-caret" name="down" />
         </div>
         <template #dropdown>
           <el-dropdown-menu>
+            <template v-if="roleDemo">
+              <el-dropdown-item disabled class="switch-caption">切换演示账号</el-dropdown-item>
+              <el-dropdown-item v-for="person in roleDemo.profiles" :key="person.username"
+                :disabled="person.username === userStore.username || switching" :command="'demo:' + person.username">
+                <div class="switch-account">
+                  <b>{{ person.name }}</b><span>{{ person.role }}</span>
+                  <small v-if="person.username === userStore.username">当前</small>
+                  <PvGlyph v-else name="right" />
+                </div>
+              </el-dropdown-item>
+            </template>
             <router-link to="/profile">
-              <el-dropdown-item>个人中心</el-dropdown-item>
+              <el-dropdown-item :divided="!!roleDemo">个人中心</el-dropdown-item>
             </router-link>
             <el-dropdown-item v-if="settingsStore.showSettings" command="setLayout">
               <span>布局设置</span>
@@ -80,6 +91,7 @@
 
 <script setup>
 import { ElMessageBox } from 'element-plus'
+import { roleDemo } from '@/utils/auth'
 import Breadcrumb from '@/components/Breadcrumb'
 import QuickFind from './QuickFind'
 import Screenfull from '@/components/Screenfull'
@@ -116,7 +128,22 @@ function toggleSideBar() {
   appStore.toggleSideBar()
 }
 
+const switching = ref(false)
+async function leaveDemo(nextUser) {
+  if (!roleDemo || switching.value) return
+  switching.value = true
+  tour.stop(true)
+  station.stop()
+  await userStore.logOut()
+  // 全页替换以释放已注册业务路由、缓存组件、角色菜单及运行中的轮询。
+  location.replace('/login?as=' + encodeURIComponent(nextUser))
+}
 function handleCommand(command) {
+  if (roleDemo && typeof command === 'string' && command.startsWith('demo:')) {
+    const username = command.slice(5)
+    if (roleDemo.profiles.some(p => p.username === username)) leaveDemo(username)
+    return
+  }
   switch (command) {
     case 'setLayout':
       emits('setLayout')
@@ -135,6 +162,7 @@ function logout() {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
+    if (roleDemo) return leaveDemo('manual')
     tour.stop(true)
     userStore.logOut().then(() => {
       location.href = '/index'
@@ -494,6 +522,13 @@ async function toggleTheme(event) {
   .navbar .conn-status .conn-text { display:none !important }
 }
 @media(max-width:415px) { .navbar:has(.conn-status .el-button) .brand-name { display:none } }
+.switch-account {
+  display:grid; grid-template-columns:56px 66px 32px; align-items:center; gap:6px; padding:4px 0; line-height:1.7;
+  b { font-size:14px; font-weight:600 }
+  span { color:var(--text-secondary); font-size:13px }
+  small, svg { justify-self:end; font-size:12px; color:var(--el-color-primary) }
+}
+.operator-avatar b { font-size:14px; font-weight:600 }
 </style>
 
 <style scoped>.replay-link{margin-left:auto;font-size:13px;white-space:nowrap;color:var(--color-primary);font-variant-numeric:tabular-nums}@media(max-width:1160px){.replay-link{display:none}}</style>

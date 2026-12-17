@@ -253,3 +253,104 @@
   .brand-points li .el-icon { color:#94ead6; background:rgba(30,161,146,.24) }
   .brand-desc, .brand-points li { color:#e6f2f3 }
 }
+
+
+/* 仅限独立的本机分角色演示入口。 */
+.auth-page.role-demo {
+  min-height:100vh;
+  min-height:100dvh;
+  background:var(--bg-surface);
+  .auth-brand {
+    width:50%; max-width:none; padding:clamp(38px,4vw,78px);
+    background:linear-gradient(180deg,rgba(7,39,51,.45),rgba(8,36,45,.02) 33%,rgba(2,28,41,.06) 50%,rgba(5,29,42,.83) 97%),
+      url('../images/kubuqi.webp') 83% center / cover;
+    &::before { display:none }
+    .brand-head { gap:12px }
+    .brand-name { font-size:20px; font-weight:600; letter-spacing:.04em; text-shadow:0 1px 6px #092c3a38 }
+    .brand-logo { width:40px; height:40px }
+  }
+  .demo-story {
+    margin-bottom:clamp(18px,4vh,65px); text-shadow:0 2px 16px #092b3d3b;
+    span, p { display:flex; align-items:center; gap:8px; font-size:15px; color:#f0f8fa; letter-spacing:.04em }
+    h1 { font-size:clamp(35px,3.15vw,64px); color:white; font-weight:600; line-height:1.35; margin:12px 0 19px; letter-spacing:.04em }
+    i { display:inline-block; width:1px; height:12px; background:#ffffff6b; margin:0 10px }
+    p { margin:0; font-size:15px }
+  }
+  .auth-panel { padding:58px clamp(28px,4vw,90px) 72px; min-width:0; box-sizing:border-box }
+  .demo-brand { display:none }
+  .auth-card {
+    max-width:438px;
+    .demo-title { display:flex; align-items:center; justify-content:space-between; gap:14px }
+    .auth-title { font-size:30px; margin:0; line-height:1.45; font-weight:650; letter-spacing:.025em }
+    .demo-label {
+      display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:500; letter-spacing:.04em;
+      color:var(--el-color-primary); background:var(--pv-info-bg); border-radius:30px; padding:6px 11px;
+      i { height:6px; width:6px; background:currentColor; border-radius:50% }
+    }
+    .auth-subtitle { font-size:14px; line-height:1.6; margin:9px 0 26px }
+    .personas {
+      display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;
+      button {
+        display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative;
+        cursor:pointer; font-family:inherit; gap:4px; min-height:114px; border:1px solid var(--border-base);
+        background:var(--bg-surface); color:var(--text-primary); border-radius:14px; padding:13px 1px;
+        transition:background .18s,border-color .18s,box-shadow .18s;
+        > .pv-glyph { width:25px; height:25px; margin-bottom:5px; color:var(--text-regular); stroke-width:1.65 }
+        > strong { font-size:15px; font-weight:600; line-height:1.45 }
+        > span { font-size:13px; color:var(--text-secondary); line-height:1.4 }
+        &:hover { border-color:var(--el-color-primary); background:var(--bg-surface-2) }
+        &:focus-visible { outline:2px solid var(--el-color-primary); outline-offset:3px }
+        &[aria-pressed=true] {
+          border-color:var(--el-color-primary); background:color-mix(in srgb,var(--el-color-primary) 6%,var(--bg-surface));
+          color:var(--el-color-primary); box-shadow:inset 0 0 0 .5px var(--el-color-primary);
+          > .pv-glyph { color:inherit }
+        }
+      }
+      .tick { position:absolute; right:10px; top:10px; width:16px; height:16px }
+    }
+    .role-explainer { font-size:13px; color:var(--text-regular); line-height:1.7; min-height:23px; margin:14px 0 27px }
+    .el-form-item { margin-bottom:21px }
+    .el-form-item__label { font-weight:500; font-size:14px; margin-bottom:8px; line-height:1.4; color:var(--text-primary) }
+    .el-form-item__label::before { display:none }
+    .el-form-item:last-child { margin:29px 0 0 }
+    .el-input,.el-input input { height:46px }
+    .el-input__wrapper { border-radius:10px; padding-inline:15px; background:var(--bg-surface-2); box-shadow:0 0 0 1px var(--border-light) inset }
+    .el-input__wrapper:hover { box-shadow:0 0 0 1px var(--border-base) inset }
+    .el-input__wrapper.is-focus { box-shadow:0 0 0 1px var(--el-color-primary) inset,0 0 0 3px var(--pv-info-bg) }
+    .is-error .el-input__wrapper { box-shadow:0 0 0 1px var(--pv-danger) inset }
+    .el-input input { font-family:'Segoe UI',var(--font-sans); font-size:15px }
+    .auth-submit { height:48px; border-radius:10px; font-size:16px; font-weight:600 }
+    .demo-submit { display:flex; align-items:center; gap:12px; letter-spacing:.06em }
+    .demo-submit svg { width:18px; height:18px }
+  }
+  .auth-foot { font-size:12px; color:var(--text-secondary); text-align:center; bottom:28px }
+}
+@media (max-width:991px) {
+  .auth-page.role-demo {
+    .auth-panel { padding:36px 24px 68px }
+    .demo-brand { display:flex; gap:10px; align-items:center; color:var(--text-primary); font-weight:650; font-size:17px; margin-bottom:34px }
+    .auth-card .auth-title { font-size:26px }
+    .auth-card .personas { gap:9px }
+    .auth-card .personas button { min-height:104px }
+    .auth-card .role-explainer { min-height:44px; margin-bottom:14px }
+    .auth-card .auth-subtitle { margin-bottom:19px }
+  }
+}
+@media (max-height:720px) {
+  .auth-page.role-demo {
+    .auth-panel { padding-block:26px 54px }
+    .demo-brand { margin-bottom:20px }
+    .auth-card .auth-subtitle { margin-block:7px 17px }
+    .auth-card .personas button { min-height:96px; padding-block:9px }
+    .auth-card .role-explainer { margin-block:11px 16px }
+    .auth-foot { bottom:17px }
+  }
+}
+@media (max-width:365px) {
+  .auth-page.role-demo {
+    .auth-panel { padding-inline:16px }
+    .auth-card .auth-title { font-size:23px }
+    .auth-card .personas .tick { width:13px; height:13px; top:7px; right:7px }
+    .auth-card .personas button strong { font-size:14px }
+  }
+}
