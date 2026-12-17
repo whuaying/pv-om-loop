@@ -1,6 +1,6 @@
 // 新版前端离线外壳（与 backend/server.py 同源托管时生效，开发模式不注册）。
 // 页面：网络优先，断网回退到最近一次缓存；带哈希的构建资源：缓存优先；接口（/api/）永不缓存。
-const CACHE = 'pvom-web-v49'
+const CACHE = 'pvom-web-v49-roles'
 const SPA_ENTRY = '/'
 const LEGACY_ENTRY = '/legacy/'
 
@@ -22,7 +22,7 @@ self.addEventListener('activate', event => {
 })
 
 function save(request, response) {
-  if (!response || response.status !== 200) return
+  if (!response || response.status !== 200 || response.headers.get('Cache-Control')?.includes('no-store')) return
   const copy = response.clone()
   caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {})
 }

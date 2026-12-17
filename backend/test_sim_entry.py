@@ -74,7 +74,7 @@ class SimConsoleEntryTest(unittest.TestCase):
         self.assertIn("text/html", ctype)
         self.assertIn(b"SIMULATED DOCK CAM", body)
 
-    def test_sim_default_redirect_remains_real_station(self):
+    def test_sim_default_redirect_remains_command_console(self):
         import urllib.request
 
         class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -85,7 +85,7 @@ class SimConsoleEntryTest(unittest.TestCase):
         with self.assertRaises(HTTPError) as ctx:
             opener.open(self.base + "/sim", timeout=15)
         self.assertEqual(ctx.exception.code, 302)
-        self.assertEqual(ctx.exception.headers.get("Location"), "/sim/real-station")
+        self.assertEqual(ctx.exception.headers.get("Location"), "/sim/command")
 
     def test_unknown_sim_asset_returns_404(self):
         with self.assertRaises(HTTPError) as ctx:
