@@ -30,6 +30,7 @@ const tagsViewStore = useTagsViewStore()
   width: 100%;
   position: relative;
   overflow: hidden;
+  isolation: isolate;
 }
 
 .fixed-header + .app-main {
