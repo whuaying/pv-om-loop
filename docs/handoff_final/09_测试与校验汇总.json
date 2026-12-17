@@ -1,0 +1,124 @@
+{
+  "report_date": "2026-12-18",
+  "scope": "Frozen-code 011 handoff and pitch packaging. No algorithm, experiment definition, or stable scene source was modified.",
+  "git": {
+    "source_branch": "feat/010-kubuqi-airground",
+    "source_commit": "22bde7b74e4b0a7e37d3bce57f1cf261cc57c475",
+    "delivery_branch": "feat/final-tech-handoff-010",
+    "remote_main_observed": "6f038fc134c2771024e720a3e39b5f7725c16c16",
+    "main_modified": false
+  },
+  "full_regression": {
+    "command": "pwsh -NoProfile -File ./verify-all.ps1 -Build",
+    "status": "pass",
+    "git_diff_check": "pass",
+    "backend_unit_tests": {
+      "passed": 47,
+      "failed": 0
+    },
+    "frontend_logic_tests": {
+      "passed": 21,
+      "failed": 0
+    },
+    "simulation_package_tests": {
+      "passed": 118,
+      "failed": 0
+    },
+    "frontend_production_build": "pass"
+  },
+  "decision_010_unit_tests": {
+    "command": "python -B -m unittest discover -s pv_inspection_sim/experiments/decision_010 -t .",
+    "passed": 25,
+    "failed": 0,
+    "status": "pass"
+  },
+  "decision_010_deterministic_replay": {
+    "command": "python -B -m pv_inspection_sim.experiments.decision_010 --run 17 18 19 20 21 22 --out outputs/011-replay-validation",
+    "verify_status": "pass",
+    "plan_records": 68,
+    "leg_records_including_repeated_cases": 488,
+    "rows_by_experiment": {
+      "17": 6,
+      "18": 14,
+      "19": 8,
+      "20": 18,
+      "21": 14,
+      "22": 8
+    },
+    "scope": "simulation records only",
+    "report_generated": true
+  },
+  "browser_audits": {
+    "007": {
+      "command": "node audit_real_station.cjs ../../deliverables/007_kubuqi_real_station_layout ../../outputs/007-audit",
+      "passed": 20,
+      "failed": 0,
+      "webgl": true,
+      "glb_loaded": true,
+      "status": "pass"
+    },
+    "008": {
+      "command": "node audit_kubuqi_south.cjs ../../deliverables/008_kubuqi_south/inspection_console.html ../../outputs/008-audit",
+      "passed": 17,
+      "failed": 0,
+      "status": "pass"
+    },
+    "009": {
+      "command": "node pv_inspection_sim/experiments/decision_010/audit_009.cjs",
+      "status": "pass",
+      "north_arrays": 11,
+      "south_arrays": 13
+    },
+    "010_report": {
+      "command": "node pv_inspection_sim/experiments/decision_010/audit_report.cjs outputs/011-replay-validation",
+      "viewport_cases": 6,
+      "errors": 0,
+      "status": "pass"
+    }
+  },
+  "previous_scene_validation_record": {
+    "008_record_date": "2026-12-17",
+    "008_unit_simulation_tests": 93,
+    "008_backend_tests": 47,
+    "008_project_playwright": "17/17",
+    "008_desktop": "42/42",
+    "008_mobile": "17/17",
+    "008_embed": "18/18",
+    "008_webgl_fallback": "35/35",
+    "007_008_artifact_refresh_note": "Original 2026-12-17 JSON records flag automated_tests_rerun=false for that artifact refresh. This handoff separately reran 007 and 008 browser audits and the repository-wide regression listed above."
+  },
+  "frozen_evidence_files": [
+    {
+      "path": "deliverables/010_kubuqi_airground/results/run.json",
+      "sha256": "21326ac821fe1e56545491486e0d7a210f931746c10d16da8c0b15c0706574d0"
+    },
+    {
+      "path": "deliverables/010_kubuqi_airground/validation/replay_hashes.csv",
+      "sha256": "91f5169b269eaf5f8a3aad1464b03d842ee13fa19a65291fb80b5d49168fc2ce"
+    },
+    {
+      "path": "deliverables/010_kubuqi_airground/baseline_sha256.csv",
+      "sha256": "8b5b74c67778d79d35efe0e490cf7b81e8bb8e050bc831a983dd730a7117484d"
+    },
+    {
+      "path": "deliverables/008_kubuqi_south/10_validation_summary.json",
+      "sha256": "d114ec318bc6f40a3fcd694c11dc3286180972b7b65a89bf02ca4e3eeecb2035"
+    },
+    {
+      "path": "deliverables/007_kubuqi_real_station_layout/test_and_playwright_summary.json",
+      "sha256": "f249ee74fc4a2d6c321473ea18304c8c80024e06f831d4789cb64b1f3de547f3"
+    }
+  ],
+  "frozen_replay_hashes": {
+    "path": "deliverables/010_kubuqi_airground/validation/replay_hashes.csv",
+    "entries": 23,
+    "all_match": true
+  },
+  "limitations": [
+    "All EXP-17 to EXP-22 outputs are deterministic simulation results.",
+    "Capacity values 450 MW and 800 MW are configuration assumptions, not owner-confirmed installed capacity.",
+    "Boundaries are unverified, and the 30 m DSM is a pre-construction terrain reference.",
+    "No real flight, hardware performance, defect recognition accuracy, or cost saving is certified."
+  ],
+  "final_documentation_diff_check": "pass (git diff --cached --check after staging handoff documents)"
+}
