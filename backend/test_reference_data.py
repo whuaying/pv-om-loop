@@ -108,10 +108,53 @@ class ReferenceDataModelTest(unittest.TestCase):
         fields = ref.kpi_fields()
         self.assertEqual(fields["carbonFactorKgPerKwh"], 0.5777)
         self.assertIsNone(fields["carbonReductionT"])
+        self.assertIsNone(fields["carbonAvoidedEstimateT"])
+        self.assertFalse(fields["carbonGenerationEvidence"])
         self.assertTrue(fields["carbonFactorVerified"])
         kpi = server.STATE["kpi"]
         self.assertEqual(kpi["carbonFactorKgPerKwh"], 0.5777)
         self.assertIsNone(kpi["carbonReductionT"])
+
+    def test_verified_generation_baseline_required_before_estimate(self):
+        with self.assertRaises(ValueError):
+            ref.review("carbon", "cf-mee-2024-national-average",
+                       {"verified": True, "verifiedGenerationKwh": 1000000}, "tester")
+        summary = ref.review("carbon", "cf-mee-2024-national-average", {
+            "verified": True,
+            "verifiedGenerationKwh": 1000000,
+            "generationEvidence": "电表结算单 DEMO-METER-2026-12",
+            "note": "录入测试电量凭证",
+        }, "tester")
+        carbon = next(x for x in summary["carbonFactors"] if x["id"] == "cf-mee-2024-national-average")
+        self.assertEqual(carbon["verifiedGenerationKwh"], 1000000)
+        fields = ref.kpi_fields()
+        self.assertEqual(fields["carbonAvoidedEstimateT"], 577.7)
+        self.assertEqual(fields["carbonGenerationKwh"], 1000000)
+        self.assertIn("DEMO-METER", fields["carbonGenerationEvidence"])
+        # 即使有估算值，也不自动声明为核证减排量。
+        self.assertIsNone(fields["carbonReductionT"])
+        self.assertIn("不是 CCER", fields["carbonEstimateBasis"])
+
+    def test_schema_v1_tariff_migration_keeps_review_history(self):
+        old = {
+            "schemaVersion": 1,
+            "carbonFactors": [{"id": "cf-old", "verified": True, "value": 0.5}],
+            "tariffs": [{
+                "id": "tariff-impc-2026-12",
+                "verified": True,
+                "priceCnyPerKwh": 0.486125,
+                "reviewHistory": [{"ts": "old", "actor": "old-reviewer", "verified": True}],
+            }],
+        }
+        with ref._DB.conn:
+            ref._DB.set_meta(ref._KEY, old)
+        ref.init(ref._DB)
+        migrated = ref.list_all()
+        self.assertEqual(migrated["schemaVersion"], 2)
+        tariff = migrated["tariffs"][0]
+        self.assertEqual(len(tariff["rows"]), 10)
+        self.assertEqual(tariff["reviewHistory"][0]["actor"], "old-reviewer")
+        self.assertTrue(any(h.get("actor") == "assistant" for h in tariff["reviewHistory"]))
 
     def test_review_requires_price_before_verifying_tariff(self):
         # 模拟一个尚未录入任何电价数值的条目：不得直接复核通过
@@ -200,6 +243,21 @@ class ReferenceDataApiTest(unittest.TestCase):
         self.assertEqual(body["code"], 0)
         self.assertTrue(body["data"]["activeCarbon"]["verified"])
         self.assertEqual(body["data"]["activeCarbon"]["verifiedBy"], "local")
+
+    def test_review_endpoint_rejects_non_manager_role(self):
+        old_admin, old_roles = server.ADMIN, server.ROLES
+        server.ADMIN = "test-admin-password"
+        server.ROLES = {"admin": "test-admin-password", "operator": "operator-password",
+                        "viewer": "viewer-password"}
+        try:
+            status, body = self._post(
+                "/api/reference-data/review",
+                {"kind": "carbon", "id": "cf-mee-2024-national-average", "verified": True},
+                user="operator", password="operator-password")
+        finally:
+            server.ADMIN, server.ROLES = old_admin, old_roles
+        self.assertEqual(status, 403)
+        self.assertNotEqual(body.get("code"), 0)
 
 
 if __name__ == "__main__":

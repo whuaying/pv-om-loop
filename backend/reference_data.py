@@ -143,6 +143,9 @@ def _defaults():
             "verifiedNote": "来源页面正文明确写明：2024年全国电力平均碳足迹因子为 0.5777 千克二氧化碳当量每千瓦时（2023年为 0.6205，下降 6.9%）",
             "scope": "全国电力平均（电网平均口径）；不是省级/区域电网因子，不是单个光伏项目的实测碳足迹",
             "boundary": "仅用于全国平均口径的发电减排量估算；正式披露或核证应改用项目所在区域电网因子、绿电交易与项目实测证据",
+            "verifiedGenerationKwh": None,
+            "generationEvidence": "",
+            "generationBasis": "需填入经电表/结算单/发电量台账核验的上网或发电量，并注明凭证编号；无凭证时不计算减排量",
             "reviewHistory": [{
                 "ts": retrieved, "actor": "assistant", "verified": True,
                 "note": "登记来源链接、页面哈希与正文数值",
@@ -283,15 +286,45 @@ def active_tariff():
     return verified[0] if verified else None
 
 
+def estimate_avoided_emissions(generation_kwh, factor_kg_per_kwh, evidence=""):
+    """在具备电量凭证时计算电网平均口径的潜在替代排放；不等同核证减排量。"""
+    try:
+        generation = float(generation_kwh)
+        factor = float(factor_kg_per_kwh)
+    except (TypeError, ValueError):
+        return None
+    if generation <= 0 or factor <= 0 or generation > 1e12 or factor >= 10:
+        return None
+    if not str(evidence or "").strip():
+        return None
+    return {
+        "generationKwh": round(generation, 3),
+        "factorKgPerKwh": round(factor, 4),
+        "avoidedEmissionsT": round(generation * factor / 1000.0, 3),
+        "evidence": str(evidence).strip()[:500],
+        "certified": False,
+        "basis": "按核验电量 × 全国电力平均碳因子计算的电网平均替代排放估算；不是 CCER/核证减排量，也未扣除项目全生命周期排放。",
+    }
+
+
 def kpi_fields():
-    """给总览 KPI 使用的可追溯碳因子字段；不再写死演示碳减排量。"""
+    """给总览 KPI 使用的可追溯碳因子字段；无电量凭证时不生成减排量数值。"""
     carbon = active_carbon()
+    estimate = None
+    if carbon:
+        estimate = estimate_avoided_emissions(
+            carbon.get("verifiedGenerationKwh"), carbon.get("value"), carbon.get("generationEvidence"))
     return {
         "carbonFactorKgPerKwh": carbon["value"] if carbon else None,
         "carbonFactorId": carbon["id"] if carbon else None,
         "carbonFactorVerified": bool(carbon),
-        # 旧版演示常量 11200 t 无核证电量基线，不再沿用；如需展示须用核证电量 × 有效碳因子计算
+        # 核证减排量必须有项目基线、额外性与核证方法；系统不自行判定，始终保持 None。
         "carbonReductionT": None,
+        "carbonAvoidedEstimateT": estimate["avoidedEmissionsT"] if estimate else None,
+        "carbonGenerationKwh": estimate["generationKwh"] if estimate else None,
+        "carbonGenerationEvidence": estimate["evidence"] if estimate else "",
+        "carbonEstimateBasis": estimate["basis"] if estimate else (
+            "缺少经核验的发电量/上网电量及凭证，不计算碳减排量。" if carbon else "暂无已核验碳因子。"),
     }
 
 
@@ -344,6 +377,20 @@ def review(kind, record_id, payload, actor="admin"):
             if sha is not None and (not isinstance(sha, str) or len(sha) != 64):
                 raise ValueError("文件哈希应为 64 位 SHA-256 十六进制")
             record["sourceSha256"] = sha
+        if "verifiedGenerationKwh" in payload:
+            generation = payload.get("verifiedGenerationKwh")
+            if generation is not None:
+                if isinstance(generation, bool) or type(generation) not in (int, float) or not 0 <= generation <= 1e12:
+                    raise ValueError("核验电量应为 0—1e12 kWh 的数值或 null")
+                generation = float(generation)
+            record["verifiedGenerationKwh"] = generation
+        if "generationEvidence" in payload:
+            evidence = payload.get("generationEvidence")
+            if evidence is not None and (not isinstance(evidence, str) or len(evidence) > 500):
+                raise ValueError("电量凭证说明应为不超过 500 字的字符串")
+            record["generationEvidence"] = (evidence or "").strip()
+        if (record.get("verifiedGenerationKwh") or 0) > 0 and not str(record.get("generationEvidence") or "").strip():
+            raise ValueError("录入核验电量时必须填写电表、结算单或发电量台账凭证")
     else:
         price = payload.get("priceCnyPerKwh")
         if price is not None:

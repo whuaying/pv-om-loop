@@ -33,6 +33,38 @@ export const CLEANING_METHODS = [
   { id: 'rain', label: '等待自然降雨' }
 ]
 
+export const TARIFF_PERIODS = [
+  { id: 'energy', label: '电度电价（平时目录）', field: 'energyPriceCnyPerKwh' },
+  { id: 'peak', label: '高峰时段', field: 'peakCnyPerKwh' },
+  { id: 'flat', label: '平段', field: 'flatCnyPerKwh' },
+  { id: 'valley', label: '低谷时段', field: 'valleyCnyPerKwh' }
+]
+
+/**
+ * 从已人工复核的代理购电目录电价中选择参考单价。
+ * 仅返回可追溯目录价；调用方必须显式填入测算参数，不能静默替代合同/结算电价。
+ */
+export function findTariffPrice(tariff, {
+  usageType,
+  voltageLevel,
+  period = 'energy',
+  highEnergy = false
+} = {}) {
+  if (!tariff || tariff.verified !== true) return null
+  const field = TARIFF_PERIODS.find(x => x.id === period)?.field || 'energyPriceCnyPerKwh'
+  const rows = highEnergy ? tariff.onePointFiveRows : tariff.rows
+  const row = (rows || []).find(x => x.usageType === usageType && x.voltageLevel === voltageLevel)
+  const value = Number(row?.[field])
+  return Number.isFinite(value) && value >= 0 ? value : null
+}
+
+/** 选择器默认项：优先两部制常见大工业电压等级，否则取第一档。 */
+export function defaultTariffSelection(tariff) {
+  const usageType = tariff?.usageTypes?.find(x => x.includes('两部制')) || tariff?.usageTypes?.[0] || ''
+  const preferredVoltage = tariff?.voltageLevels?.find(x => x.includes('110')) || tariff?.voltageLevels?.[0] || ''
+  return { tariffId: tariff?.id || '', usageType, voltageLevel: preferredVoltage, period: 'energy', highEnergy: false }
+}
+
 /** Explainable daily dust-accumulation proxy; missing weather stays unknown. */
 export function dailySoilingRate({ pm10, windSpeed, deposition = 0.04 } = {}) {
   if (![pm10, windSpeed, deposition].every(Number.isFinite) || pm10 < 0 || windSpeed < 0 || deposition < 0) return null

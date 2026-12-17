@@ -61,6 +61,24 @@
           <span class="pv-note">来源：{{ refData.activeCarbon.sourceTitle }}</span>
         </div>
         <p v-if="refData.activeCarbon" class="pv-note">适用边界：{{ refData.activeCarbon.boundary }}</p>
+        <div v-if="refData.activeCarbon && canReviewCarbon" class="carbon-baseline">
+          <div class="carbon-baseline__title">减排估算电量基线（需凭证）</div>
+          <el-form label-position="top" class="carbon-baseline__form" @submit.prevent>
+            <el-form-item label="核验发电量/上网电量 kWh">
+              <el-input-number v-model="carbonForm.generationKwh" :min="0" :max="1000000000000" :step="10000" controls-position="right" />
+            </el-form-item>
+            <el-form-item label="电表/结算单/台账凭证">
+              <el-input v-model="carbonForm.evidence" maxlength="500" placeholder="例如：2026-12 上网电量结算单编号" />
+            </el-form-item>
+            <el-button type="primary" size="small" :loading="carbonSaving" @click="saveCarbonBaseline">保存并计算估算值</el-button>
+          </el-form>
+          <p class="pv-note">
+            <template v-if="carbonEstimateT != null">
+              当前估算替代排放 <b>{{ num(carbonEstimateT) }} tCO₂e</b>；该值不是核证减排量。
+            </template>
+            <template v-else>未填写经凭证核验的电量前，不展示碳减排估算；系统也不会生成核证减排量。</template>
+          </p>
+        </div>
         <div v-for="t in refData.tariffs" :key="t.id" class="value-ref value-ref-tariff">
           <el-tag :type="t.verified ? 'success' : 'warning'" size="small" effect="light">
             {{ t.reviewStatus || (t.verified ? '已核验' : '待人工复核') }}
@@ -147,10 +165,12 @@
 import { ElMessage } from 'element-plus'
 import PlanCosts from '@/components/PlanCosts.vue'
 import useStationStore from '@/store/modules/station'
+import useUserStore from '@/store/modules/user'
 const station=useStationStore()
+const userStore=useUserStore()
 import { VALUE_PARAMS, valueMax, valueStep, computeValue } from '@/utils/valueLab'
 import { num } from '@/utils/format'
-import { getWeatherSeries, getReferenceData } from '@/api/weather'
+import { getWeatherSeries, getReferenceData, reviewReferenceData } from '@/api/weather'
 import { planningSummary, planningBadge } from '@/utils/weather'
 
 const router = useRouter()
@@ -223,12 +243,58 @@ function tierPrice(t, usage, voltage) {
 
 /* ---------- 官方参考数据（电价与碳因子） ---------- */
 const refData = ref(null)
+const carbonSaving = ref(false)
+const carbonForm = reactive({ generationKwh: 0, evidence: '' })
+const canReviewCarbon = computed(() => ['admin', 'local'].includes(userStore.role))
+const carbonEstimateT = computed(() => {
+  const c = refData.value?.activeCarbon
+  const kwh = Number(c?.verifiedGenerationKwh)
+  const factor = Number(c?.value)
+  if (!c || !Number.isFinite(kwh) || kwh <= 0 || !String(c?.generationEvidence || '').trim()
+      || !Number.isFinite(factor) || factor <= 0) return null
+  return kwh * factor / 1000
+})
+
+function syncCarbonForm() {
+  const c = refData.value?.activeCarbon
+  carbonForm.generationKwh = c?.verifiedGenerationKwh ?? 0
+  carbonForm.evidence = c?.generationEvidence || ''
+}
+
 async function loadReference() {
   try {
     const res = await getReferenceData()
     refData.value = res.data
+    syncCarbonForm()
   } catch {
     refData.value = null
+  }
+}
+
+async function saveCarbonBaseline() {
+  const carbon = refData.value?.activeCarbon
+  if (!carbon) return
+  if ((carbonForm.generationKwh || 0) > 0 && !carbonForm.evidence.trim()) {
+    ElMessage.warning('请填写电表、结算单或发电量台账凭证')
+    return
+  }
+  carbonSaving.value = true
+  try {
+    const res = await reviewReferenceData({
+      kind: 'carbon',
+      id: carbon.id,
+      verified: carbon.verified === true,
+      verifiedGenerationKwh: carbonForm.generationKwh || null,
+      generationEvidence: carbonForm.evidence.trim(),
+      note: '页面补录经凭证核验的电量基线',
+    })
+    refData.value = res.data
+    syncCarbonForm()
+    ElMessage.success('电量基线已保存；估算值不代表核证减排量')
+  } catch (e) {
+    ElMessage.error(e?.message || '保存失败')
+  } finally {
+    carbonSaving.value = false
   }
 }
 
@@ -283,6 +349,38 @@ function stepOf(name) {
 .value-ref-tariff {
   padding-top: var(--space-2);
   border-top: 1px solid var(--border-light, rgba(128, 128, 128, 0.16));
+}
+
+.carbon-baseline {
+  width: 100%;
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-light, rgba(128, 128, 128, 0.18));
+  border-radius: 8px;
+  background: var(--fill-light, rgba(128, 128, 128, 0.06));
+}
+
+.carbon-baseline__title {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.carbon-baseline__form {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(260px, 1.4fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.carbon-baseline__form :deep(.el-form-item) {
+  margin-bottom: 0;
+}
+
+@media screen and (max-width: 900px) {
+  .carbon-baseline__form {
+    grid-template-columns: 1fr;
+  }
 }
 
 .value-tariff-wrap {

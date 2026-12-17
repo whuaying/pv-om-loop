@@ -100,8 +100,10 @@ ACTION_TITLES = {
     "login": "登录", "logout": "退出", "password": "修改密码", "api_error": "接口异常",
     "simulation_error": "模拟线程异常", "webhook_unauthorized": "Webhook 鉴权失败",
     "weather_inject": "气象过程", "log_clear": "清空操作日志",
+    "reference_review": "官方资料复核", "planner_environment": "规划环境校验",
+    "planner_plan": "规划方案提交", "planner_replan": "规划方案重算", "planner_error": "规划接口异常",
 }
-ERROR_ACTIONS = {"api_error", "simulation_error", "webhook_unauthorized"}
+ERROR_ACTIONS = {"api_error", "simulation_error", "webhook_unauthorized", "planner_error"}
 
 USERS_KEY = "platform:users"
 NOTICES_KEY = "platform:notices"

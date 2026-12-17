@@ -25,6 +25,11 @@ export function getReferenceData() {
   return get('/api/reference-data')
 }
 
+/** 管理员/本机身份复核资料或补录经凭证核验的电量基线 */
+export function reviewReferenceData(payload) {
+  return post('/api/reference-data/review', payload)
+}
+
 /** 国内可选 Key 服务：和风天气 / 天地图 / 高德天气（未配置 Key 自动回退内置样例） */
 export function getCnServices(refresh = false) {
   return get(refresh ? '/api/cn-services?refresh=1' : '/api/cn-services')

@@ -79,6 +79,17 @@ class AirQualityModelTest(unittest.TestCase):
         self.assertEqual(s["source"], "sample")
         self.assertIn("risk", s)
         self.assertEqual(s["risk"]["level"], "normal")
+        self.assertIn("lastError", s)
+        self.assertIn("fetchedAt", s)
+
+    def test_summary_exposes_last_fetch_error_after_failure(self):
+        cache = _TMP_DIR / "aq-summary-cache.json"
+        with mock.patch.dict(os.environ, {"PVOM_AQ_MODE": "auto"}), \
+                mock.patch.object(aq, "CACHE_FILE", cache), \
+                mock.patch.object(aq, "_fetch", side_effect=RuntimeError("upstream timeout")):
+            aq.latest(allow_fetch=True, force=True)
+            s = aq.summary()
+        self.assertIn("upstream timeout", s["lastError"])
 
 
 class AirQualityApiTest(unittest.TestCase):

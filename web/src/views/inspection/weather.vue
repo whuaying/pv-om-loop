@@ -146,8 +146,10 @@
           <span>沙尘 <b>{{ fmtNum(airQuality.current?.dust, 0) }}</b> µg/m³</span>
           <span>欧洲 AQI <b>{{ fmtNum(airQuality.current?.europeanAqi, 0) }}</b></span>
           <span class="pv-note">观测时刻 {{ airQuality.current?.ts || '—' }} · 来源 {{ airSourceText(airQuality.source) }}</span>
+          <span v-if="airQuality.fetchedAt" class="pv-note">更新 {{ airQuality.fetchedAt }}<template v-if="airQuality.cache"> · 缓存</template><template v-if="airQuality.stale"> · 已过期</template></span>
         </div>
         <p v-else class="pv-note">空气质量数据正在加载，可按需刷新。</p>
+        <p v-if="airQuality?.lastError" class="pv-note">最近在线请求错误：{{ airQuality.lastError }}（当前展示缓存或样例）</p>
         <p v-if="airQuality?.note" class="pv-note">{{ airQuality.note }}</p>
         <p v-if="airQuality?.risk?.reason" class="pv-note">判定提示：{{ airQuality.risk.reason }}（仅辅助，不触发设备缺陷或结算结论）。</p>
         <p class="pv-note">{{ airQuality?.boundary || '区域模式数据仅作沙尘/积灰辅助参考，不能替代站内传感器或 IV/电流证据。' }}</p>
@@ -179,9 +181,11 @@
             </p>
             <p class="pv-note">用途：{{ p.purpose }}</p>
             <p class="pv-note">{{ p.note }}</p>
+            <p v-if="p.fetchedAt" class="pv-note">更新：{{ p.fetchedAt }}<template v-if="p.cache && p.cache !== 'none'"> · {{ p.cache === 'hit' ? '缓存' : p.cache === 'stale' ? '过期缓存' : p.cache }}</template></p>
           </div>
         </div>
         <p v-else class="pv-note">国内可选数据源加载中；未配置 Key 时不会联网，直接显示内置样例。</p>
+        <p v-if="cnServices?.error" class="pv-note">最近在线请求错误：{{ cnServices.error }}（失败服务已降级，不影响主链路）</p>
         <p v-if="cnServices?.note" class="pv-note">{{ cnServices.note }}</p>
         <p class="pv-note">{{ cnServices?.boundary || '国内 Key 服务为可选辅助；样例非实时，城市/格点天气不替代站内气象站，行政区划地址不替代工程测绘坐标。' }}</p>
       </pv-panel-card>

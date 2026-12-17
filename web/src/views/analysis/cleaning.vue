@@ -48,6 +48,43 @@
               />
             </el-form-item>
           </el-form>
+          <div v-if="activeTariff" class="tariff-reference">
+            <div class="tariff-reference__head">
+              <span>官方目录电价参考</span>
+              <el-tag :type="activeTariff.verified ? 'success' : 'warning'" size="small">
+                {{ activeTariff.reviewStatus || (activeTariff.verified ? '已核验' : '待复核') }}
+              </el-tag>
+            </div>
+            <el-form label-position="top" class="pv-params">
+              <el-form-item label="用电分类">
+                <el-select v-model="tariffSel.usageType">
+                  <el-option v-for="u in activeTariff.usageTypes || []" :key="u" :label="usageLabel(u)" :value="u" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="电压等级">
+                <el-select v-model="tariffSel.voltageLevel">
+                  <el-option v-for="v in activeTariff.voltageLevels || []" :key="v" :label="v" :value="v" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="分时口径">
+                <el-select v-model="tariffSel.period">
+                  <el-option v-for="p in TARIFF_PERIODS" :key="p.id" :label="p.label" :value="p.id" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="高耗能等 1.5 倍表">
+                <el-switch v-model="tariffSel.highEnergy" />
+              </el-form-item>
+            </el-form>
+            <div class="tariff-reference__action">
+              <div>
+                <b>{{ tariffPrice == null ? '暂无可引用价格' : `${num(tariffPrice, 6)} 元/kWh` }}</b>
+                <span class="pv-note">{{ activeTariff.effectiveMonth }} · 代理购电目录价；不会自动覆盖当前有效电价。</span>
+              </div>
+              <el-button size="small" :disabled="tariffPrice == null" @click="applyTariffPrice">填入有效电价</el-button>
+            </div>
+            <p class="pv-note">{{ activeTariff.boundary }}</p>
+          </div>
+          <p v-else class="pv-note">官方目录电价未加载或未复核；清洗收益仍使用上方可编辑“有效电价”演示假设。</p>
           <el-form label-position="top" class="pv-params">
             <el-form-item v-for="f in rainFields" :key="f.key" :label="f.label">
               <el-input-number
@@ -154,7 +191,8 @@
 <script setup name="Cleaning">
 import useStationStore from '@/store/modules/station'
 import { getContext } from '@/api/v1'
-import { CLEANING_FIELDS, CLEANING_DEFAULTS, CLEANING_METHODS, calculateCleaning } from '@/utils/cleaning'
+import { CLEANING_FIELDS, CLEANING_DEFAULTS, CLEANING_METHODS, TARIFF_PERIODS, calculateCleaning, findTariffPrice, defaultTariffSelection } from '@/utils/cleaning'
+import { getReferenceData } from '@/api/weather'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { post } from '@/utils/request'
 import { num } from '@/utils/format'
@@ -169,6 +207,8 @@ const saving=ref(false)
 const useHistory = ref(true)
 const ctx = ref(null)
 const loading = ref(false)
+const referenceData = ref(null)
+const tariffSel = reactive({ tariffId: '', usageType: '', voltageLevel: '', period: 'energy', highEnergy: false })
 let request = 0
 
 const fieldMeta = CLEANING_FIELDS.map(([key, label, , max, step]) => ({ key, label, max, step }))
@@ -188,6 +228,41 @@ async function load() {
     // 预报不可用时结果区按“预报不可用”展示
   } finally {
     if (id === request) loading.value = false
+  }
+}
+
+function usageLabel(u) {
+  return String(u || '').replace('工商业用电（', '').replace('）', '') || '—'
+}
+
+const activeTariff = computed(() => {
+  const tariffs = referenceData.value?.tariffs || []
+  return tariffs.find(t => t.id === tariffSel.tariffId && t.verified)
+    || tariffs.find(t => t.verified && t.rows?.length)
+    || null
+})
+
+const tariffPrice = computed(() => activeTariff.value
+  ? findTariffPrice(activeTariff.value, tariffSel)
+  : null)
+
+function applyTariffPrice() {
+  if (tariffPrice.value == null) return
+  params.price = Number(tariffPrice.value.toFixed(6))
+  ElMessage.success('已填入目录参考电价；该值仍需合同或结算单核验')
+}
+
+async function loadReference({ preserveSelection = true } = {}) {
+  try {
+    const res = await getReferenceData()
+    referenceData.value = res.data
+    const current = (res.data?.tariffs || []).find(t => t.id === tariffSel.tariffId && t.verified && t.rows?.length)
+    if (!preserveSelection || !current) {
+      const preferred = (res.data?.tariffs || []).find(t => t.verified && t.rows?.length)
+      if (preferred) Object.assign(tariffSel, defaultTariffSelection(preferred))
+    }
+  } catch {
+    referenceData.value = null
   }
 }
 
@@ -306,9 +381,15 @@ async function submit(){
   }catch(e){if(e?.message)ElMessage.error(e.message)}
   finally{saving.value=false}
 }
-onMounted(load)
-// keep-alive 页签切回时刷新预报
-onActivated(load)
+onMounted(() => {
+  load()
+  loadReference()
+})
+// keep-alive 页签切回时刷新预报；已选电价口径保留，后台资料静默更新。
+onActivated(() => {
+  load()
+  loadReference()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -322,6 +403,37 @@ onActivated(load)
 
 .pv-more {
   margin-top: var(--space-4);
+}
+
+.tariff-reference {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-color, #dcdfe6);
+  border-radius: 8px;
+  background: var(--fill-color-light, #f8fafc);
+}
+
+.tariff-reference__head,
+.tariff-reference__action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.tariff-reference__head {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.tariff-reference__action {
+  margin: var(--space-2) 0;
+}
+
+.tariff-reference__action .pv-note {
+  display: block;
+  margin-top: 2px;
 }
 
 .stat-grid {
