@@ -138,8 +138,9 @@ def add_config_listener(fn):
 
 def init(db):
     """由 server.py 在创建数据库后调用。"""
-    global _DB
+    global _DB, _SETTINGS
     _DB = db
+    _SETTINGS = None
 
 
 def now_text():

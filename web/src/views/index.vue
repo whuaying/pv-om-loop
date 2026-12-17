@@ -5,6 +5,7 @@
     <section class="site-banner">
       <Sunlight/>
       <button type="button" class="command-open" @click="router.push('/inspection/gis?view=dual&full=1')"><PvGlyph name="pv-gis"/>巡检指挥台 <PvGlyph name="right"/></button>
+      <button type="button" class="loop-open" @click="startLoop(true)"><PvGlyph name="pv-route"/>一键闭环演示 <PvGlyph name="right"/></button>
       <div class="site-heading">
         <h2>光伏基地运行总览</h2>
         <button class="project-open" type="button" @click="projectOpen = true">工程档案 <PvGlyph name="right"/></button>
@@ -26,6 +27,8 @@
             <el-dropdown-item command="fuse" divided>注入组串故障</el-dropdown-item>
             <el-dropdown-item command="dust">注入沙尘积灰</el-dropdown-item>
             <el-dropdown-item v-if="userStore.can('sim:reset')" command="tour" divided>启动自动闭环演示</el-dropdown-item>
+            <el-dropdown-item command="loop-auto">一键闭环演示（自动）</el-dropdown-item>
+            <el-dropdown-item command="loop-manual">闭环实操（手动）</el-dropdown-item>
             <el-dropdown-item command="console">演示控制台</el-dropdown-item>
             </template>
           </el-dropdown-menu>
@@ -48,7 +51,7 @@
       <pv-kpi-card label="今日发电" :value="fmt(kpi.todayGenerationMwh)" unit="MWh" :sub="`当前性能比 ${fmt(kpi.pr)}%`" :trail="station.kpiTrail.todayGenerationMwh">
         <template #icon><i class="stat-icon"><PvGlyph name="power"/></i></template>
       </pv-kpi-card>
-      <pv-kpi-card label="估算日损失" :value="fmt(kpi.estimatedLossKwh)" unit="kWh" :sub="`预计日恢复 ${fmt(kpi.recoveredKwh)} kWh`" to="/analysis/report" :trail="station.kpiTrail.estimatedLossKwh">
+      <pv-kpi-card label="估算日损失" :value="fmt(kpi.estimatedLossKwh)" unit="kWh" :sub="`${station.station.rehearsal?'历单日估算合计':'预计日恢复'} ${fmt(kpi.recoveredKwh)} kWh`" to="/analysis/report" :trail="station.kpiTrail.estimatedLossKwh">
         <template #icon><i class="stat-icon" :class="{warm:kpi.estimatedLossKwh > 0}"><PvGlyph name="loss"/></i></template>
       </pv-kpi-card>
       <pv-kpi-card label="活动告警" :value="activeAlarms.length" unit="条" :sub="alarmSummary" :tone="urgent ? 'danger' : activeAlarms.length ? 'warning' : ''" to="/inspection/monitor">
@@ -172,6 +175,7 @@ const trend = ref(false)
 const feed = ref('alerts')
 import useStationStore from '@/store/modules/station'
 import useTourStore from '@/store/modules/tour'
+import useLoopStore from '@/store/modules/loop'
 import useUserStore from '@/store/modules/user'
 import useNoticeStore from '@/store/modules/notice'
 import { fmt, eventTypeName } from '@/utils/format'
@@ -180,6 +184,18 @@ import { useChartTheme, STATUS_COLORS } from '@/utils/chartTheme'
 const router = useRouter()
 const station = useStationStore()
 const tour = useTourStore()
+const loop = useLoopStore()
+
+/** 一键闭环演示入口：自动演示；rail 内可暂停/继续或切回手动实操 */
+async function startLoop(auto = true) {
+  if (loop.active) {
+    if (auto) loop.setAuto()
+    else loop.toManual()
+    loop.folded = false
+    return
+  }
+  await loop.start({ auto })
+}
 const userStore = useUserStore()
 const notice = useNoticeStore()
 
@@ -268,6 +284,8 @@ function onTool(command) {
   if (command === '/diagnosis/orders') return goOrders()
   if (actions.some(item => item.path === command)) return router.push(command)
   if (command === 'tour') tour.start()
+  else if (command === 'loop-auto') startLoop(true)
+  else if (command === 'loop-manual') startLoop(false)
   else if (command === 'console') router.push('/system/console')
   else station.trigger(command)
 }
@@ -564,9 +582,11 @@ const trendOption = computed(() => {
 }
 @media(prefers-reduced-motion:reduce) { .array-block:hover { transform:none } }
 
-.command-open,.weather-entry {display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;font:inherit;font-weight:600}
+.command-open,.loop-open,.weather-entry {display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;font:inherit;font-weight:600}
 .command-open {position:absolute!important;right:24px;top:22px;z-index:1;color:white!important;background:#006e69;padding:12px 16px;border-radius:11px;box-shadow:0 4px 14px #003e453b}
 .command-open:hover{background:#005951}
+.loop-open {position:absolute!important;right:24px;top:72px;z-index:1;color:white!important;background:#0c5964;padding:10px 16px;border-radius:11px;border:1px solid rgba(119,238,210,.65)!important;box-shadow:0 4px 14px #003e453b}
+.loop-open:hover{background:#08464f}
 .weather-entry {padding:3px 0;margin:4px 0 8px;color:var(--color-primary);background:none;font-size:13px}
-@media(max-width:760px){.command-open{position:relative!important;inset:auto;margin:0 0 10px;padding:8px 12px;font-size:14px}.site-heading{flex-wrap:wrap}}
+@media(max-width:760px){.command-open,.loop-open{position:relative!important;inset:auto;margin:0 0 10px;padding:8px 12px;font-size:14px}.site-heading{flex-wrap:wrap}}
 </style>

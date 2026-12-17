@@ -37,7 +37,7 @@
       </pv-panel-card>
 
       <!-- 气象过程注入 -->
-      <pv-panel-card class="pv-col-4" title="气象过程注入">
+      <pv-panel-card class="pv-col-6" title="气象过程注入">
         <div class="inject-list">
           <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="injectWeather('sandstorm')">沙尘暴（能见度骤降）</el-button>
           <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="injectWeather('gale')">大风（无人机暂缓）</el-button>
@@ -47,6 +47,15 @@
           <el-button v-hasPermi="['sim:trigger']" @click="clearWeather">恢复正常气象</el-button>
         </div>
         <p class="pv-note inject-note">气象过程持续 2 小时，前后 30 分钟过渡；会触发预警告警与作业暂缓。仅模拟气象站模式可用，EC 数据源下不可注入。</p>
+      </pv-panel-card>
+
+      <!-- 五分钟闭环演练入口 -->
+      <pv-panel-card class="pv-col-6" title="五分钟闭环演练">
+        <p class="pv-note">值班长视角：两类告警 → 作业窗口 → 排程派发 → 007 大场景实时跟踪与大风暂缓 → AI 诊断与移动处置 → 复飞核验 → 清洗经济决策。使用独立演练库与虚拟时钟，不改动当前演示数据。</p>
+        <div class="tour-actions">
+          <el-button type="primary" @click="startLoop(true)">一键自动演示</el-button>
+          <el-button @click="startLoop(false)">手动实操</el-button>
+        </div>
       </pv-panel-card>
 
       <!-- 演示脚本：点击跳到对应页面 -->
@@ -75,10 +84,21 @@
 import { ElMessageBox } from 'element-plus'
 import useStationStore from '@/store/modules/station'
 import useTourStore from '@/store/modules/tour'
+import useLoopStore from '@/store/modules/loop'
 
 const router = useRouter()
 const station = useStationStore()
 const tour = useTourStore()
+const loop = useLoopStore()
+
+async function startLoop(auto) {
+  if (loop.active) {
+    if (auto) loop.setAuto(); else loop.toManual()
+    loop.folded = false
+    return
+  }
+  await loop.start({ auto })
+}
 
 /** 演示脚本步骤与旧版一致；第二步注入目标取自设备台账 */
 const steps = computed(() => [
@@ -163,7 +183,12 @@ const apiTargets = ['MQTT 遥测网关', 'Modbus 逆变器/汇流箱', 'IEC 104 
   margin-top: var(--space-3);
 }
 
-.inject-list button {
+.inject-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.inject-list > button:not(.el-button) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -185,6 +210,11 @@ const apiTargets = ['MQTT 遥测网关', 'Modbus 逆变器/汇流箱', 'IEC 104 
     color: var(--color-primary);
     .pv-glyph:last-child { color: inherit; }
   }
+}
+.inject-list .el-button {
+  width: 100%;
+  margin-left: 0;
+  justify-content: flex-start;
 }
 
 .inject-note {

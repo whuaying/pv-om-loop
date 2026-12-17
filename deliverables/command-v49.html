@@ -24,8 +24,11 @@ body.embedded #full{display:inline-flex}
 }
 @media(max-width:500px){body.embedded #full{display:inline-flex}header{gap:5px}.brand{flex:1 1 60%}header #full{order:-1}header button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+body.live #cases,body.live #guide,body.live #play,body.live #rate,body.live #next,body.live #finish,body.live #jumpFirst,body.live #jumpDual,body.live #timeline,body.live #cost{opacity:.3;pointer-events:none}
+body.live #simChip{background:#ffca77;color:#221804;border-color:#ffca77}
+body.live #brief{display:block}
 </style></head><body>
-<header><div class="brand"><svg viewBox="0 0 36 36" fill="none" stroke="#66e5d1" stroke-width="2.4"><path d="M3 25 12 9h21l-9 16zM8 17h20M19 9l-9 16M26 9l-9 16M11 30h13"/></svg><h1>库布其 · 巡检指挥台</h1></div><div class="sep"></div><span class="base mute">吉日嘎朗图镇</span><span class="chip teal">007 · 仿真回放</span><div class="grow"></div><button class="weather" id="weather">环境与窗口</button><button id="evidenceBtn">任务证据</button><button id="cost">策略对比 ↗</button><button id="full" aria-label="全屏切换">全屏</button></header>
+<header><div class="brand"><svg viewBox="0 0 36 36" fill="none" stroke="#66e5d1" stroke-width="2.4"><path d="M3 25 12 9h21l-9 16zM8 17h20M19 9l-9 16M26 9l-9 16M11 30h13"/></svg><h1>库布其 · 巡检指挥台</h1></div><div class="sep"></div><span class="base mute">吉日嘎朗图镇</span><span class="chip teal" id="simChip">007 · 仿真回放</span><div class="grow"></div><button class="weather" id="weather">环境与窗口</button><button id="evidenceBtn">任务证据</button><button id="cost">策略对比 ↗</button><button id="full" aria-label="全屏切换">全屏</button></header>
 <main><section id="stage"><canvas id="scene" aria-label="场站三维模型"></canvas><canvas id="ink"></canvas>
 <nav><div class="float" id="views"><button data-v="sat">遥感</button><button data-v="all">全场</button><button data-v="follow">跟机</button><button data-v="pair">双光复核</button></div>
 <div class="float"><select id="cases" aria-label="演示情景"><option value="baseline">常规巡检</option><option value="road_block">主路封闭</option><option value="evidence_rejected">驳回重飞</option><option value="stage0_filter">云影与限电</option></select><button id="guide">导览</button></div></nav>
@@ -3881,6 +3884,7 @@ const CASES={"baseline":{"scenario_id":"KUBUQI-JIERGALANGTU-REAL-STATION","plan_
 
 const $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v;
 let D=CASES.baseline, SITE_W=5070,SITE_H=6690,Z0=D.vertical_origin_m,dirty=true,current=400,view='follow',selected='V01-U01',playing=false,thermal=false,tour=null,prior=0;
+let LIVE=null,liveBase=null;
 const orbitCanvas=$('scene'),ink=$('ink'),satellite=new Image(),ctx=orbitCanvas.getContext('2d'),hud=ink.getContext('2d'),mini=$('minimap').getContext('2d'),sensor=$('sensor').getContext('2d'),T=window.THREE;
 satellite.onload=()=>dirty=true;satellite.src=SAT;
 function interp(points,t0,t1,t){if(!points.length||t<t0)return null;if(t>=t1)return points.at(-1);let ls=[0];for(let i=1;i<points.length;i++)ls.push(ls[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));let d=ls.at(-1)*(t-t0)/Math.max(1e-6,t1-t0);for(let i=1;i<points.length;i++)if(ls[i]>=d){let f=(d-ls[i-1])/Math.max(1e-6,ls[i]-ls[i-1]);return[points[i-1][0]+f*(points[i][0]-points[i-1][0]),points[i-1][1]+f*(points[i][1]-points[i-1][1])]}return points.at(-1)}
@@ -4121,6 +4125,73 @@ function carStates(t){
 }
 
 
+const LIVE_MAP={U01:'V01-U01',U02:'V02-U01'};
+const LIVE_ASSET={A01:'BLK-SW',A02:'BLK-CM',A03:'BLK-NC-S',A04:'BLK-NW',A05:'BLK-NC-N',A06:'BLK-NE'};
+const LIVE_DEPOT=[3128.9,1677.7];
+function liveAsset(target){
+ const key=String(target||'').split(/[\/,+\s]/)[0];
+ return LIVE_ASSET[key]||'BLK-CM';
+}
+function liveRoute(target){
+ const aid=liveAsset(target),a=(liveBase.assets.find(x=>x.asset_id===aid)||liveBase.assets[0]);
+ const ps=a.polygon_xy_m,xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]);
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const cx=(x0+x1)/2,cy=(y0+y1)/2,w=(x1-x0),h=(y1-y0);
+ const mx=cx-w*.3,my=cy+h*.24,Mx=cx+w*.3,My=cy-h*.24;
+ return [LIVE_DEPOT,[(LIVE_DEPOT[0]+cx)/2,(LIVE_DEPOT[1]+cy)/2],[mx,my],[Mx,my],[Mx,My],[mx,My],[mx,my],[cx,cy],LIVE_DEPOT];
+}
+function liveResample(route,n){
+ const seg=[];let total=0;
+ for(let i=1;i<route.length;i++){const d=Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]);seg.push(d);total+=d}
+ if(total<1)return route.slice();
+ const out=[];const steps=Math.max(40,Math.min(180,n||140));
+ for(let k=0;k<=steps;k++){
+  const d=total*k/steps;let acc=0,i=0;
+  while(i<seg.length-1&&acc+seg[i]<d){acc+=seg[i];i++}
+  const f=seg[i]>0?Math.max(0,Math.min(1,(d-acc)/seg[i])):0;
+  out.push([route[i][0]+(route[i+1][0]-route[i][0])*f,route[i][1]+(route[i+1][1]-route[i][1])*f]);
+ }
+ return out;
+}
+function liveSortie(d){
+ const route=liveResample(liveRoute(d.target),140),n=route.length-1;
+ const prog=Math.max(0,Math.min(100,Number(d.progress)||0)),f=prog/100;
+ const at=k=>{
+  const pt=route[Math.round(k*n)];
+  let t;
+  if(f<=1e-6)t=100+100*k;else if(f>=1-1e-6)t=100*k;else if(k<=f)t=100*k/f;else t=100+100*(k-f)/(1-f);
+  const low=k<.06||k>.94;
+  return {x:pt[0],y:pt[1],z:terrainAt(pt[0],pt[1])+(low?18:38),t};
+ };
+ const wp=[];
+ for(let k=0;k<=n;k++){if(f>1e-6&&f<1-1e-6&&Math.abs(k/n-f)<1e-9)continue;wp.push(at(k/n))}
+ const idx=f*n,i0=Math.min(n-1,Math.floor(idx)),fr=idx-i0;
+ const live=[route[i0][0]+(route[i0+1][0]-route[i0][0])*fr,route[i0][1]+(route[i0+1][1]-route[i0][1])*fr];
+ wp.push({x:live[0],y:live[1],z:terrainAt(live[0],live[1])+38,t:100});
+ wp.sort((a,b)=>a.t-b.t);
+ return {mission_id:d.missionId||('LIVE-'+d.id),uav_id:d.vid||LIVE_MAP[d.id]||'V01-U01',asset_ids:[liveAsset(d.target)],platform:'multirotor',stop_id:'STOP-'+liveAsset(d.target),task_ids:[d.target],attempt:1,start_time_s:0,end_s:200,inspection_altitude_m:38,waypoints:wp,executed:true,bundling_mode:'闭环实时',liveStatus:d.status,liveHold:d.hold||''};
+}
+function setLive(data){
+ if(!data||data.schema!==1||data.enabled===false){
+  if(LIVE){LIVE=null;document.body.classList.remove('live');txt('simChip','007 · 仿真回放');$('cases').disabled=false;$('guide').disabled=false;D=CASES.baseline;selected='V01-U01';current=400;load('baseline')}
+  dirty=true;return;
+ }
+ if(!liveBase)liveBase=JSON.parse(JSON.stringify(CASES.baseline));
+ LIVE=data;
+ const ds=(Array.isArray(data.drones)?data.drones:[]).map(x=>({...x,vid:x.vid||LIVE_MAP[x.id]||'V01-U01'}));
+ const sorties=ds.filter(x=>x.missionId||x.target).map(liveSortie);
+ D={...liveBase,case_id:'live',case_label:'闭环实时',case_banner:data.note||'闭环实时联动',
+  sorties,events:[],history:[],vehicles:[],ground_tasks:[],interrupted_sorties:[],pending_l3_pool:[],bundled_l3_tasks:[],deferred:[],
+  metrics:{...liveBase.metrics,makespan_s:200,flight_sorties:sorties.length},
+  closure:{...(liveBase.closure||{}),planned_tasks:(data.missions??sorties.length)},
+  hotspots:[],alarm_assets:[]};
+ document.body.classList.add('live');txt('simChip','闭环实时 · 主站联动');
+ $('cases').disabled=true;$('guide').disabled=true;
+ current=100;playing=false;tour=null;thermal=false;
+ if(sorties.length&&!sorties.some(x=>x.uav_id===selected))selected=sorties[0].uav_id;
+ if(data.view&&cameras.includes(data.view))view=data.view;
+ lastMode='';dirty=true;
+}
 const fmt=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':');
 const ids=['V01-U01','V02-U01'],active=id=>D.sorties.find(s=>s.uav_id===id&&flying(s,current)),focus=()=>active(selected);
 const end=()=>D.metrics.makespan_s||0;
@@ -4277,6 +4348,10 @@ function visual(s,w){
  lastMode=mode;
  txt('scale',mode==='sat'?'Copernicus / ESA · Sentinel-2 · 10 m':mode==='pair'?'同机 · 同时 · 同视角':mode==='follow'?'机体放大示意 · 轨迹按米制定位':'拖动旋转 · 滚轮缩放');
  txt('hint',!ok&&view!=='sat'?(window.__scene3dReady?'三维不可用 · 遥感回退':'正在载入三维模型…'):mode==='pair'?selected+'  /  '+fmt(current)+'  /  云台 −60°':mode==='sat'?'2026.11.28  ·  估算边界，待测绘':mode==='follow'?overhead(w)+'  /  估算分区 · 模拟飞行':'11 个估算方阵  /  42 个子簇 · 待测绘');
+ if(LIVE){
+  const dd=(LIVE.drones||[]).find(x=>((x.vid||LIVE_MAP[x.id])===selected));
+  txt('hint',(dd?String(dd.id||'').replace('0','')+' → '+String(dd.target||'—')+' '+Math.round(Number(dd.progress)||0)+'%'+(dd.hold?' · 大风暂缓':''):'全部任务已完成')+'  ·  007 闭环实时联动');
+ }
  sensor.fillStyle='#09131c';sensor.fillRect(0,0,640,360);
  if(s&&ok&&mode!=='pair'){renderCam(s,w,thermal,sensor,640,360);badge(sensor,14,14,thermal?'模拟热像 · SIMULATED THERMAL':'模拟可见光',thermal?'#ffd693':'#a5ffea')}
  else if(mode==='pair'){map(sensor,true)}
@@ -4284,7 +4359,34 @@ function visual(s,w){
  txt('sensorTitle',mode==='pair'?'航迹定位':thermal?'机载模拟热像':'机载模拟可见光');$('viewCam').hidden=mode==='pair'||!s||!ok;txt('viewCam',thermal?'切换可见光':'切换热像')
 }
 let lastMode='';
+function infoLive(s,w){
+ const data=LIVE,ds=Array.isArray(data.drones)?data.drones:[];
+ txt('fleet',ds.filter(x=>x.active!==false).length+' 架联动');
+ let flightHTML=ids.map(id=>{
+  const d=ds.find(x=>(x.vid||LIVE_MAP[x.id])===id);
+  const st=d?(d.hold?'大风暂缓':d.status||'执行中'):'未派发';
+  return '<button data-id="'+id+'" class="'+(id===selected?'active':'')+'"><span><b>'+id.replace('V0','U')+'</b><br><small>'+(d?String(d.target||'—')+' · '+Math.round(Number(d.progress)||0)+'%':'无任务')+'</small></span><span'+(d&&d.hold?' style="color:#ffca77;font-weight:600"':'')+'>'+st+'</span></button>';
+ }).join('');
+ if($('flights').dataset.last!==flightHTML){$('flights').innerHTML=flightHTML;$('flights').dataset.last=flightHTML}
+ const d=ds.find(x=>(x.vid||LIVE_MAP[x.id])===selected)||ds[0];
+ const ph=d?(d.hold?'大风暂缓':d.status==='已完成'?'已完成':d.status==='飞行中'?'航行中':d.status||'待命'):'待命';
+ txt('mission',d?('闭环任务 · '+String(d.target||'—')):'闭环演练');
+ txt('phase',ph);
+ let agl=0;if(w)agl=Math.max(0,w.z-terrainAt(w.x,w.y));
+ const prog=d?Math.round(Number(d.progress)||0):0;
+ $('stats').innerHTML=[['进度 %',prog],['离地 m',agl.toFixed(1)],['状态',ph]].map(([l,v])=>'<div><small>'+l+'</small><span class="num">'+v+'</span></div>').join('');
+ txt('position',w?('E '+w.x.toFixed(0)+'  /  N '+w.y.toFixed(0)+' m'):'ENU · 本地坐标');txt('camera','闭环实时');
+ const wx=data.weather||{};
+ const note=[d&&d.holdReason?('气象暂缓：'+d.holdReason):'',data.clock?('模拟时间 '+data.clock):'',wx.windSpeed!=null?('风速 '+wx.windSpeed+' m/s'):''].filter(Boolean).join(' · ');
+ $('brief').hidden=!note;txt('brief',note);
+ txt('evidence',data.alarms!=null?('活动告警 '+data.alarms+' · 未关工单 '+(data.openOrders??'—')):'闭环数据同步中');
+ $('mini').innerHTML=ds.map(x=>'<div class="row spread"><span class="mute">'+String(x.id||x.vid)+' · '+String(x.target||'—')+'</span><span'+(x.hold?' style="color:#ffca77;font-weight:600"':'')+'>'+(x.hold?'暂缓 · ':(x.status||'—'))+Math.round(Number(x.progress)||0)+'%</span></div>').join('')||'<div class="mute">等待任务派发…</div>';
+ $('timeline').max=200;$('timeline').value=100;txt('time',(data.clock||'实时')+' · 闭环');txt('play','实时');
+ document.querySelectorAll('[data-v]').forEach(b=>{b.disabled=false;b.classList.toggle('active',b.dataset.v===view)});
+ $('next').disabled=true;
+}
 function info(s,w){
+ if(LIVE)return infoLive(s,w);
  const flyingCount=ids.filter(active).length,empty=!D.sorties.length;
  txt('fleet',empty?'未派飞':flyingCount+' 架在飞');
  let flightHTML=ids.map(id=>{
@@ -4317,12 +4419,13 @@ function info(s,w){
 }
 function paint(){
  const s=focus(),w=s?waypoint(s,current):null;
- visual(s,w); info(s,w); skyOverlay(w); publishState(s,w); dirty=false
+ visual(s,w); info(s,w); skyOverlay(w); if(!LIVE)publishState(s,w); dirty=false
 }
-function move(t){current=Math.min(end(),Math.max(0,t));if(!focus()&&ids.some(active))selected=ids.find(active);dirty=true}
+function move(t){if(LIVE){dirty=true;return}current=Math.min(end(),Math.max(0,t));if(!focus()&&ids.some(active))selected=ids.find(active);dirty=true}
 function cancelTour(){tour=null;txt('guide','导览')}
-function jump(t){cancelTour();playing=false;move(t)}
+function jump(t){if(LIVE)return;cancelTour();playing=false;move(t)}
 function load(id){
+ if(LIVE)return;
  D=CASES[id];D.terrain=CASES.baseline.terrain;$('cases').value=id;updateThermalUniforms(D);
  if(id==='evidence_rejected'&&!D.sorties.some(s=>s.interrupted)){
  const rec=D.interrupted_sorties[0],original=CASES.baseline.sorties.find(a=>a.mission_id===rec.mission_id);
@@ -4336,7 +4439,7 @@ function load(id){
 $('views').onclick=e=>{let v=e.target.dataset.v;if(v){cancelTour();view=v;dirty=true}};
 $('flights').onclick=e=>{let id=e.target.closest('button')?.dataset.id;if(!id)return;cancelTour();let s=active(id)||D.sorties.find(a=>a.uav_id===id&&a.start_time_s>current)||D.sorties.find(a=>a.uav_id===id);if(!s)return;selected=id;if(!active(id))jump(s.start_time_s+15);dirty=true};
 $('cases').onchange=e=>load(e.target.value);
-$('play').onclick=()=>{cancelTour();if(current>=end())move(0);playing=!playing;dirty=true};
+$('play').onclick=()=>{if(LIVE)return;cancelTour();if(current>=end())move(0);playing=!playing;dirty=true};
 $('timeline').oninput=e=>jump(+e.target.value);
 $('jumpFirst').onclick=()=>jump(D.sorties[0].start_time_s);
 $('jumpDual').onclick=()=>{let a=D.sorties.find(s=>D.sorties.some(b=>b.uav_id!==s.uav_id&&flying(b,s.start_time_s)));if(a)jump(a.start_time_s+35)};
@@ -4345,10 +4448,11 @@ $('next').onclick=()=>jump(Math.min(end(),...[...D.events.map(e=>e.timestamp_s),
 $('viewCam').onclick=()=>{thermal=!thermal;dirty=true};
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 document.onfullscreenchange=()=>txt('full',document.fullscreenElement?'退出全屏':'全屏');
-$('guide').onclick=()=>{if(tour!==null){cancelTour();playing=false;dirty=true;return}load('baseline');tour=0;txt('guide','停止导览');playing=true;view='sat';move(370)};
+$('guide').onclick=()=>{if(LIVE)return;if(tour!==null){cancelTour();playing=false;dirty=true;return}load('baseline');tour=0;txt('guide','停止导览');playing=true;view='sat';move(370)};
 function loop(t){
  const dt=Math.min(.5,(t-prior)/1000);prior=t;
  if(suspended){requestAnimationFrame(loop);return}
+ if(LIVE){if(dirty)paint();requestAnimationFrame(loop);return}
  if(tour!==null&&playing&&window.__scene3dReady){
  tour+=dt;view=tour<4?'sat':tour<9?'all':tour<17?'follow':tour<24?'pair':'all';
  if(tour<24)move(370+tour*1.7);else if(tour<29)move(710+(tour-24)*6);else{jump(end());cost()}
@@ -4375,6 +4479,7 @@ function statusOf(s,w){
   clock:fmt(current),t:current,phase:$('phase').textContent,position:w?[w.x,w.y,w.z]:null,view,thermal,envMode,rate:$('rate').value,playing}
 }
 function publishState(s,w,force=false){
+ if(LIVE)return
  const time=performance.now()
  if(!force && playing && time-lastSaved<250)return
  const state=statusOf(s,w),value=JSON.stringify(state)
@@ -4384,6 +4489,7 @@ function publishState(s,w,force=false){
  send('state',{state})
 }
 function restore(state){
+ if(LIVE)return
  if(!state||state.sceneId!==sceneId||!Object.hasOwn(CASES,state.caseId)||!Number.isFinite(state.t)||!ids.includes(state.id)||!cameras.includes(state.view))return
  load(state.caseId);selected=state.id;move(state.t);view=state.view;thermal=!!state.thermal
  if(['1×','4×','12×','60×'].includes(state.rate))$('rate').value=state.rate
@@ -4396,6 +4502,7 @@ try{
  if(resume&&online)history.replaceState(null,'',location.pathname+location.search)
 }catch{}
 function freeze(){
+ if(LIVE)return
  const s=focus();publishState(s,s?waypoint(s,current):null,true)
 }
 window.addEventListener('pagehide',freeze)
@@ -4425,6 +4532,7 @@ if(embedded){
   const m=e.data
   if(e.source!==parent||e.origin!==location.origin||m?.schema!==1||m.sceneId!==sceneId)return
   if(m.kind==='environment')setEnv(m.data)
+  if(m.kind==='live')setLive(m.data)
   if(m.kind==='visibility'){suspended=!m.visible;prior=performance.now();if(suspended)freeze();else dirty=true}
   if(m.kind==='restore')restore(m.state)
  })
@@ -4469,6 +4577,11 @@ function applyLighting(mode,w){
  rgbBg.setHex(a.sun===0?0x0b172b:kind==='dust'?0x78604c:0x1a2b38)
 }
 function skyOverlay(w){
+ if(LIVE){
+  const wx=LIVE.weather||{};
+  txt('wxTag','闭环实时 · '+(wx.condition||'模拟气象')+(wx.windSpeed!=null?' · 风 '+wx.windSpeed+' m/s':'')+(wx.hold?' · 气象暂缓':''));
+  return
+ }
  const a=conditions(),kind=a.kind||envMode,W=ink.width,H=ink.height
  const mode=envMode==='api'&&env?.current?env.source+' · '+cnTime(env.current.tsUtc):'情景模拟'
  txt('wxTag',envMode==='day'?(D.case_id==='stage0_filter'?'云影与限电 · 注入演练':'') : mode+' / '+a.name+' · '+a.wind+' m/s')

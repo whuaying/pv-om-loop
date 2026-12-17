@@ -116,7 +116,16 @@
     </pv-panel-card>
 
     <div class="pv-stack value-result">
-      <pv-panel-card title="企业价值验收口径">
+      <pv-panel-card v-if="station.station.rehearsal" title="本批次复盘 · 模拟数据">
+        <div class="stat-grid">
+          <pv-kpi-card label="分区完工率" :value="valueMetrics.completion" unit="%" sub="分区工单" />
+          <pv-kpi-card label="五日对照净收益" :value="num(valueMetrics.net)" unit="元" sub="含负收益区 · 样例" />
+          <pv-kpi-card label="投入工时" :value="num(valueMetrics.hours)" unit="人时" sub="两区登记合计" />
+          <pv-kpi-card label="组串采样" :value="sampleCount" unit="路" sub="按组串编号去重" />
+        </div>
+        <p class="pv-note">采样仅代表模拟遥测回传。缺少合格航摄影像，不能计算影像覆盖率或单位合格对象成本。</p>
+      </pv-panel-card>
+      <pv-panel-card v-else title="企业价值验收口径">
         <div class="stat-grid">
           <pv-kpi-card label="工单完工率" :value="valueMetrics.completion" unit="%" sub="状态记录" />
           <pv-kpi-card label="收益核验率" :value="valueMetrics.verified" unit="%" sub="已核验分区工单" />
@@ -167,6 +176,7 @@ import PlanCosts from '@/components/PlanCosts.vue'
 import useStationStore from '@/store/modules/station'
 import useUserStore from '@/store/modules/user'
 const station=useStationStore()
+const sampleCount=computed(()=>new Set(station.missions.filter(m=>m.planId && m.planId===station.comparisonPlan?.planId).flatMap(m=>m.replaySample?.rows.map(r=>r.id)||[])).size)
 const userStore=useUserStore()
 import { VALUE_PARAMS, valueMax, valueStep, computeValue } from '@/utils/valueLab'
 import { num } from '@/utils/format'

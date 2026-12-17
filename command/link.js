@@ -10,6 +10,7 @@ function statusOf(s,w){
   clock:fmt(current),t:current,phase:$('phase').textContent,position:w?[w.x,w.y,w.z]:null,view,thermal,envMode,rate:$('rate').value,playing}
 }
 function publishState(s,w,force=false){
+ if(LIVE)return
  const time=performance.now()
  if(!force && playing && time-lastSaved<250)return
  const state=statusOf(s,w),value=JSON.stringify(state)
@@ -19,6 +20,7 @@ function publishState(s,w,force=false){
  send('state',{state})
 }
 function restore(state){
+ if(LIVE)return
  if(!state||state.sceneId!==sceneId||!Object.hasOwn(CASES,state.caseId)||!Number.isFinite(state.t)||!ids.includes(state.id)||!cameras.includes(state.view))return
  load(state.caseId);selected=state.id;move(state.t);view=state.view;thermal=!!state.thermal
  if(['1×','4×','12×','60×'].includes(state.rate))$('rate').value=state.rate
@@ -31,6 +33,7 @@ try{
  if(resume&&online)history.replaceState(null,'',location.pathname+location.search)
 }catch{}
 function freeze(){
+ if(LIVE)return
  const s=focus();publishState(s,s?waypoint(s,current):null,true)
 }
 window.addEventListener('pagehide',freeze)
@@ -60,6 +63,7 @@ if(embedded){
   const m=e.data
   if(e.source!==parent||e.origin!==location.origin||m?.schema!==1||m.sceneId!==sceneId)return
   if(m.kind==='environment')setEnv(m.data)
+  if(m.kind==='live')setLive(m.data)
   if(m.kind==='visibility'){suspended=!m.visible;prior=performance.now();if(suspended)freeze();else dirty=true}
   if(m.kind==='restore')restore(m.state)
  })
@@ -104,6 +108,11 @@ function applyLighting(mode,w){
  rgbBg.setHex(a.sun===0?0x0b172b:kind==='dust'?0x78604c:0x1a2b38)
 }
 function skyOverlay(w){
+ if(LIVE){
+  const wx=LIVE.weather||{};
+  txt('wxTag','闭环实时 · '+(wx.condition||'模拟气象')+(wx.windSpeed!=null?' · 风 '+wx.windSpeed+' m/s':'')+(wx.hold?' · 气象暂缓':''));
+  return
+ }
  const a=conditions(),kind=a.kind||envMode,W=ink.width,H=ink.height
  const mode=envMode==='api'&&env?.current?env.source+' · '+cnTime(env.current.tsUtc):'情景模拟'
  txt('wxTag',envMode==='day'?(D.case_id==='stage0_filter'?'云影与限电 · 注入演练':'') : mode+' / '+a.name+' · '+a.wind+' m/s')

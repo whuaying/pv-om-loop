@@ -1269,3 +1269,11 @@ html.dark {
   #app .navbar .brand-name { margin-right:auto }
   #app .navbar .jump-trigger { margin-right:5px }
 }
+/* 通用工具栏（横排、可换行）；避免页面级 scoped 样式缺失导致下拉竖排 */
+.pv-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}

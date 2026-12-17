@@ -27,7 +27,15 @@
                 :value="o"
               />
             </el-select>
-            <el-input v-else-if="it.type === 'string'" v-model="it.value" clearable />
+            <template v-else-if="it.type === 'string'">
+              <el-input
+                v-model="it.value"
+                type="textarea"
+                :autosize="{ minRows: 1, maxRows: 3 }"
+                resize="none"
+                clearable
+              />
+            </template>
             <el-switch v-else-if="it.type === 'boolean'" v-model="it.value" />
             <span v-else>{{ it.value }}</span>
             <div v-if="it.remark" class="pv-note param-remark">{{ it.remark }}</div>

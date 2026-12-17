@@ -17,7 +17,8 @@
         总时长 {{ Math.round(totalSec) }} 秒 · 播放 {{ Math.round(elapsed) }} / {{ Math.round(totalSec) }} 秒 ·
         在飞 {{ activeCount }} 架
       </span>
-      <span v-if="forecastLine" class="pv-note">{{ forecastLine }}</span>
+      <span v-if="tracking || finished" class="pv-note">当前{{station.station.weather?.source==='sim'?'模拟':''}}风速 {{ station.station.weather?.windSpeed ?? '—' }} m/s · 辐照 {{ station.station.weather?.irradiance ?? '—' }} W/m²</span>
+      <span v-else-if="forecastLine" class="pv-note">{{ forecastLine }}</span>
     </div>
 
     <el-alert

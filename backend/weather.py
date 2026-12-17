@@ -51,6 +51,13 @@ _KICK = threading.Event()
 _LAST_PUBLISH = {"key": ""}
 _EVENT_QUEUE = []
 _NOTIFIED_ENDS = set()
+_CLOCK_OVERRIDE = None
+
+
+def set_clock_override(fn):
+    """闭环演练使用虚拟时钟；传入返回 aware UTC 的函数，None 恢复正常时钟。"""
+    global _CLOCK_OVERRIDE
+    _CLOCK_OVERRIDE = fn
 
 PROCESS_KINDS = {
     "sandstorm": "沙尘暴",
@@ -133,6 +140,8 @@ def parse_utc(value):
 
 
 def now_utc():
+    if _CLOCK_OVERRIDE is not None:
+        return _CLOCK_OVERRIDE()
     fixed = parse_utc(_setting("weather.replayNow", "")) or parse_utc(os.environ.get("PVOM_WEATHER_NOW"))
     if fixed:
         return fixed

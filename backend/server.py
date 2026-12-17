@@ -12,6 +12,7 @@ import pilot
 import fusion
 import asset_book
 import admin
+import rehearsal
 import copy
 from statistics import median
 from decimal import Decimal
@@ -34,11 +35,14 @@ import os
 import random
 import socket
 import sqlite3
+import sys
+# 作为脚本运行时模块名为 __main__；登记别名，让 rehearsal 等模块 import server 时复用同一份 STATE/DB
+sys.modules.setdefault("server", sys.modules[__name__])
 import threading
 import time
 import uuid
 import webbrowser
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -85,8 +89,12 @@ def verify_webhook_signature(handler, raw_body: bytes):
     raise PermissionError("Webhook 鉴权失败")
 
 
+CN_TZ = timezone(timedelta(hours=8))
+
+
 def now() -> datetime:
-    return datetime.now()
+    """业务时间统一按北京时间（UTC+8）；闭环演练期间使用虚拟时钟。"""
+    return rehearsal.clock_local() or datetime.now(CN_TZ).replace(tzinfo=None)
 
 
 def ts() -> str:
@@ -1676,9 +1684,9 @@ def transition_work_order(wo_id: str, action: str, note: str = "", options: dict
         else:
             recovery_metrics = {
                 "method": "更换熔断器/修复连接器",
-                "currentBefore": 0.3,
+                "currentBefore": target_string()["current"],
                 "currentAfter": 8.1 if verify_outcome == "pass" else 2.4,
-                "temperatureBefore": 61.2,
+                "temperatureBefore": target_string()["temperature"],
                 "temperatureAfter": 45.6 if verify_outcome == "pass" else 56.8,
                 "recoveredKwhPerDay": wo.get("lossKwhPerDay", 23.6) if verify_outcome == "pass" else 0,
             }
@@ -1875,7 +1883,11 @@ def simulation_loop():
                 apply_weather()
                 if tick % 3 == 0:
                     recalc_electrical()
+                if rehearsal.active():
+                    rehearsal.before_advance(sys.modules[__name__])
                 advance_missions()
+                if rehearsal.active():
+                    rehearsal.after_advance(sys.modules[__name__])
                 if tick % 15 == 0:
                     # 日级历史采样：发电量、实时 PR、气象日汇总与跨天结算（今日/月发电量零点归零）
                     w = STATE["station"]["weather"]
@@ -2072,6 +2084,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"code":0,"data":batch})
             if path=="/api/instance":
                 return self._json({"code":0,"data":{"product":"pv-om-demo","instance":INSTANCE,"role":self.role}})
+            if path=="/api/rehearsal":
+                return self._json({"code":0,"data":rehearsal.status()})
             if path=="/api/feed":
                 with LOCK: feed=DB.get_meta("feed")
                 return self._json({"code":0,"data":feed})
@@ -2310,6 +2324,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path=="/api/v1/cleaning/record":
                     order=find(STATE["workOrders"],payload.get("id"))
                     operations.record(order,payload,self.identity.get("username",self.role),ts())
+                    if STATE["station"].get("rehearsal") and order.get("settlement"):
+                        net = order["settlement"]["net"]
+                        add_event(f'{order["zone"]} · {order["code"]} 五日模拟对照已登记，净收益 {net:+.2f} 元。', "order")
                     save_state()
                     return self._json({"code":0,"data":order})
                 if path=="/api/v1/plans/preview":
@@ -2375,6 +2392,19 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/sim/reset":
                     data = reset_state()
                     self.audit("reset", "demo state")
+                    self._json({"code": 0, "data": data})
+                    return
+                if path == "/api/rehearsal/start":
+                    data = rehearsal.start()
+                    self._json({"code": 0, "data": data})
+                    return
+                if path == "/api/rehearsal/stop":
+                    data = rehearsal.stop()
+                    self._json({"code": 0, "data": data})
+                    return
+                if path == "/api/rehearsal/restart":
+                    rehearsal.stop()
+                    data = rehearsal.start()
                     self._json({"code": 0, "data": data})
                     return
                 if path == "/api/missions":
@@ -2520,4 +2550,11 @@ if __name__ == "__main__":
     print("=" * 64)
     if os.environ.get("NO_BROWSER") != "1":
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    ThreadingHTTPServer((host, port), Handler).serve_forever()
+
+    class DemoHTTPServer(ThreadingHTTPServer):
+        # 浏览器一次页面加载会并发拉取数十个静态 chunk，默认 listen backlog=5 会直接拒绝连接
+        daemon_threads = True
+        allow_reuse_address = True
+        request_queue_size = 128
+
+    DemoHTTPServer((host, port), Handler).serve_forever()

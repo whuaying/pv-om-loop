@@ -11,6 +11,16 @@
       </template>
     </pv-page-header>
 
+    <pv-panel-card v-if="replay" title="午班复盘 · 闭环演练" tag="12 月 16 日 · 五日对照为样例">
+      <div class="replay-kpis">
+        <span>巡检回传<b>{{replay.flights}} 架次 · {{replay.samples}} 路</b></span>
+        <span>复飞通过<b>{{replay.verified}} / {{replay.count}} 单</b></span>
+        <span>清洗预测净收益<b>{{fmt(replay.predicted)}} 元</b></span>
+        <span>五日模拟净收益<b>{{fmt(replay.net)}} 元</b></span>
+      </div>
+      <p class="pv-note">{{replay.code}} · 断路处置前 {{replay.before}} A → 复飞 {{replay.after}} A　｜　两区增量 {{replay.kwh}} kWh × 0.35 元/kWh − 登记投入 {{replay.cost}} 元。组串遥测与航摄影像验收分开记录。</p>
+    </pv-panel-card>
+
     <pv-panel-card title="分区清洗 · 周期收益核验" v-if="station.workOrders.some(o=>o.zone)">
       <el-table :data="station.workOrders.filter(o=>o.zone)">
         <el-table-column label="范围" min-width="150"><template #default="{row}">{{row.zone}} · {{row.status}}<br>{{row.code}}</template></el-table-column>
@@ -30,7 +40,7 @@
       <pv-kpi-card label="巡检周期" :value="cycleText" unit="天" />
       <pv-kpi-card label="缺陷定位" :value="k.avgLocateMin == null ? '暂无' : k.avgLocateMin" :unit="k.avgLocateMin == null ? '' : '分钟'" />
       <pv-kpi-card label="工单闭环率" :value="k.closedOrderRate == null ? '暂无' : k.closedOrderRate" :unit="k.closedOrderRate == null ? '' : '%'" />
-      <pv-kpi-card label="预计日恢复电量" :value="fmt(k.recoveredKwh)" unit="kWh" tone="success" />
+      <pv-kpi-card :label="station.station.rehearsal ? '历单日恢复估算合计' : '预计日恢复电量'" :value="fmt(k.recoveredKwh)" unit="kWh" tone="success" />
     </div>
 
     <div class="pv-grid">
@@ -137,7 +147,39 @@ import { getDailyHistory } from '@/api/history'
 
 const station = useStationStore()
 const router = useRouter()
-const changeRows = computed(() => station.inspectionChangeRows)
+const changeRows = computed(() => {
+  const rows = station.inspectionChangeRows
+  if (!station.station.rehearsal) return rows
+  const a = station.defect(station.inspectionCompare.olderId)
+  const b = station.defect(station.inspectionCompare.newerId)
+  if (!a || !b || a.alarmId === b.alarmId || a.ts >= b.ts || !station.workOrder(b.workOrderId)?.verifyPassed) return rows
+  return rows.map(row => row.previous === '已关闭' && row.current === '已关闭'
+    ? { ...row, change: '再发已关闭', evidence: '模拟复飞通过 · 无航摄验收' }
+    : row)
+})
+const replay = computed(() => {
+  if (!station.station.rehearsal) return null
+  const flights = station.missions.filter(m => m.replaySample && m.planId === station.comparisonPlan?.planId)
+  const alarms = new Set(flights.map(m => m.alarmId))
+  const orders = station.workOrders.filter(o => alarms.has(o.alarmId))
+  const wash = orders.filter(o => o.zone)
+  const fault = orders.find(o => o.kind === 'fuse')
+  if (!fault?.verifyPassed || wash.length !== 2 || wash.some(w => !w.settlement || w.settlement.price !== 0.35)) return null
+  const sum = f => wash.reduce((n, o) => n + f(o), 0)
+  return {
+    flights: flights.length,
+    samples: new Set(flights.flatMap(m => m.replaySample.rows.map(x => x.id))).size,
+    verified: orders.filter(o => o.verifyPassed).length,
+    count: orders.length,
+    predicted: sum(o => o.estimate.net),
+    net: sum(o => o.settlement.net),
+    cost: sum(o => o.actual.cost),
+    kwh: sum(o => o.settlement.delta),
+    code: fault.code,
+    before: fault.recoveryMetrics.currentBefore,
+    after: fault.recoveryMetrics.currentAfter
+  }
+})
 const CHANGE_TAG_TYPE = { 新增: 'danger', 复发: 'warning', 状态变化: 'info', 持续: '', 缺少本期证据: 'info' }
 function changeTagType(change) {
   return CHANGE_TAG_TYPE[change] ?? ''
@@ -211,13 +253,13 @@ const genOption = computed(() => {
   const t = chartTheme.value
   const opt = historyBase()
   opt.yAxis.name = 'MWh'
-  opt.yAxis[1] = {
+  opt.yAxis = [opt.yAxis, {
     type: 'value',
     name: 'kWh/m²',
     nameTextStyle: { color: t.text },
     axisLabel: { color: t.text, fontSize: 11 },
     splitLine: { show: false }
-  }
+  }]
   opt.series = [
     {
       name: '日发电量',
@@ -326,6 +368,14 @@ const recoveryOption = computed(() => {
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+
+.replay-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+  span { font-size: 14px; line-height: 1.65; }
+  b { display: block; font-size: 21px; color: var(--el-color-primary); font-variant-numeric: tabular-nums; }
 }
 
 .pv-report-chart {

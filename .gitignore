@@ -28,3 +28,7 @@ data/power-baseline.json
 data/*.before-reset
 data/*.log
 data/*.err
+
+# 闭环演练独立库与本地服务日志
+runs/
+data/air-quality.json

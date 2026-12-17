@@ -8,6 +8,7 @@
         <tags-view v-if="needTagsView" v-show="tabsOpen" />
       </div>
       <app-main />
+      <loop-rail />
       <settings ref="settingRef" />
     </div>
   </div>
@@ -17,6 +18,7 @@
 import { useWindowSize } from '@vueuse/core'
 import Sidebar from './components/Sidebar/index.vue'
 import { AppMain, Navbar, Settings, TagsView } from './components'
+import LoopRail from '@/components/LoopRail.vue'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import useStationStore from '@/store/modules/station'

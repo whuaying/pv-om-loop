@@ -183,14 +183,16 @@
                     <text class="dev-nest-text" x="664" y="358">机巢02</text>
                   </g>
                 </template>
-                <g>
-                  <rect class="dev-sub" x="322" y="392" width="112" height="34" rx="8" />
-                  <text class="dev-sub-text" x="338" y="414">升压站/机器人</text>
-                </g>
-                <g>
-                  <rect class="dev-team" x="70" y="410" width="82" height="28" rx="8" />
-                  <text class="dev-team-text" x="86" y="429">运维一班</text>
-                </g>
+                <template v-if="layout.mode !== 'metric'">
+                  <g>
+                    <rect class="dev-sub" x="322" y="392" width="112" height="34" rx="8" />
+                    <text class="dev-sub-text" x="338" y="414">升压站/机器人</text>
+                  </g>
+                  <g>
+                    <rect class="dev-team" x="70" y="410" width="82" height="28" rx="8" />
+                    <text class="dev-team-text" x="86" y="429">运维一班</text>
+                  </g>
+                </template>
               </template>
             </g>
           </svg>
@@ -463,6 +465,7 @@ function onDualLoad() {
   dualLoaded.value = true
   dualLastH = 0
   dualFitTicks = 0
+  setTimeout(pushLive, 260)
   const frame = dualFrame.value
   try {
     const doc = frame?.contentDocument
@@ -813,17 +816,69 @@ async function sendEnvironment(refresh=false){
   }catch{commandMsg('environment',{data:null})}
   finally {sending=false}
 }
+/* ---------- 闭环演练：007 大场景实时联动（无人机位置、进度、大风暂缓与主站同源） ---------- */
+let liveTimer = 0
+let liveOn = false
+function buildLive(){
+  const w = station.station?.weather || {}
+  const ms = (station.displayMissions || []).filter(m => m.planId)
+  const holding = ms.find(m => m.weatherHold)
+  const pick = (id, vid) => {
+    const own = ms.filter(m => m.droneId === id)
+    const cur = own.find(m => m.status !== 'completed') || own[own.length - 1]
+    if (!cur) return { id, vid, active: false, status: '待派发', target: '', missionId: '', progress: 0, hold: false, holdReason: '' }
+    return {
+      id, vid,
+      missionId: cur.id,
+      target: cur.target,
+      progress: Math.max(0, Math.min(100, Math.round((Number(cur.progress) || 0) * 10) / 10)),
+      status: cur.status === 'completed' ? '已完成' : (cur.progress > 0 ? '飞行中' : '待起飞'),
+      hold: !!cur.weatherHold,
+      holdReason: cur.weatherHold || '',
+      active: true,
+      queued: own.filter(x => x.status !== 'completed').length
+    }
+  }
+  return {
+    schema: 1,
+    enabled: true,
+    clock: w.ts || station.station?.clock || '',
+    weather: {
+      condition: w.condition || w.weather || '',
+      windSpeed: w.windSpeed,
+      windDir: w.windDir,
+      hold: !!holding,
+      holdReason: holding?.weatherHold || ''
+    },
+    alarms: station.activeAlarms.length,
+    openOrders: station.openOrders.length,
+    missions: ms.length,
+    drones: [pick('U01', 'V01-U01'), pick('U02', 'V02-U01')]
+  }
+}
+function pushLive(){
+  if (view.value !== 'dual' || !dualLoaded.value || !dualFrame.value?.contentWindow) return
+  if (!station.station?.rehearsal) {
+    if (liveOn) {
+      commandMsg('live', { data: { schema: 1, enabled: false } })
+      liveOn = false
+    }
+    return
+  }
+  commandMsg('live', { data: buildLive() })
+  liveOn = true
+}
 function receiveCommand(e){
   if(e.origin!==location.origin||e.source!==dualFrame.value?.contentWindow||e.data?.schema!==1||e.data?.sceneId!=='007')return
-  if(e.data.kind==='refresh')sendEnvironment(true)
+  if(e.data.kind==='refresh'){sendEnvironment(true);pushLive()}
   if(e.data.kind==='exit'&&dualFull.value)toggleDualFull()
   if(e.data.kind==='fullscreen')toggleDualFull()
   if(e.data.kind==='state')station.replay007=e.data.state
 }
-watch(view,()=>{syncCommand();if(view.value==='dual')sendEnvironment();else dualFull.value=false})
+watch(view,()=>{syncCommand();if(view.value==='dual'){sendEnvironment();pushLive()}else dualFull.value=false})
 watch(()=>route.query.full,v=>{dualFull.value=v==='1'})
-onMounted(()=>{window.addEventListener('message',receiveCommand);envTimer=setInterval(()=>sendEnvironment(),60000)})
-onBeforeUnmount(()=>{window.removeEventListener('message',receiveCommand);clearInterval(envTimer)})
+onMounted(()=>{window.addEventListener('message',receiveCommand);envTimer=setInterval(()=>sendEnvironment(),60000);liveTimer=setInterval(pushLive,120)})
+onBeforeUnmount(()=>{window.removeEventListener('message',receiveCommand);clearInterval(envTimer);clearInterval(liveTimer)})
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onActivated(() => {
   visiblePage=true;syncCommand();sendEnvironment()

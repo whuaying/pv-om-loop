@@ -5,7 +5,7 @@
         <el-radio-group v-if="active.length" v-model="kind" aria-label="诊断对象">
           <el-radio-button v-for="a in active" :key="a.id" :value="a.scenario">{{a.location}}</el-radio-button>
         </el-radio-group>
-        <span v-if="!alarm" class="pv-note">暂无活动样本，可先设置来源，或在上方注入样本。</span>
+        <span v-if="!alarm" class="pv-note">暂无活动样本；可在右上角“模拟样本”注入后再判读。</span>
         <el-button v-if="alarm && user.can('mission:create')" :disabled="running" @click="station.createMission('inspect',kind==='fuse'?station.targetArray:'A05-A06')">{{running?'巡检中':'巡检补证'}}</el-button>
       </div>
       <div v-if="result" class="verdict" :class="{review:result.verdict==='review'}" aria-live="polite">

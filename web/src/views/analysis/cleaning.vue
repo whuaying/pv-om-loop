@@ -200,7 +200,7 @@ import { CLEANING_FIELDS, CLEANING_DEFAULTS, CLEANING_METHODS, TARIFF_PERIODS, c
 import { getReferenceData } from '@/api/weather'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { post } from '@/utils/request'
-import { num } from '@/utils/format'
+import { num, fmtBjTime } from '@/utils/format'
 
 const router = useRouter()
 const station = useStationStore()
@@ -208,6 +208,7 @@ const station = useStationStore()
 // 参数仅本次会话保留：页签切回不重置
 const resources={waterLimit:'供水上限 m³', crews:'班组数', machines:'设备数',shift:'每组可用分钟',minutes:'每区作业分钟'}
 const params = reactive({ ...CLEANING_DEFAULTS,method:'wet',robotDepreciation:360,mechanicalWater:3,mechanicalEquipment:270,depositionRate:0.005,maintenance:40,waterLimit:10,crews:1,machines:1,shift:480,minutes:60 })
+if (station.station.rehearsal) params.method='robot_dry'
 const saving=ref(false)
 const useHistory = ref(true)
 const ctx = ref(null)
@@ -314,7 +315,7 @@ const proofText = computed(() => {
     : ctx.value?.forecast
       ? ctx.value.forecast.source === 'forecast'
         ? `天气预报 · ECMWF ${ctx.value.forecast.model || 'IFS'} · 获取 ${ctx.value.forecast.fetchedAt}`
-        : `天气回放 · 模拟预报 · ${ctx.value.asOf}`
+        : `天气回放 · 模拟预报 · ${fmtBjTime(ctx.value.asOf)}`
       : '预报不可用'
   const manual = params.rainDay ? `　第 ${params.rainDay} 天手动模拟 ${params.rain} mm。` : ''
   const partial = r.weather.some(w => ['未知', '部分覆盖'].includes(w.source))

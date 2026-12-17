@@ -24,8 +24,11 @@ body.embedded #full{display:inline-flex}
 }
 @media(max-width:500px){body.embedded #full{display:inline-flex}header{gap:5px}.brand{flex:1 1 60%}header #full{order:-1}header button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+body.live #cases,body.live #guide,body.live #play,body.live #rate,body.live #next,body.live #finish,body.live #jumpFirst,body.live #jumpDual,body.live #timeline,body.live #cost{opacity:.3;pointer-events:none}
+body.live #simChip{background:#ffca77;color:#221804;border-color:#ffca77}
+body.live #brief{display:block}
 </style></head><body>
-<header><div class="brand"><svg viewBox="0 0 36 36" fill="none" stroke="#66e5d1" stroke-width="2.4"><path d="M3 25 12 9h21l-9 16zM8 17h20M19 9l-9 16M26 9l-9 16M11 30h13"/></svg><h1>库布其 · 巡检指挥台</h1></div><div class="sep"></div><span class="base mute">吉日嘎朗图镇</span><span class="chip teal">007 · 仿真回放</span><div class="grow"></div><button class="weather" id="weather">环境与窗口</button><button id="evidenceBtn">任务证据</button><button id="cost">策略对比 ↗</button><button id="full" aria-label="全屏切换">全屏</button></header>
+<header><div class="brand"><svg viewBox="0 0 36 36" fill="none" stroke="#66e5d1" stroke-width="2.4"><path d="M3 25 12 9h21l-9 16zM8 17h20M19 9l-9 16M26 9l-9 16M11 30h13"/></svg><h1>库布其 · 巡检指挥台</h1></div><div class="sep"></div><span class="base mute">吉日嘎朗图镇</span><span class="chip teal" id="simChip">007 · 仿真回放</span><div class="grow"></div><button class="weather" id="weather">环境与窗口</button><button id="evidenceBtn">任务证据</button><button id="cost">策略对比 ↗</button><button id="full" aria-label="全屏切换">全屏</button></header>
 <main><section id="stage"><canvas id="scene" aria-label="场站三维模型"></canvas><canvas id="ink"></canvas>
 <nav><div class="float" id="views"><button data-v="sat">遥感</button><button data-v="all">全场</button><button data-v="follow">跟机</button><button data-v="pair">双光复核</button></div>
 <div class="float"><select id="cases" aria-label="演示情景"><option value="baseline">常规巡检</option><option value="road_block">主路封闭</option><option value="evidence_rejected">驳回重飞</option><option value="stage0_filter">云影与限电</option></select><button id="guide">导览</button></div></nav>

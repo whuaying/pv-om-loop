@@ -53,14 +53,15 @@
               <div class="pv-kv-key">建议</div><div>{{ d.recommendation }}</div>
             </div>
             <el-button
-              v-if="userStore.can('defect:confirm') && d.status!=='已分区'"
+              v-if="userStore.can('defect:confirm') && d.status!=='已分区' && !d.workOrderId"
               type="success"
               class="ai-confirm"
               :disabled="d.status === '已转工单' || d.status === '已关闭'"
               @click="station.confirmDefect(d.id)"
             >
-              {{ d.workOrderId ? '已生成工单' : '确认并生成工单' }}
+              确认并生成工单
             </el-button>
+            <pv-status-tag v-else-if="d.workOrderId" :status="d.status" />
           </div>
         </div>
       </pv-panel-card>

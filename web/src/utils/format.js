@@ -9,6 +9,16 @@ export function num(n, digits = 2) {
   return n == null || !Number.isFinite(n) ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: digits })
 }
 
+/** UTC ISO 时间统一转为北京时间（UTC+8）YYYY-MM-DD HH:mm，避免各页显示原始 UTC 串 */
+export function fmtBjTime(value) {
+  if (!value) return '—'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return String(value)
+  const bj = new Date(d.getTime() + 8 * 3600 * 1000)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${bj.getUTCFullYear()}-${p(bj.getUTCMonth() + 1)}-${p(bj.getUTCDate())} ${p(bj.getUTCHours())}:${p(bj.getUTCMinutes())}`
+}
+
 export function median(values) {
   const a = values.slice().sort((x, y) => x - y)
   const mid = Math.floor(a.length / 2)

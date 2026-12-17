@@ -22,6 +22,18 @@ _PR_REFERENCE = 82.6  # 演示基准 PR（与 kpi.pr 种子一致）
 _DB = None
 _ACC = None
 _LAST_RECOVERED = 0.0
+_CLOCK_OVERRIDE = None
+_TZ = timezone(timedelta(hours=8))
+
+
+def set_clock_override(fn):
+    """闭环演练虚拟时钟：fn 返回 aware UTC；None 恢复系统时钟。"""
+    global _CLOCK_OVERRIDE
+    _CLOCK_OVERRIDE = fn
+
+
+def _now_utc():
+    return _CLOCK_OVERRIDE() if _CLOCK_OVERRIDE is not None else datetime.now(timezone.utc)
 
 
 # ---------------- 生命周期 ----------------
@@ -34,12 +46,12 @@ def init(db):
     _LAST_RECOVERED = 0.0
     _ACC = _new_acc(_today())
     if not _RECORDS:
-        _RECORDS = _backfill(datetime.now(timezone.utc), _BACKFILL_DAYS)
+        _RECORDS = _backfill(_now_utc(), _BACKFILL_DAYS)
         _save()
 
 
 def _today():
-    return datetime.now().strftime("%Y-%m-%d")
+    return _now_utc().astimezone(_TZ).strftime("%Y-%m-%d")
 
 
 def _new_acc(date):

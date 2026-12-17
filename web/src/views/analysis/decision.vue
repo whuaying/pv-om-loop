@@ -33,7 +33,7 @@
       <!-- 场地与路线 -->
       <pv-panel-card class="pv-col-7" title="场地与路线" :tag="ctx?.siteRevision || '等待加载'">
 <pv-site-map :site="site" :routes="planRoutes" :active-ids="activeIds" />
-        <p class="pv-note">北向上 · 东北天坐标（米） · 蓝线 U01，棕线 U02 · 模拟往返，非导航 ·
+        <p class="pv-note">北向上 · 东北天坐标（米） · <template v-if="planRoutes.length">蓝线 U01，棕线 U02 · </template>模拟往返，非导航 ·
           <el-button link type="primary" @click="router.push('/inspection/scene')">三维视角 →</el-button>
         </p>
       </pv-panel-card>

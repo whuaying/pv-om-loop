@@ -255,4 +255,22 @@ const router = createRouter({
   }
 })
 
+// 分包懒加载失败（常见于发版后旧缓存或瞬时断网）：同一路径只自动刷新重试一次
+router.onError((error, to) => {
+  const msg = String(error?.message || error || '')
+  if (!/Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(msg)) return
+  const target = to?.fullPath || (location.pathname + location.search)
+  const key = 'pvom-chunk-retry:' + target
+  try {
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+  } catch {
+    return
+  }
+  location.assign(target)
+})
+router.afterEach((to) => {
+  try { sessionStorage.removeItem('pvom-chunk-retry:' + to.fullPath) } catch { /* ignore */ }
+})
+
 export default router
