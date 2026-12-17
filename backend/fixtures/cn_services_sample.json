@@ -1,0 +1,67 @@
+{
+  "note": "离线样例（非实时）：仅用于无 Key/断网时的接口联调与页面降级展示；字段结构对齐各服务商公开响应。",
+  "qweather": {
+    "code": "200",
+    "updateTime": "2026-12-16T12:00+08:00",
+    "fxLink": "https://www.qweather.com/weather/hanggin-101080710.html",
+    "now": {
+      "obsTime": "2026-12-16T11:55+08:00",
+      "temp": "-6",
+      "feelsLike": "-12",
+      "icon": "150",
+      "text": "晴",
+      "wind360": "315",
+      "windDir": "西北风",
+      "windScale": "4",
+      "windSpeed": "22",
+      "humidity": "34",
+      "precip": "0.0",
+      "pressure": "868",
+      "vis": "24",
+      "cloud": "10",
+      "dew": "-20"
+    },
+    "refer": {"sources": ["QWeather"], "license": ["CC BY-NC-SA 4.0"]}
+  },
+  "tianditu": {
+    "msg": "ok",
+    "status": "0",
+    "result": {
+      "location": {
+        "lon": "107.677878",
+        "lat": "40.656908",
+        "level": "乡镇",
+        "address": {
+          "province": "内蒙古自治区",
+          "city": "鄂尔多斯市",
+          "county": "杭锦旗",
+          "town": "独贵塔拉镇",
+          "road": "",
+          "poi": "",
+          "desc": "样例地址（非实时，未测绘校准）"
+        }
+      }
+    }
+  },
+  "amap": {
+    "status": "1",
+    "count": "1",
+    "info": "OK",
+    "infocode": "10000",
+    "lives": [
+      {
+        "province": "内蒙古",
+        "city": "鄂尔多斯市",
+        "adcode": "150600",
+        "weather": "晴",
+        "temperature": "-5",
+        "winddirection": "西北",
+        "windpower": "4",
+        "humidity": "32",
+        "reporttime": "2026-12-16 12:00:00",
+        "temperature_float": "-5.0",
+        "humidity_float": "32.0"
+      }
+    ]
+  }
+}

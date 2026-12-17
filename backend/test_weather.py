@@ -486,5 +486,28 @@ class WeatherSeriesApiTest(unittest.TestCase):
             server.reset_state()
 
 
+class SiteCoordinateTest(unittest.TestCase):
+    """站点坐标可配置：默认取 007 估算场界中心，来源随参数设置返回。"""
+
+    def test_default_site_is_007_estimated_center(self):
+        lat, lon = wx.site()
+        self.assertAlmostEqual(lat, 40.656908, places=6)
+        self.assertAlmostEqual(lon, 107.677878, places=6)
+
+    def test_settings_override_site_and_source(self):
+        from unittest import mock
+        values = {"weather.lat": 41.25, "weather.lon": 108.5, "weather.coordSource": "工程测绘坐标 C 类"}
+        with mock.patch.object(wx, "_setting", side_effect=lambda key, default=None: values.get(key, default)):
+            self.assertEqual(wx.site(), (41.25, 108.5))
+            self.assertEqual(wx.coordinate_source(), "工程测绘坐标 C 类")
+
+    def test_series_station_marks_unverified_source(self):
+        st = wx.series()["station"]
+        self.assertAlmostEqual(st["lat"], 40.656908, places=6)
+        self.assertAlmostEqual(st["lon"], 107.677878, places=6)
+        self.assertFalse(st["verified"])
+        self.assertIn("未测绘", st["reference"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

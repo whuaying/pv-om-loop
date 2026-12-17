@@ -35,6 +35,9 @@
     <div class="pv-strip">
       <b>{{ sourceText }}</b>
       <span v-if="series?.note" class="pv-note">{{ series.note }}</span>
+      <span v-if="series?.station" class="pv-note">
+        站点坐标 {{ Number(series.station.lat).toFixed(4) }}°N / {{ Number(series.station.lon).toFixed(4) }}°E · {{ series.station.reference }}
+      </span>
       <span class="pv-note attribution">{{ series?.attribution }}</span>
     </div>
 
@@ -129,6 +132,60 @@
         <p class="pv-note">展望按气象模型与预报逐时评估，仅作排程参考；作业前仍以实时预警与现场确认为准。</p>
       </pv-panel-card>
 
+      <!-- 沙尘与空气质量辅助（Open-Meteo Air Quality） -->
+      <pv-panel-card class="pv-col-12" title="沙尘与空气质量辅助" tag="区域模式 · 辅助参考">
+        <template #extra>
+          <el-button size="small" :loading="airLoading" @click="loadAir(true)">刷新</el-button>
+        </template>
+        <div v-if="airQuality" class="wx-air">
+          <el-tag :type="airTagType(airQuality.risk?.level)" size="small" effect="light">
+            {{ airQuality.risk?.label || '缺测' }}
+          </el-tag>
+          <span>PM10 <b>{{ fmtNum(airQuality.current?.pm10, 0) }}</b> µg/m³</span>
+          <span>PM2.5 <b>{{ fmtNum(airQuality.current?.pm2_5, 0) }}</b> µg/m³</span>
+          <span>沙尘 <b>{{ fmtNum(airQuality.current?.dust, 0) }}</b> µg/m³</span>
+          <span>欧洲 AQI <b>{{ fmtNum(airQuality.current?.europeanAqi, 0) }}</b></span>
+          <span class="pv-note">观测时刻 {{ airQuality.current?.ts || '—' }} · 来源 {{ airSourceText(airQuality.source) }}</span>
+        </div>
+        <p v-else class="pv-note">空气质量数据正在加载，可按需刷新。</p>
+        <p v-if="airQuality?.note" class="pv-note">{{ airQuality.note }}</p>
+        <p v-if="airQuality?.risk?.reason" class="pv-note">判定提示：{{ airQuality.risk.reason }}（仅辅助，不触发设备缺陷或结算结论）。</p>
+        <p class="pv-note">{{ airQuality?.boundary || '区域模式数据仅作沙尘/积灰辅助参考，不能替代站内传感器或 IV/电流证据。' }}</p>
+        <p v-if="airQuality?.attribution" class="pv-note">{{ airQuality.attribution }}</p>
+      </pv-panel-card>
+
+      <!-- 国内 Key 服务（可选）：未配置 Key 自动回退内置样例 -->
+      <pv-panel-card class="pv-col-12" title="国内 Key 服务 · 交叉校验（可选）" tag="未配置 Key 自动降级样例">
+        <template #extra>
+          <el-button size="small" :loading="cnLoading" @click="loadCn(true)">刷新</el-button>
+        </template>
+        <div v-if="cnServices" class="cn-grid">
+          <div v-for="(p, key) in cnServices.providers" :key="key" class="cn-item">
+            <div class="cn-head">
+              <b>{{ p.providerName }}</b>
+              <el-tag :type="cnTagType(p)" size="small" effect="light">{{ cnStatusText(p) }}</el-tag>
+            </div>
+            <p v-if="key === 'qweather'" class="pv-note">
+              {{ p.condition || '—' }} · 温度 {{ p.temperatureC ?? '—' }} ℃ · 体感 {{ p.feelsLikeC ?? '—' }} ℃ ·
+              {{ p.windDir || '—' }} {{ p.windSpeedMs ?? '—' }} m/s · 湿度 {{ p.humidityPct ?? '—' }}% ·
+              能见度 {{ p.visibilityKm ?? '—' }} km
+            </p>
+            <p v-else-if="key === 'tianditu'" class="pv-note">
+              {{ p.address || '—' }}（{{ p.level || '—' }}）
+            </p>
+            <p v-else-if="key === 'amap'" class="pv-note">
+              {{ p.city || '—' }} · {{ p.condition || '—' }} · 温度 {{ p.temperatureC ?? '—' }} ℃ ·
+              {{ p.windDir || '—' }} {{ p.windPower || '—' }} 级 · 湿度 {{ p.humidityPct ?? '—' }}%
+            </p>
+            <p class="pv-note">用途：{{ p.purpose }}</p>
+            <p class="pv-note">{{ p.note }}</p>
+          </div>
+        </div>
+        <p v-else class="pv-note">国内可选数据源加载中；未配置 Key 时不会联网，直接显示内置样例。</p>
+        <p v-if="cnServices?.note" class="pv-note">{{ cnServices.note }}</p>
+        <p class="pv-note">{{ cnServices?.boundary || '国内 Key 服务为可选辅助；样例非实时，城市/格点天气不替代站内气象站，行政区划地址不替代工程测绘坐标。' }}</p>
+      </pv-panel-card>
+
       <!-- 曲线：过去 24h + 未来 120h -->
       <pv-panel-card class="pv-col-6" title="辐照度" tag="过去 24h + 未来 120h · W/m²" flush>
         <pv-e-chart :option="ghiOption" :height="230" />
@@ -220,7 +277,7 @@
 import { ArrowDown } from '@element-plus/icons-vue'
 import useStationStore from '@/store/modules/station'
 import useUserStore from '@/store/modules/user'
-import { getWeatherSeries, injectWeather, clearWeatherProcess } from '@/api/weather'
+import { getWeatherSeries, getAirQuality, getCnServices, injectWeather, clearWeatherProcess } from '@/api/weather'
 import { errorMessage } from '@/utils/request'
 import { PROCESS_KINDS, windLevel, alertTag, sourceLine, dailyRows } from '@/utils/weather'
 import { useChartTheme } from '@/utils/chartTheme'
@@ -230,8 +287,63 @@ const station = useStationStore()
 const userStore = useUserStore()
 
 const series = ref(null)
+const airQuality = ref(null)
+const airLoading = ref(false)
+const cnServices = ref(null)
+const cnLoading = ref(false)
 const error = ref('')
 let timer = null
+
+const AIR_SOURCE_TEXT = {
+  'open-meteo-air-quality': 'Open-Meteo Air Quality（CAMS）',
+  sample: '内置样例（非实时）',
+  disabled: '已禁用'
+}
+function airSourceText(s) {
+  return AIR_SOURCE_TEXT[s] || s || '未知'
+}
+function airTagType(level) {
+  return { normal: 'success', elevated: 'warning', high: 'danger' }[level] || 'info'
+}
+
+async function loadAir(refresh = false) {
+  airLoading.value = true
+  try {
+    const res = await getAirQuality(refresh)
+    airQuality.value = res.data
+  } catch {
+    // 辅助数据不可用时不阻断主气象页
+    if (refresh) airQuality.value = null
+  } finally {
+    airLoading.value = false
+  }
+}
+
+function cnStatusText(p) {
+  if (p.source === 'disabled') return '已禁用'
+  if (p.status === 'sample') return p.configured ? '样例（非实时）' : '未配置 Key · 样例'
+  if (p.status === 'fallback') return '获取失败 · 回退样例/缓存'
+  if (p.status === 'stale') return '缓存（已过期）'
+  if (p.source === p.provider) return p.cache === 'hit' ? '实时 · 缓存' : '实时'
+  return p.source || '未知'
+}
+function cnTagType(p) {
+  if (p.source === 'disabled') return 'info'
+  if (p.source === p.provider && !p.stale) return 'success'
+  return 'warning'
+}
+
+async function loadCn(refresh = false) {
+  cnLoading.value = true
+  try {
+    const res = await getCnServices(refresh)
+    cnServices.value = res.data
+  } catch {
+    if (refresh) cnServices.value = null
+  } finally {
+    cnLoading.value = false
+  }
+}
 
 const cur = computed(() => series.value?.current || {})
 const op = computed(() => series.value?.operational || {})
@@ -292,13 +404,19 @@ async function onClear() {
 
 onMounted(() => {
   load()
+  loadAir()
+  loadCn()
   timer = setInterval(load, 60000)
 })
 onUnmounted(() => {
   if (timer) clearInterval(timer)
 })
 // keep-alive 页签切回时立即刷新
-onActivated(load)
+onActivated(() => {
+  load()
+  loadAir()
+  loadCn()
+})
 
 /* ---------- 图表 ---------- */
 const chartTheme = useChartTheme()
@@ -622,6 +740,51 @@ const rainOption = computed(() => {
   b {
     color: var(--text-primary);
     font-weight: 600;
+  }
+}
+
+.wx-air {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+  font-size: var(--pv-small);
+  color: var(--text-secondary);
+
+  b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+}
+
+.cn-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.cn-item {
+  padding: var(--space-3);
+  border: 1px solid var(--border-light, rgba(128, 128, 128, 0.16));
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-elevated, transparent);
+}
+
+.cn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--pv-size);
+  color: var(--text-primary);
+}
+
+@media screen and (max-width: 900px) {
+  .cn-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

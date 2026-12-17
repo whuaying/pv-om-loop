@@ -22,6 +22,9 @@ import math
 import decision
 import operations
 import weather as weather_mod
+import air_quality as air_quality_mod
+import reference_data as reference_data_mod
+import cn_services as cn_services_mod
 import history as history_mod
 import remote_sensing as remote_sensing_mod
 import os
@@ -210,7 +213,7 @@ def integration_catalog():
     ]
     gis = {
         "mode": "enu-projected",
-        "coordinateSystem": "前端按 site.json 米制 ENU 坐标等比投影并换算 WGS84 经纬度（公开参考区 109°E/40°N）；真实项目替换为 CGCS2000 测绘数据",
+        "coordinateSystem": "前端按 site.json 米制 ENU 坐标等比投影并换算 WGS84 经纬度（当前演示原点 109°E/40°N）；气象查询默认使用 007 公开遥感估算场界中心，均待工程测绘数据替换",
         "layers": ["地形地貌", "方阵边界", "巡检航线", "机巢/机器人", "缺陷热力", "道路与软基区", "电子围栏"],
         "navigation": {
             "distanceM": 1260,
@@ -305,6 +308,7 @@ class Database:
 DB = Database(DB_PATH)
 admin.init(DB)
 history_mod.init(DB)
+reference_data_mod.init(DB)
 
 
 # =========================
@@ -391,7 +395,8 @@ def seed_state():
         "avgRepairHour": 3.6,
         "recoveredKwh": 0.0,
         "estimatedLossKwh": 0.0,
-        "carbonReductionT": 11200,
+        # 碳因子与碳减排量来自官方资料表（reference_data），不再写死 11200 t 演示值
+        **reference_data_mod.kpi_fields(),
     }
 
     return {
@@ -504,6 +509,8 @@ def load_state():
         state["scenario"] = DB.get_meta("scenario", state["scenario"])
         state["scenarioEvents"] = DB.get_meta("scenarioEvents", state.get("scenarioEvents", {}))
         state["kpi"] = DB.get_meta("kpi", state["kpi"])
+        # 旧库可能残留演示碳因子/11200 t 常量，统一以官方资料表刷新
+        state["kpi"].update(reference_data_mod.kpi_fields())
         state["events"] = DB.get_meta("events", state["events"])
     integration_seed = seed_integrations()
     for key in ("connectors", "mappings", "integrationLogs", "outbox", "gis"):
@@ -1053,8 +1060,8 @@ def reset_state():
             with sqlite3.connect(str(DB_PATH)+".before-reset") as backup:
                 DB.conn.backup(backup)
             backup.close()
-        # 账号、公告、参数与日级历史属于平台/统计数据，演示重置时保留
-        DB.conn.execute("DELETE FROM meta WHERE k!='feed' AND k NOT LIKE 'platform:%' AND k!='dailyHistory'")
+        # 账号、公告、参数、日级历史与官方资料表属于平台/统计数据，演示重置时保留
+        DB.conn.execute("DELETE FROM meta WHERE k!='feed' AND k NOT LIKE 'platform:%' AND k!='dailyHistory' AND k!='referenceData'")
         mappings=[{k:x[k] for k in asset_book.FIELDS} for x in STATE["strings"]]
         PREVIEWS.clear()
         STATE = seed_state()
@@ -1239,7 +1246,8 @@ def diagnose_event(kind, payload=None, mission=None):
         providers[key] = lambda k=key,n=name: fusion.extension(DB, alarm, k, n)
     result = fusion.evaluate(cfg,enabled,kind,providers)
     attached = mission and any(k in result["used"] for k in ("visible","thermal","iv"))
-    result.update(alarmId=alarm["id"], ts=ts(), areas=areas, missionId=mission["id"] if attached else None)
+    result.update(alarmId=alarm["id"], ts=ts(), areas=areas, missionId=mission["id"] if attached else None,
+                  airQuality=air_quality_mod.summary())
     return result
 
 
@@ -1777,6 +1785,7 @@ def apply_weather():
         # 移动端等轻量消费者直接读 /api/state 即可获得作业窗口与预警，不必再拉 /api/weather/series
         operational={"flight": op["flight"], "cleaning": op["cleaning"], "note": op["note"]},
         alerts=[{k: a[k] for k in ("key", "name", "color", "level", "title", "detail")} for a in alerts],
+        airQuality=air_quality_mod.summary(),
         ts=ts(),
     )
     # 实时 PR：按辐照归一的组串电流比（辐照不足时为 None）
@@ -2070,8 +2079,24 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     data = weather_mod.series()
                 return self._json({"code": 0, "data": data})
+            if path == "/api/air-quality":
+                query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                # 仅显式请求该接口时才尝试联网刷新；/api/state 只读缓存/样例，不阻塞轮询
+                data = air_quality_mod.latest(allow_fetch=True, force=(query.get("refresh") == "1"))
+                return self._json({"code": 0, "data": data})
+            if path == "/api/reference-data":
+                return self._json({"code": 0, "data": reference_data_mod.summary()})
+            if path == "/api/cn-services":
+                query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                refresh = query.get("refresh") == "1"
+                # 未配置 Key 时不联网；仅已配置 Key 且显式 refresh=1 时尝试在线拉取
+                data = cn_services_mod.summary(allow_fetch=refresh, force=refresh)
+                return self._json({"code": 0, "data": data})
             if path == "/api/state":
                 with LOCK:
+                    STATE["station"]["airQuality"] = air_quality_mod.summary()
+                    STATE["station"]["referenceData"] = reference_data_mod.summary()
+                    STATE["station"]["cnServices"] = cn_services_mod.summary()
                     body=json.dumps({"code":0,"data":STATE},ensure_ascii=False).encode()
                 tag='"'+hashlib.sha256(body).hexdigest()+'"'
                 if self.headers.get("If-None-Match")==tag:
@@ -2187,6 +2212,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"code":0,"data":admin.save_notice(payload,self.identity)})
                 if path=="/api/system/fusion":
                     result = fusion.configure(DB,payload)
+                    return self._json({"code":0,"data":result})
+                if path=="/api/reference-data/review":
+                    if self.role not in admin.MANAGE_ROLES:
+                        return self._json({"code":403,"message":"仅管理员可复核官方资料"},403)
+                    result = reference_data_mod.review(
+                        payload.get("kind"), payload.get("id"), payload,
+                        self.identity.get("username", self.role))
+                    STATE["kpi"].update(reference_data_mod.kpi_fields())
+                    self.audit("reference_review", f"{payload.get('kind')}:{payload.get('id')} verified={payload.get('verified')}")
+                    save_state()
                     return self._json({"code":0,"data":result})
                 if path=="/api/v1/fusion/preview":
                     result = diagnose_event(payload.get("kind"),payload)

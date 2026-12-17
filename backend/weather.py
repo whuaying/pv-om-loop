@@ -15,8 +15,11 @@
 - 作业门槛：无人机与地面清洗的独立限值（参数设置可调），与预警规则分离；
   夜间与低辐照不作放飞限制，仅提示红外判据灵敏度下降。
 
-数据边界：默认坐标 (109E, 40N) 为公开参考区，非企业授权位置；使用 EC 数据的
-页面须署名 "ECMWF（经 Open-Meteo 转发）· CC BY 4.0"。
+数据边界：默认坐标 (107.677878E, 40.656908N) 取 007 公开遥感估算场界中心，
+用于主站气象查询与模拟太阳时计算；该坐标未经过工程测绘校准，属于估算位置，
+并非企业授权测量坐标。可在参数设置中修改 weather.lat / weather.lon，并同步
+维护 weather.coordSource 说明来源。使用 EC 数据的页面须署名
+"ECMWF（经 Open-Meteo 转发）· CC BY 4.0"。
 """
 from __future__ import annotations
 
@@ -65,6 +68,10 @@ _CLIMATE = {
     9: (880, 17, 8, 32), 10: (720, 9, 8, 30), 11: (560, 0, 7, 29), 12: (470, -8, 6, 30),
 }
 STATION_ELEV_M = 1500
+# 007 公开遥感估算场区（utm_bounds_m 725940..726840 / 4503820..4504420，EPSG:32648）中心
+DEFAULT_LAT = 40.656908
+DEFAULT_LON = 107.677878
+DEFAULT_COORD_SOURCE = "007 公开遥感估算场界中心（未测绘校准）"
 EC_REFRESH_SEC = 3600
 EC_STALE_SEC = 12 * 3600
 EC_TIMEOUT_SEC = 8
@@ -98,9 +105,16 @@ def _setting(key, default):
 
 def site():
     try:
-        return float(_setting("weather.lat", 40.0)), float(_setting("weather.lon", 109.0))
+        return float(_setting("weather.lat", DEFAULT_LAT)), float(_setting("weather.lon", DEFAULT_LON))
     except (TypeError, ValueError):
-        return 40.0, 109.0
+        return DEFAULT_LAT, DEFAULT_LON
+
+
+def coordinate_source():
+    try:
+        return str(_setting("weather.coordSource", DEFAULT_COORD_SOURCE) or DEFAULT_COORD_SOURCE)
+    except Exception:
+        return DEFAULT_COORD_SOURCE
 
 
 # ---------------- 时间 ----------------
@@ -1020,7 +1034,7 @@ def series():
         "fetchedAt": fp["forecast"].get("fetchedAt"),
         "revision": fp["forecast"].get("revision"),
         "station": {"lat": site()[0], "lon": site()[1], "elevationM": STATION_ELEV_M,
-                    "reference": "公开参考区坐标，非企业授权位置"},
+                    "reference": coordinate_source(), "verified": False},
         "current": cur,
         "history": history(),
         "hourly": hourly_forecast(),
@@ -1038,6 +1052,6 @@ def series():
 
 def on_config_change(keys):
     """平台参数变更回调：数据源或站点变化时立即刷新 EC 并重新发布预报。"""
-    if set(keys or []) & {"weather.source", "weather.lat", "weather.lon", "weather.ecUrl", "weather.model"}:
+    if set(keys or []) & {"weather.source", "weather.lat", "weather.lon", "weather.coordSource", "weather.ecUrl", "weather.model"}:
         kick_ec()
         _publish()

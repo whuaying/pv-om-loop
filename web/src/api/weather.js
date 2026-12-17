@@ -14,3 +14,18 @@ export function injectWeather(kind, hours = 2) {
 export function clearWeatherProcess() {
   return post('/api/sim/weather', { action: 'clear' })
 }
+
+/** 区域空气质量/沙尘辅助（Open-Meteo Air Quality，可回退内置样例） */
+export function getAirQuality(refresh = false) {
+  return get(refresh ? '/api/air-quality?refresh=1' : '/api/air-quality')
+}
+
+/** 官方参考数据表：电价目录与碳因子（含来源、生效期、哈希与复核状态） */
+export function getReferenceData() {
+  return get('/api/reference-data')
+}
+
+/** 国内可选 Key 服务：和风天气 / 天地图 / 高德天气（未配置 Key 自动回退内置样例） */
+export function getCnServices(refresh = false) {
+  return get(refresh ? '/api/cn-services?refresh=1' : '/api/cn-services')
+}

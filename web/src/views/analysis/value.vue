@@ -49,6 +49,32 @@
       <p class="pv-note">夜间与低辐照不作放飞限制；口径与气象监测页一致。</p>
     </pv-panel-card>
 
+    <!-- 官方参考数据：电价与碳因子 -->
+    <pv-panel-card title="官方参考数据 · 电价与碳因子" tag="可审计 · 未复核不入账">
+      <template v-if="refData">
+        <div v-if="refData.activeCarbon" class="value-ref">
+          <el-tag type="success" size="small" effect="light">{{ refData.activeCarbon.reviewStatus || '已核验' }}</el-tag>
+          <span>
+            <b>{{ refData.activeCarbon.value }}</b> {{ refData.activeCarbon.unit }}
+            · {{ refData.activeCarbon.name }}（{{ refData.activeCarbon.year }}）
+          </span>
+          <span class="pv-note">来源：{{ refData.activeCarbon.sourceTitle }}</span>
+        </div>
+        <p v-if="refData.activeCarbon" class="pv-note">适用边界：{{ refData.activeCarbon.boundary }}</p>
+        <div v-for="t in refData.tariffs" :key="t.id" class="value-ref value-ref-tariff">
+          <el-tag :type="t.verified ? 'success' : 'warning'" size="small" effect="light">
+            {{ t.reviewStatus || (t.verified ? '已核验' : '待人工复核') }}
+          </el-tag>
+          <span>{{ t.name }} · 生效月份 {{ t.effectiveMonth }} · 适用电压等级 {{ (t.voltageLevels || []).join(' / ') || '—' }}</span>
+          <span class="pv-note">
+            {{ t.priceCnyPerKwh != null && t.verified ? `复核电价 ${t.priceCnyPerKwh} ${t.unit}` : '电价数值未复核，不参与测算（当前测算仍为演示假设）' }}
+          </span>
+        </div>
+        <p class="pv-note">{{ refData.boundary }}</p>
+      </template>
+      <p v-else class="pv-note">官方参考数据加载中或暂不可用；当前测算仍全部使用可编辑演示假设。</p>
+    </pv-panel-card>
+
     <div class="pv-stack value-result">
       <pv-panel-card title="企业价值验收口径">
         <div class="stat-grid">
@@ -102,7 +128,7 @@ import useStationStore from '@/store/modules/station'
 const station=useStationStore()
 import { VALUE_PARAMS, valueMax, valueStep, computeValue } from '@/utils/valueLab'
 import { num } from '@/utils/format'
-import { getWeatherSeries } from '@/api/weather'
+import { getWeatherSeries, getReferenceData } from '@/api/weather'
 import { planningSummary, planningBadge } from '@/utils/weather'
 
 const router = useRouter()
@@ -165,10 +191,25 @@ function setParam(i, val) {
   params.value[i][1] = val
 }
 
+/* ---------- 官方参考数据（电价与碳因子） ---------- */
+const refData = ref(null)
+async function loadReference() {
+  try {
+    const res = await getReferenceData()
+    refData.value = res.data
+  } catch {
+    refData.value = null
+  }
+}
+
 watch(useWeather, on => {
   if (on) loadWeather()
 })
-onMounted(() => loadWeather())
+onMounted(() => {
+  loadWeather()
+  loadReference()
+})
+onActivated(() => loadReference())
 
 // valueStep 的 'any' 表示不限制步进；el-input-number 需要数值步长
 function stepOf(name) {
@@ -192,6 +233,26 @@ function stepOf(name) {
 
 .value-result {
   margin-top: var(--space-4);
+}
+
+.value-ref {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+  font-size: var(--pv-size);
+  color: var(--text-secondary);
+
+  b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+}
+
+.value-ref-tariff {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-light, rgba(128, 128, 128, 0.16));
 }
 
 .stat-grid {

@@ -541,7 +541,9 @@ function exportExtent() {
 
 const coordinateNote = computed(() => {
   if (layout.value.mode !== 'metric') return '场地坐标不可用，按示意网格显示'
-  const src = ctx.value?.site?.originSource || 'site.json 演示原点'
+  const origin = ctx.value?.site?.originLonLat
+  const src = ctx.value?.site?.originSource
+    || (origin ? `site.json 演示原点 ${origin[0]}°E/${origin[1]}°N` : 'site.json 演示原点')
   return `画布坐标由 ${src} 换算，仅用于演示与算法回放，非企业授权测绘坐标`
 })
 

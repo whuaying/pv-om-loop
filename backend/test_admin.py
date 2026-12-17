@@ -262,7 +262,8 @@ class PlatformAdminTest(unittest.TestCase):
         defaults = self.call("/api/system/configs", auth=admin)["data"]
         self.assertEqual({c["key"]: c["value"] for c in defaults},
                          {"sim.inspectDuration": 13, "sim.verifyDuration": 9, "rule.lowCurrentPercent": 20,
-                          "weather.source": "sim", "weather.lat": 40.0, "weather.lon": 109.0,
+                          "weather.source": "sim", "weather.lat": 40.656908, "weather.lon": 107.677878,
+                          "weather.coordSource": "007 公开遥感估算场界中心（未测绘校准）",
                           "weather.ecUrl": "https://api.open-meteo.com/v1/forecast",
                           "weather.model": "ecmwf_ifs", "weather.replayNow": "",
                           "weather.flightWind": 8, "weather.flightGust": 12,
