@@ -1,4 +1,5 @@
 """Independent checks for the opt-in experiments and frozen inputs."""
+
 from __future__ import annotations
 
 import copy
@@ -13,15 +14,29 @@ from .site import Site, config, digest
 
 class Physics(unittest.TestCase):
     def setUp(self):
-        self.u = dict(cruise_speed_mps=10, max_climb_mps=2, max_descent_mps=4, max_wind_mps=15,
-                      battery_wh=100, reserve_wh=20, hover_power_w=360, cruise_power_w=360,
-                      climb_wh_per_m=1, takeoff_land_wh=3)
+        self.u = dict(
+            cruise_speed_mps=10,
+            max_climb_mps=2,
+            max_descent_mps=4,
+            max_wind_mps=15,
+            battery_wh=100,
+            reserve_wh=20,
+            hover_power_w=360,
+            cruise_power_w=360,
+            climb_wh_per_m=1,
+            takeoff_land_wh=3,
+        )
         self.w = Weather(6, 90, 20, 1)
         self.c = config()["flight"]
 
     def test_head_tail_cross_and_vertical(self):
-        dt = segment_times([[160, 0, 0], [-160, 0, 0], [0, 160, 0], [0, 0, 40],
-                            [0, 0, -40]], self.u, self.w, "directional", 0.5)
+        dt = segment_times(
+            [[160, 0, 0], [-160, 0, 0], [0, 160, 0], [0, 0, 40], [0, 0, -40]],
+            self.u,
+            self.w,
+            "directional",
+            0.5,
+        )
         np.testing.assert_allclose(dt, [10, 40, 20, 20, 10])
 
     def test_no_wind_equivalence(self):
@@ -37,19 +52,19 @@ class Physics(unittest.TestCase):
         self.assertAlmostEqual(leg["return_leg_wh"], 4)
         self.assertAlmostEqual(leg["margin_wh"], 70)
         with self.assertRaisesRegex(Rejected, "return_reserve"):
-            g.estimate(self.u, Weather(6, 90, 20, .29), "directional", self.c)
+            g.estimate(self.u, Weather(6, 90, 20, 0.29), "directional", self.c)
 
     def test_climate_and_soc(self):
-        self.assertLess(Weather(6, 90, -10, .9).usable(self.u, self.c, "directional"), 70)
+        self.assertLess(Weather(6, 90, -10, 0.9).usable(self.u, self.c, "directional"), 70)
         self.assertAlmostEqual(self.w.usable(self.u, self.c, "fixed_factor"), 65)
         with self.assertRaises(ValueError):
-            Weather(float("nan"), 90, 20, .9)
+            Weather(float("nan"), 90, 20, 0.9)
         with self.assertRaises(ValueError):
             Weather(4, 90, 20, 1.5)
 
     def test_crosswind_and_gates(self):
         with self.assertRaises(Rejected):
-            segment_times([[0, 100, 0]], self.u, Weather(11, 90, 20, 1), "directional", .5)
+            segment_times([[0, 100, 0]], self.u, Weather(11, 90, 20, 1), "directional", 0.5)
         for w in (Weather(16, 0, 20, 1), Weather(0, 0, 20, 1, "sandstorm")):
             for mode in ("calm", "fixed_factor", "directional"):
                 with self.assertRaisesRegex(Rejected, "weather_gate"):
@@ -73,7 +88,7 @@ class North(unittest.TestCase):
             self.assertEqual(p["home"]["node_ids"][-1], self.site.home)
             if strategy == "fixed":
                 self.assertEqual(summary(p)["vehicle_m"], 0)
-            t = 0.
+            t = 0.0
             for v in p["visits"]:
                 self.assertGreaterEqual(v["start_s"], t)
                 self.assertLessEqual(v["end_s"], v["deadline_s"])
@@ -119,6 +134,6 @@ class North(unittest.TestCase):
     def test_duplicate_ids_and_storm(self):
         with self.assertRaises(ValueError):
             self.engine.plan(tasks=self.site.tasks * 2)
-        p = self.engine.plan(weather=Weather(5, 0, 0, .8, "hail"))
+        p = self.engine.plan(weather=Weather(5, 0, 0, 0.8, "hail"))
         self.assertFalse(p["visits"])
         self.assertEqual({x["reason"] for x in p["unserved"]}, {"weather_gate"})

@@ -1,4 +1,5 @@
 """Direction-aware simulation of complete return-to-pad, terrain-following sorties."""
+
 from __future__ import annotations
 
 import math
@@ -38,8 +39,8 @@ class Weather:
         if mode not in ("calm", "fixed_factor", "directional"):
             raise ValueError("unknown energy model")
         self.gate(uav)
-        thermal = max(0., 1 - max(0., cfg["reference_c"] - self.temperature_c) * cfg["cold_loss_per_c"])
-        factor = cfg["fixed_factor"] if mode == "fixed_factor" else 1.
+        thermal = max(0.0, 1 - max(0.0, cfg["reference_c"] - self.temperature_c) * cfg["cold_loss_per_c"])
+        factor = cfg["fixed_factor"] if mode == "fixed_factor" else 1.0
         return uav["battery_wh"] * self.soc * thermal * factor - uav["reserve_wh"]
 
 
@@ -49,16 +50,18 @@ def segment_times(delta, uav, weather, mode, min_speed):
     dx, dy, dz = np.asarray(delta, dtype=float).T
     d = np.hypot(dx, dy)
     v = uav["cruise_speed_mps"]
-    w = weather.wind_mps if mode == "directional" else 0.
+    w = weather.wind_mps if mode == "directional" else 0.0
     theta = math.radians(weather.towards_deg)
     if w >= v and np.any(d == 0):
         raise Rejected("station_keeping_infeasible")
     along = w * (dx * math.sin(theta) + dy * math.cos(theta)) / np.where(d > 0, d, 1)
-    sq = v ** 2 - np.maximum(0., w ** 2 - along ** 2)
-    g = np.sqrt(np.maximum(0., sq)) + along
+    sq = v**2 - np.maximum(0.0, w**2 - along**2)
+    g = np.sqrt(np.maximum(0.0, sq)) + along
     if np.any((d > 0) & ((sq <= 0) | (g < min_speed))):
         raise Rejected("wind_track_infeasible")
-    return np.maximum(d / np.where(d > 0, g, 1.), np.maximum(dz / uav["max_climb_mps"], -dz / uav["max_descent_mps"]))
+    return np.maximum(
+        d / np.where(d > 0, g, 1.0), np.maximum(dz / uav["max_climb_mps"], -dz / uav["max_descent_mps"])
+    )
 
 
 @dataclass
@@ -79,11 +82,19 @@ class Geometry:
         energy = float(seg_wh.sum()) + self.service_s * uav["hover_power_w"] / 3600 + uav["takeoff_land_wh"]
         if not audit_only and budget < energy:
             raise Rejected("return_reserve")
-        return {"air_m": float(np.linalg.norm(delta, axis=1).sum()), "air_s": float(times.sum()) + self.service_s,
-                "flight_wh": energy, "margin_wh": budget - energy, "budget_wh": budget,
-                "outbound_s": float(times[:self.first].sum()), "return_s": float(times[self.last:].sum()),
-                "return_leg_wh": float(seg_wh[self.last:].sum()), "coverage_proxy": self.coverage,
-                "altitude_m": self.altitude, "service_s": self.service_s}
+        return {
+            "air_m": float(np.linalg.norm(delta, axis=1).sum()),
+            "air_s": float(times.sum()) + self.service_s,
+            "flight_wh": energy,
+            "margin_wh": budget - energy,
+            "budget_wh": budget,
+            "outbound_s": float(times[: self.first].sum()),
+            "return_s": float(times[self.last :].sum()),
+            "return_leg_wh": float(seg_wh[self.last :].sum()),
+            "coverage_proxy": self.coverage,
+            "altitude_m": self.altitude,
+            "service_s": self.service_s,
+        }
 
 
 def _base(pad):
@@ -141,7 +152,7 @@ def geometry(site, pad, part, altitude):
     if not back:
         raise Rejected("no_return")
     z = pad["position_m"][2]
-    points = planner._waypoints(route + back[1:], 0., u, z, z)[0]
+    points = planner._waypoints(route + back[1:], 0.0, u, z, z)[0]
     if not points:
         raise Rejected("terrain_path")
     xyz = np.array([[p["x_m"], p["y_m"], p["z_m"]] for p in points])
@@ -149,11 +160,12 @@ def geometry(site, pad, part, altitude):
     last = len(xyz) - 2 - int(np.argmin(np.linalg.norm(xyz[-2:0:-1, :2] - route[-1], axis=1)))
     if first > last or not np.all(np.isfinite(xyz)) or not np.allclose(xyz[0], xyz[-1]):
         raise Rejected("invalid_return")
-    return Geometry(xyz, first, last, min(1., coverage), altitude, part["service_s"])
+    return Geometry(xyz, first, last, min(1.0, coverage), altitude, part["service_s"])
 
 
 class Flights:
     """Cache only geometry and physics. Never cache launch times, deadlines or road closures."""
+
     def __init__(self, site, cap=None):
         self.site = site
         self.cap = cap
