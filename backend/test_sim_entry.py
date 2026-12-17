@@ -38,6 +38,15 @@ class SimConsoleEntryTest(unittest.TestCase):
         self.assertIn(b"<!DOCTYPE HTML>", body[:512].upper())
         self.assertIn(b"SIMULATED THERMAL", body)
 
+    def test_real_station_console_supports_embedded_mode(self):
+        """GIS 页内嵌 ?embed=1：隐藏重复标题与底部说明，同时保持无参数独立打开不受影响。"""
+        status, ctype, body = self._get("/sim/real-station?embed=1")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn(b"html.embed .top .title{display:none}", body)
+        self.assertIn(b"html.embed .bottom{display:none}", body)
+        self.assertIn(b"embed=1", body)
+
     def test_baseline_console_is_served_publicly(self):
         status, ctype, body = self._get("/sim/baseline")
         self.assertEqual(status, 200)

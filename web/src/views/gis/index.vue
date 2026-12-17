@@ -1,21 +1,41 @@
 <template>
-  <div class="app-container pv-page">
+  <div class="app-container pv-page gis-page">
     <pv-page-header
       title="GIS 数字孪生与移动导航"
-:description="`工程位置：${station.station.project?.location || station.station.location}。当前方阵坐标、道路、机巢和软基层均为演示布局，待导入工程测绘数据后校准；遥感 NDVI 仅作辅助筛查。`"
+      :description="`工程位置：${station.station.project?.location || station.station.location} · 演示布局待测绘校准`"
     >
-      <template #actions>
-        <el-button tag="a" href="/sim/real-station" target="_blank" rel="noopener" title="基于公开遥感估算布局的离线三维双光仿真工作台，热红外为模拟着色">真实电站 3D 双光工作台（仿真）↗</el-button>
+      <template v-if="view !== 'dual'" #actions>
         <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">注入故障并上图</el-button>
-        <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', selectedAreas.join('-') || (isDust ? 'A05-A06' : station.targetArray))">
-          派发复核航线
-        </el-button>
+        <el-button v-hasPermi="['mission:create']" type="primary" @click="dispatchRoute">派发复核航线</el-button>
       </template>
     </pv-page-header>
 
-    <div class="pv-grid">
+    <!-- 一级入口：GIS 场区态势 / 空地协同三维双光巡检 -->
+    <div class="gis-switch" role="tablist" aria-label="GIS 视图切换">
+      <button
+        v-for="t in viewTabs"
+        :key="t.id"
+        type="button"
+        role="tab"
+        class="gis-tab"
+        :class="{ 'is-active': view === t.id }"
+        :aria-selected="view === t.id"
+        @click="setView(t.id)"
+      >
+        <span class="gis-tab-label">{{ t.label }}</span>
+        <span class="gis-tab-tag">{{ t.tag }}</span>
+      </button>
+      <div class="gis-switch-meta">
+        <span><b>{{ station.station.project?.totalCapacityMw || '—' }}</b> MW 工程总装机</span>
+        <span><b>{{ projected.length }}</b> 方阵</span>
+        <span><b>{{ station.strings.length }}</b> 路组串</span>
+      </div>
+    </div>
+
+    <!-- 视图一：GIS 场区态势 + 移动导航 -->
+    <div v-show="view === 'gis'" class="pv-grid gis-main">
       <!-- 场区 GIS 态势：与旧版 gisMap 相同的示意图层与坐标 -->
-      <pv-panel-card class="pv-col-8 gis-map-card" :class="{ 'pv-map-expanded': station.bigMap }" title="场区 GIS 态势" tag="GeoJSON/SVG 示意 · 支持 WMS/3D Tiles 替换">
+      <pv-panel-card class="pv-col-8 gis-map-card" :class="{ 'pv-map-expanded': station.bigMap }" title="场区 GIS 态势" tag="SVG 示意 · 待测绘">
         <template #extra>
           <el-button size="small" @click="station.bigMap = !station.bigMap">{{ station.bigMap ? '退出全屏' : '放大地图' }}</el-button>
         </template>
@@ -73,7 +93,7 @@
               <path class="road-cable" d="M382,70 L382,430" />
             </template>
 
-<!-- 方阵：按场地米制坐标等比投影；5×3 小板格，断路目标板行 3 列 2 标红；点击选中方阵 -->
+            <!-- 方阵：按场地米制坐标等比投影；5×3 小板格，断路目标板行 3 列 2 标红；点击选中方阵 -->
             <g v-for="a in projected" :key="a.id" style="cursor: pointer" @click="selectArea(a.id)">
               <rect class="zone-shadow" :x="a.x + 3" :y="a.y + 5" :width="a.w" :height="a.h" rx="10" />
               <rect
@@ -90,7 +110,7 @@
                   :key="a.id + '-r' + r + '-c' + c"
                   class="cell"
                   :class="{ 'cell-hot': a.id === map.targetId && a.status === 'fault' && r === 3 && c === 2 }"
-:x="a.x + 14 + (c - 1) * ((a.w - 28) / 3)"
+                  :x="a.x + 14 + (c - 1) * ((a.w - 28) / 3)"
                   :y="a.y + Math.min(52, a.h * 0.42) + (r - 1) * Math.max(7, (a.h - Math.min(52, a.h * 0.42) - 12) / 5)"
                   :width="(a.w - 28) / 3 - 6"
                   height="7"
@@ -101,71 +121,71 @@
 
             <!-- 方阵上方的展示图层不参与命中，避免装饰元素挡住方阵点击 -->
             <g class="map-overlay">
-            <!-- 多期巡检变化：新增/复发/状态变化角标，与分析报告页的基准/本期选择联动 -->
-            <template v-if="station.gisLayers.compare">
-              <g v-for="a in projected" :key="'chg-' + a.id" class="change-badge">
-                <template v-if="changeOf(a.id)">
-                  <circle class="change-dot" :class="'change-' + changeKind(a.id)" :cx="a.x + a.w - 11" :cy="a.y + 11" r="9" />
-                  <text class="change-icon" :x="a.x + a.w - 11" :y="a.y + 15">{{ changeIcon(a.id) }}</text>
+              <!-- 多期巡检变化：新增/复发/状态变化角标，与分析报告页的基准/本期选择联动 -->
+              <template v-if="station.gisLayers.compare">
+                <g v-for="a in projected" :key="'chg-' + a.id" class="change-badge">
+                  <template v-if="changeOf(a.id)">
+                    <circle class="change-dot" :class="'change-' + changeKind(a.id)" :cx="a.x + a.w - 11" :cy="a.y + 11" r="9" />
+                    <text class="change-icon" :x="a.x + a.w - 11" :y="a.y + 15">{{ changeIcon(a.id) }}</text>
+                  </template>
+                </g>
+              </template>
+
+              <!-- 导入的 GeoJSON 叠加层：点/线/面按经纬度包围盒投影 -->
+              <g class="geojson-layer">
+                <template v-for="(f, i) in map.overlay" :key="'geo-' + i">
+                  <circle v-if="f.type === 'Point'" class="geo-point" :cx="f.x" :cy="f.y" r="5" />
+                  <path v-else-if="f.type === 'LineString'" class="geo-line" :d="f.d" />
+                  <template v-else>
+                    <path v-for="(d, j) in f.rings" :key="'geo-' + i + '-' + j" class="geo-ring" :d="d" />
+                  </template>
                 </template>
               </g>
-            </template>
 
-            <!-- 导入的 GeoJSON 叠加层：点/线/面按经纬度包围盒投影 -->
-            <g class="geojson-layer">
-              <template v-for="(f, i) in map.overlay" :key="'geo-' + i">
-                <circle v-if="f.type === 'Point'" class="geo-point" :cx="f.x" :cy="f.y" r="5" />
-                <path v-else-if="f.type === 'LineString'" class="geo-line" :d="f.d" />
+              <!-- 巡检/导航航线（黄线：地面路线随道路状态；青线：无人机航线与机器人位置） -->
+              <polyline v-if="station.gisLayers.route && station.road !== 2" class="nav-route-line" :points="map.routePoints" />
+
+              <!-- 缺陷热力 -->
+              <template v-if="station.gisLayers.heat && map.isDust">
+                <ellipse v-for="(e, i) in map.dustAreas" :key="'dust-' + i" fill="url(#pvDust)" :cx="e.cx" :cy="e.cy" rx="92" ry="58" />
+              </template>
+              <template v-else-if="station.gisLayers.heat && (map.faultString || map.defect)">
+                <circle fill="url(#pvHeat)" :cx="map.tx + 72" :cy="map.ty + 78" r="58" />
+                <circle class="pv-gis-pulse pulse-dot" :cx="map.tx + 72" :cy="map.ty + 78" r="10" />
+              </template>
+              <g v-if="station.gisLayers.heat && map.defect">
+                <rect class="heat-label-bg" :x="map.labelX" :y="map.labelY - 17" :width="map.labelW" height="24" rx="7" />
+                <text class="heat-label" :x="map.labelX + 9" :y="map.labelY"><title>{{ map.heatLabel }}</title>{{ map.heatLabel }}</text>
+              </g>
+
+              <template v-if="station.gisLayers.route">
+                <path class="nav-drone-line" :d="`M690,365 Q${(map.dx + map.tx) / 2},${Math.min(map.dy, map.ty) - 58} ${map.tx + 72},${map.ty + 78}`" />
+                <circle class="nav-drone-dot" :cx="map.dx" :cy="map.dy" r="6" />
+              </template>
+
+              <!-- 机巢（米制模式取 site.json 真实位置）/ 升压站 / 班组 -->
+              <template v-if="station.gisLayers.devices">
+                <template v-if="layout.mode === 'metric' && layout.docks?.length">
+                  <g v-for="d in layout.docks" :key="d.id">
+                    <rect class="dev-nest" :x="d.xy[0] - 28" :y="d.xy[1] - 14" width="56" height="30" rx="8" />
+                    <text class="dev-nest-text" :x="d.xy[0] - 20" :y="d.xy[1] + 6">{{ d.id }} 机巢</text>
+                  </g>
+                </template>
                 <template v-else>
-                  <path v-for="(d, j) in f.rings" :key="'geo-' + i + '-' + j" class="geo-ring" :d="d" />
+                  <g>
+                    <rect class="dev-nest" x="650" y="330" width="76" height="46" rx="10" />
+                    <text class="dev-nest-text" x="664" y="358">机巢02</text>
+                  </g>
                 </template>
-              </template>
-            </g>
-
-            <!-- 巡检/导航航线（黄线：地面路线随道路状态；青线：无人机航线与机器人位置） -->
-            <polyline v-if="station.gisLayers.route && station.road !== 2" class="nav-route-line" :points="map.routePoints" />
-
-            <!-- 缺陷热力 -->
-            <template v-if="station.gisLayers.heat && map.isDust">
-              <ellipse v-for="(e, i) in map.dustAreas" :key="'dust-' + i" fill="url(#pvDust)" :cx="e.cx" :cy="e.cy" rx="92" ry="58" />
-            </template>
-            <template v-else-if="station.gisLayers.heat && (map.faultString || map.defect)">
-              <circle fill="url(#pvHeat)" :cx="map.tx + 72" :cy="map.ty + 78" r="58" />
-              <circle class="pv-gis-pulse pulse-dot" :cx="map.tx + 72" :cy="map.ty + 78" r="10" />
-            </template>
-            <g v-if="station.gisLayers.heat && map.defect">
-              <rect class="heat-label-bg" :x="map.labelX" :y="map.labelY - 17" :width="map.labelW" height="24" rx="7" />
-              <text class="heat-label" :x="map.labelX + 9" :y="map.labelY"><title>{{ map.heatLabel }}</title>{{ map.heatLabel }}</text>
-            </g>
-
-            <template v-if="station.gisLayers.route">
-              <path class="nav-drone-line" :d="`M690,365 Q${(map.dx + map.tx) / 2},${Math.min(map.dy, map.ty) - 58} ${map.tx + 72},${map.ty + 78}`" />
-              <circle class="nav-drone-dot" :cx="map.dx" :cy="map.dy" r="6" />
-            </template>
-
-            <!-- 机巢（米制模式取 site.json 真实位置）/ 升压站 / 班组 -->
-            <template v-if="station.gisLayers.devices">
-              <template v-if="layout.mode === 'metric' && layout.docks?.length">
-                <g v-for="d in layout.docks" :key="d.id">
-                  <rect class="dev-nest" :x="d.xy[0] - 28" :y="d.xy[1] - 14" width="56" height="30" rx="8" />
-                  <text class="dev-nest-text" :x="d.xy[0] - 20" :y="d.xy[1] + 6">{{ d.id }} 机巢</text>
-                </g>
-              </template>
-              <template v-else>
                 <g>
-                  <rect class="dev-nest" x="650" y="330" width="76" height="46" rx="10" />
-                  <text class="dev-nest-text" x="664" y="358">机巢02</text>
+                  <rect class="dev-sub" x="322" y="392" width="112" height="34" rx="8" />
+                  <text class="dev-sub-text" x="338" y="414">升压站/机器人</text>
+                </g>
+                <g>
+                  <rect class="dev-team" x="70" y="410" width="82" height="28" rx="8" />
+                  <text class="dev-team-text" x="86" y="429">运维一班</text>
                 </g>
               </template>
-              <g>
-                <rect class="dev-sub" x="322" y="392" width="112" height="34" rx="8" />
-                <text class="dev-sub-text" x="338" y="414">升压站/机器人</text>
-              </g>
-              <g>
-                <rect class="dev-team" x="70" y="410" width="82" height="28" rx="8" />
-                <text class="dev-team-text" x="86" y="429">运维一班</text>
-              </g>
-            </template>
             </g>
           </svg>
           <div v-if="cursorLonLat" class="geo-cursor">
@@ -175,49 +195,50 @@
 
         <div class="pv-legend gis-legend">
           <span class="legend-group-title">业务状态</span>
-          <span class="normal">正常方阵 · 模型状态</span>
+          <span class="normal">正常方阵</span>
           <span class="warning">积灰预警 · 模拟</span>
           <span class="fault">故障热斑 · 模拟</span>
+          <span class="route-key">导航路线</span>
           <template v-if="station.gisLayers.compare && station.inspectionChangeByArray.size">
             <span class="change-legend"><i class="change-key change-key-new">!</i>新增</span>
             <span class="change-legend"><i class="change-key change-key-relapse">↻</i>复发</span>
             <span class="change-legend"><i class="change-key change-key-shift">~</i>状态变化</span>
           </template>
-          <span class="legend-group-title is-demo">演示示意图层</span>
-          <span class="nest">机巢 / 机器人示意</span>
-          <span class="soft">软基 / 围栏示意</span>
+          <span class="legend-group-title is-demo">演示图层</span>
+          <span class="nest">机巢 / 机器人</span>
+          <span class="soft">软基 / 围栏</span>
         </div>
-        <p v-if="station.gisLayers.compare && station.inspectionChangeRows.length" class="pv-note coord-note">
-          多期对比：{{ compareLabel }}　<el-button link type="primary" @click="router.push('/analysis/report')">更改批次 ↗</el-button>
-        </p>
-        <p class="pv-note coord-note">
-          <b>场区布局待测绘校准。</b> 当前 ENU 坐标 {{ ctx?.site?.siteId || 'KQ-SIM' }} / {{ ctx?.site?.siteRevision || 'sim-01' }} 仅用于巡检算法回放，不能用于现场导航或作业派发。工程总装机 {{ station.station.project?.totalCapacityMw || '—' }} MW。
-          <template v-if="ctxError">场地上下文状态：{{ ctxError }}。</template>
-        </p>
+
+        <div class="gis-map-foot">
+          <p v-if="station.gisLayers.compare && station.inspectionChangeRows.length" class="pv-note">
+            多期对比：{{ compareLabel }}
+            <el-button link type="primary" size="small" @click="router.push('/analysis/report')">更改批次 ↗</el-button>
+          </p>
+          <p class="pv-note">
+            <b>待测绘校准</b> · ENU {{ ctx?.site?.siteId || 'KQ-SIM' }} / {{ ctx?.site?.siteRevision || 'sim-01' }} 仅用于算法回放，不可用于现场导航或作业派发
+            <template v-if="ctxError"> · {{ ctxError }}</template>
+          </p>
+          <p class="pv-note gis-terrain-note">
+            <span class="gis-note-key">软基区</span>无人机覆盖 · 地面人员走硬化道路 · 轨道机器人与重型车禁入
+          </p>
+        </div>
       </pv-panel-card>
 
-      <!-- 右侧：移动导航 / 图层控制 / 复杂地形提示 -->
-      <div class="pv-col-4 pv-stack">
-        <pv-panel-card title="异常与作业范围">
-          <el-checkbox-group v-model="selectedAreas" class="area-select" @change="onAreasChange"><el-checkbox v-for="a in projected" :key="a.id" :value="a.id">{{a.id}}</el-checkbox></el-checkbox-group>
-          <el-button size="small" type="primary" @click="station.createMission('inspect',selectedAreas.join('-')||station.targetArray)">按选定范围生成巡检任务</el-button>
-          <p class="pv-note">已选 {{selectedAreas.length}} 个方阵；地图高亮与当前作业范围联动。</p>
-        </pv-panel-card>
-        <pv-panel-card v-if="selectedArea" title="方阵详情" :tag="selectedArea.id">
-          <div class="zone-detail-status" :class="'status-' + selectedArea.status">
-            <span class="zone-status-mark" aria-hidden="true">{{ selectedArea.status === 'fault' ? '!' : selectedArea.status === 'warning' ? '△' : '✓' }}</span>
-            <b>{{ statusName(selectedArea.status) }}</b>
-            <span>{{ selectedArea.stringCount }} 路组串 · {{ stringsOf(selectedArea.id).filter(s => s.status === 'fault').length }} 路故障 · {{ stringsOf(selectedArea.id).filter(s => s.status === 'warning').length }} 路预警</span>
+      <!-- 右侧：移动导航 / 作业范围 / 图层 / 遥感 -->
+      <div class="pv-col-4 pv-stack gis-side">
+        <pv-panel-card title="移动导航" tag="演示路线">
+          <template #extra>
+            <el-button link type="primary" size="small" @click="router.push('/diagnosis/mobile')">移动端 ↗</el-button>
+          </template>
+          <div class="nav-hero">
+            <div class="nav-distance" :class="{ 'is-off': nav.distanceM == null }">
+              {{ nav.distanceM ?? '—' }}<small v-if="nav.distanceM != null">m</small>
+            </div>
+            <div class="nav-meta">
+              <b>{{ nav.etaMin != null ? `约 ${nav.etaMin} 分钟` : '路线中断' }}</b>
+              <span>{{ nav.distanceM != null ? '车辆 + 步行' : '等待人工确认' }}</span>
+            </div>
           </div>
-          <div class="zone-detail-kv"><span>异常范围</span><b>{{ areaIssueText }}</b></div>
-          <div class="zone-detail-kv"><span>巡检变化</span><b>{{ station.inspectionChangeByArray.get(selectedArea.id)?.change || '无可比变化记录' }}</b></div>
-          <p class="pv-note">当前状态来自模拟运行台账；方阵坐标为待测绘校准的演示布局。</p>
-          <el-button size="small" type="primary" plain @click="station.openZone(selectedArea.id)">查看组串监测 →</el-button>
-        </pv-panel-card>
-        <pv-panel-card title="演示导航路线" tag="非现场导航">
-          <div class="asset-notice pv-note">{{ station.assetBook?.notice }}</div>
-          <div class="nav-distance">{{ nav.distanceM ?? 1260 }}<small>m</small></div>
-          <div class="pv-note nav-eta">预计 {{ nav.etaMin ?? 18 }} 分钟 · 车辆+步行</div>
           <div class="pv-kv nav-kv">
             <div class="pv-kv-key">路线</div>
             <div>{{ nav.route }}</div>
@@ -227,65 +248,125 @@
             <div class="pv-kv-key">设备/区域</div>
             <div>{{ deviceCode }}</div>
           </div>
-<el-button type="primary" class="nav-btn" @click="pushNavigation">查看沙盘路线</el-button>
-          <el-button v-if="layout.mode === 'metric'" class="nav-btn" @click="exportExtent">导出场区范围 GeoJSON</el-button>
-          <p class="pv-note nav-boundary">真实工程道路、机巢和方阵经纬度待测绘接入；此路线仅用于交互演示，不可用于现场导航。</p>
-          <p class="pv-note">{{ coordinateNote }}</p>
+          <div class="gis-actions">
+            <el-button type="primary" :disabled="nav.distanceM == null" @click="pushNavigation">在沙盘查看</el-button>
+            <el-button v-if="layout.mode === 'metric'" @click="exportExtent">导出范围 GeoJSON</el-button>
+          </div>
+          <p class="pv-note nav-boundary">演示路线，不可用于现场导航；真实路网待测绘接入。</p>
         </pv-panel-card>
 
-        <pv-panel-card v-if="remoteNdvi" title="遥感筛查 · NDVI" :tag="remoteNdvi.datetime?.slice(0, 10)">
-          <div class="remote-grid">
-            <div v-for="a in remoteNdvi.arrays" :key="a.arrayId" class="remote-row" :class="{ warn: a.review }">
-              <b>{{ a.arrayId }}</b>
-              <span class="pv-mono">{{ a.ndvi == null ? '—' : a.ndvi }}</span>
-              <span class="pv-note">{{ (a.validFraction * 100).toFixed(0) }}% 有效</span>
-              <el-tag v-if="a.review" size="small" type="warning" effect="light">复核</el-tag>
-            </div>
+        <pv-panel-card title="作业范围" :tag="`已选 ${selectedAreas.length} / ${projected.length}`">
+          <template #extra>
+            <el-button link type="primary" size="small" :disabled="!selectedAreas.length" @click="dispatchScope">生成巡检任务</el-button>
+          </template>
+          <div class="area-pills" role="group" aria-label="作业范围方阵">
+            <button
+              v-for="a in projected"
+              :key="a.id"
+              type="button"
+              class="area-pill"
+              :class="[`tone-${a.status || 'normal'}`, { 'is-on': selectedAreas.includes(a.id), 'is-active': selectedArea?.id === a.id }]"
+              :aria-pressed="selectedAreas.includes(a.id)"
+              @click="toggleArea(a.id)"
+            >
+              <i class="area-dot" aria-hidden="true"></i>{{ a.id }}
+            </button>
           </div>
-          <p class="pv-note">
-            {{ remoteNdvi.sceneId }} · 云量 {{ remoteNdvi.cloudCover }}% · {{ remoteNdvi.scaleM }}m
-            <template v-if="remoteNdvi.stale">· <b>影像已过期（{{ remoteNdvi.ageDays }} 天），仅保留底图</b></template>
-          </p>
-          <p class="pv-note">{{ remoteNdvi.reference }}。NDVI 仅作植被遮挡区域筛查，不能单独判定积灰或熔断，也不代表库布其工程实测。</p>
-          <img v-if="remoteNdvi.overviewUrl" :src="remoteNdvi.overviewUrl" class="remote-thumb" alt="卫星真彩概览（伪彩示意）" />
-          <p class="pv-note">{{ remoteNdvi.attribution }}</p>
+
+          <template v-if="selectedArea">
+            <div class="zone-detail-status" :class="'status-' + selectedArea.status">
+              <span class="zone-status-mark" aria-hidden="true">{{ selectedArea.status === 'fault' ? '!' : selectedArea.status === 'warning' ? '△' : '✓' }}</span>
+              <b>{{ selectedArea.id }} · {{ statusName(selectedArea.status) }}</b>
+              <span>{{ selectedArea.stringCount }} 路组串 · {{ faultCount }} 故障 · {{ warnCount }} 预警</span>
+            </div>
+            <div class="zone-detail-kv"><span>异常范围</span><b>{{ areaIssueText }}</b></div>
+            <div class="zone-detail-kv"><span>巡检变化</span><b>{{ station.inspectionChangeByArray.get(selectedArea.id)?.change || '无可比变化记录' }}</b></div>
+            <div class="zone-detail-foot">
+              <span class="pv-note">模拟台账 · 坐标待测绘</span>
+              <el-button link type="primary" size="small" @click="station.openZone(selectedArea.id)">查看组串监测 →</el-button>
+            </div>
+          </template>
         </pv-panel-card>
 
         <pv-panel-card title="图层控制">
-          <div class="layer-list">
-<b class="layer-group-title">业务数据</b>
-            <el-checkbox v-model="station.gisLayers.heat" label="模拟缺陷热力" />
-            <el-checkbox v-model="station.gisLayers.compare" label="多期档案变化角标" />
-            <el-checkbox v-if="remoteNdvi" v-model="station.gisLayers.ndvi" label="遥感 NDVI 提示（辅助）" />
-            <b class="layer-group-title is-demo">演示示意（非测绘数据）</b>
-            <el-checkbox v-model="station.gisLayers.terrain" label="地形/沙地纹理示意" />
-            <el-checkbox v-model="station.gisLayers.roads" label="道路与线缆示意" />
-            <el-checkbox v-model="station.gisLayers.route" label="模拟巡检/导航航线" />
-            <el-checkbox v-model="station.gisLayers.devices" label="机巢/机器人位置示意" />
-            <el-checkbox v-model="station.gisLayers.fence" label="软基/围栏风险示意" />
+          <div class="layer-grid">
+            <div class="layer-group">
+              <b class="layer-group-title">业务图层</b>
+              <el-checkbox v-model="station.gisLayers.heat" label="缺陷热力" />
+              <el-checkbox v-model="station.gisLayers.compare" label="多期变化角标" />
+              <el-checkbox v-if="remoteNdvi" v-model="station.gisLayers.ndvi" label="NDVI 提示（辅助）" />
+            </div>
+            <div class="layer-group">
+              <b class="layer-group-title">演示图层</b>
+              <el-checkbox v-model="station.gisLayers.terrain" label="地形/沙地纹理" />
+              <el-checkbox v-model="station.gisLayers.roads" label="道路与线缆" />
+              <el-checkbox v-model="station.gisLayers.route" label="巡检/导航航线" />
+              <el-checkbox v-model="station.gisLayers.devices" label="机巢/机器人位置" />
+              <el-checkbox v-model="station.gisLayers.fence" label="软基/围栏风险" />
+            </div>
           </div>
-          <el-upload
-            v-hasPermi="['gis:import']"
-            class="geo-upload"
-            :auto-upload="false"
-            :show-file-list="false"
-            accept=".geojson,.json,application/geo+json"
-            :on-change="onFile"
-          >
-            <el-button>导入 GeoJSON</el-button>
-          </el-upload>
-          <div class="pv-note geo-note">
-            <template v-if="station.gis.geoJsonName">已导入：{{ station.gis.geoJsonName }}（{{ station.gis.geoJson?.features?.length || 0 }} 个要素）</template>
-            <template v-else>导入的 GeoJSON 作为独立空间图层叠加显示；当前底图仍是演示布局。</template>
+          <div class="layer-foot">
+            <el-upload
+              v-hasPermi="['gis:import']"
+              class="geo-upload"
+              :auto-upload="false"
+              :show-file-list="false"
+              accept=".geojson,.json,application/geo+json"
+              :on-change="onFile"
+            >
+              <el-button size="small">导入 GeoJSON</el-button>
+            </el-upload>
+            <span class="pv-note geo-note">
+              <template v-if="station.gis.geoJsonName">已导入：{{ station.gis.geoJsonName }}（{{ station.gis.geoJson?.features?.length || 0 }} 个要素）</template>
+              <template v-else>叠加显示，底图仍为演示布局</template>
+            </span>
           </div>
         </pv-panel-card>
 
-        <pv-panel-card title="复杂地形提示">
-          <p class="pv-note">
-            沙漠软基区不建议轨道机器人和重型巡检车直接进入；系统优先使用无人机面覆盖，地面人员按推荐硬化道路到达检修点，清洁机器人仅进入已确认承载通道。
+        <pv-panel-card v-if="remoteNdvi" title="遥感筛查" tag="NDVI 辅助">
+          <div class="remote-grid">
+            <div v-for="a in remoteNdvi.arrays" :key="a.arrayId" class="remote-row" :class="{ warn: a.review }">
+              <b>{{ a.arrayId }}</b>
+              <span class="pv-mono">{{ a.ndvi == null ? '—' : Number(a.ndvi).toFixed(3) }}</span>
+              <span class="remote-valid">{{ (a.validFraction * 100).toFixed(0) }}% 有效</span>
+              <el-tag v-if="a.review" size="small" type="warning" effect="light">复核</el-tag>
+            </div>
+          </div>
+          <p class="pv-note remote-line">
+            {{ remoteNdvi.sceneId }} · 云量 {{ remoteNdvi.cloudCover }}% · {{ remoteNdvi.scaleM }}m
+            <template v-if="remoteNdvi.stale"> · <b>影像过期 {{ remoteNdvi.ageDays }} 天</b></template>
           </p>
+          <p class="pv-note remote-line">公开参考区，仅作植被遮挡辅助筛查，不判定积灰/熔断，非库布其实测。</p>
+          <img v-if="remoteNdvi.overviewUrl" :src="remoteNdvi.overviewUrl" class="remote-thumb" alt="卫星真彩概览（伪彩示意）" />
+          <p class="pv-note remote-attr">{{ remoteNdvi.attribution }}</p>
         </pv-panel-card>
       </div>
+    </div>
+
+    <!-- 视图二：库布其空地协同三维双光巡检工作台（同源内嵌 /sim/real-station?embed=1） -->
+    <div v-show="view === 'dual'" class="gis-dual-wrap">
+      <pv-panel-card class="gis-dual-card" :class="{ 'is-full': dualFull }" title="空地协同三维双光巡检工作台">
+        <template #tags>
+          <el-tag size="small" type="warning" effect="plain">公开遥感估算布局 · 仿真</el-tag>
+        </template>
+        <template #extra>
+          <el-button size="small" @click="reloadDual">刷新</el-button>
+          <el-button size="small" @click="toggleDualFull">{{ dualFull ? '退出全屏' : '全屏' }}</el-button>
+          <el-button size="small" tag="a" href="/sim/real-station" target="_blank" rel="noopener">新窗口 ↗</el-button>
+        </template>
+        <div class="gis-dual-body">
+          <div v-if="!dualLoaded" class="gis-dual-loading">正在加载三维双光工作台…</div>
+          <iframe
+            v-if="dualMounted"
+            :key="dualKey"
+            ref="dualFrame"
+            class="gis-dual-frame"
+            :src="dualSrc"
+            title="库布其空地协同三维双光巡检工作台"
+            @load="onDualLoad"
+          ></iframe>
+        </div>
+      </pv-panel-card>
     </div>
   </div>
 </template>
@@ -303,14 +384,120 @@ import { enuToLonLat, siteProjection, projectToEnu, siteExtentGeoJson } from '@/
 
 const station = useStationStore()
 const router = useRouter()
-const selectedAreas=ref([])
-const selectedAreaId=ref('')
+const route = useRoute()
+
+/* ---------- 视图切换：GIS 场区态势 / 空地协同三维双光巡检 ---------- */
+const viewTabs = [
+  { id: 'gis', label: 'GIS 场区态势', tag: '2D · 示意' },
+  { id: 'dual', label: '三维双光巡检', tag: '3D · 仿真' }
+]
+const view = ref(route.query.view === 'dual' ? 'dual' : 'gis')
+
+/** 三维双光工作台按需挂载，切换视图后保持实例；?embed=1 让工作台隐藏重复标题与底部长说明 */
+const dualSrc = '/sim/real-station?embed=1'
+const dualMounted = ref(view.value === 'dual')
+const dualLoaded = ref(false)
+const dualKey = ref(0)
+const dualFull = ref(false)
+const dualFrame = ref(null)
+let dualObs = null
+let dualRaf = 0
+let dualLastH = 0
+let dualFitTicks = 0
+
+function setView(next) {
+  if (next === view.value) return
+  view.value = next
+  if (next === 'dual') {
+    dualMounted.value = true
+    station.bigMap = false
+    nextTick(() => scheduleDualFit())
+  }
+  const query = { ...route.query }
+  if (next === 'dual') query.view = 'dual'
+  else delete query.view
+  router.replace({ query }).catch(() => {})
+}
+
+watch(() => route.query.view, v => {
+  const next = v === 'dual' ? 'dual' : 'gis'
+  if (next === view.value) return
+  view.value = next
+  if (next === 'dual') {
+    dualMounted.value = true
+    station.bigMap = false
+    nextTick(() => scheduleDualFit())
+  }
+})
+
+function scheduleDualFit() {
+  if (dualRaf) return
+  dualRaf = requestAnimationFrame(() => {
+    dualRaf = 0
+    fitDualFrame()
+  })
+}
+
+/** 内嵌高度随工作台内容自适应，避免出现双层纵向滚动条 */
+function fitDualFrame() {
+  const frame = dualFrame.value
+  if (!frame || dualFull.value) return
+  try {
+    const doc = frame.contentDocument
+    if (!doc?.body) return
+    const h = Math.ceil(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight))
+    if (h < 320 || Math.abs(h - dualLastH) < 4 || dualFitTicks >= 12) return
+    dualFitTicks += 1
+    dualLastH = h
+    frame.style.height = `${Math.max(780, h)}px`
+  } catch {
+    /* 仅同源页面可自适应高度；失败时保留默认高度 */
+  }
+}
+
+function onDualLoad() {
+  dualLoaded.value = true
+  dualLastH = 0
+  dualFitTicks = 0
+  const frame = dualFrame.value
+  try {
+    const doc = frame?.contentDocument
+    if (doc) {
+      doc.documentElement.classList.add('embed')
+      if (dualObs) dualObs.disconnect()
+      dualObs = new ResizeObserver(scheduleDualFit)
+      dualObs.observe(doc.documentElement)
+    }
+  } catch {
+    /* 忽略跨域场景 */
+  }
+  nextTick(() => scheduleDualFit())
+}
+
+function reloadDual() {
+  dualLoaded.value = false
+  dualLastH = 0
+  dualFitTicks = 0
+  dualKey.value += 1
+}
+
+function toggleDualFull() {
+  dualFull.value = !dualFull.value
+  if (!dualFull.value) {
+    dualLastH = 0
+    dualFitTicks = 0
+    nextTick(() => scheduleDualFit())
+  }
+}
+
+const selectedAreas = ref([])
+const selectedAreaId = ref('')
 const ctx = ref(null)
 const ctxError = ref('')
 const compareLabel = computed(() => {
-  const rows=station.inspectionHistoryRows
-  const older=rows.find(x=>x.id===station.inspectionCompare.olderId)
-  const newer=rows.find(x=>x.id===station.inspectionCompare.newerId)
+  const rows = station.inspectionHistoryRows
+  const older = rows.find(x => x.id === station.inspectionCompare.olderId)
+  const newer = rows.find(x => x.id === station.inspectionCompare.newerId)
   return older && newer ? `${older.ts} → ${newer.ts}` : '未选择可比较批次'
 })
 
@@ -359,20 +546,48 @@ const projected = computed(() => {
 
 const selectedArea = computed(() => projected.value.find(a => a.id === selectedAreaId.value) || projected.value.find(a => a.id === station.zone) || projected.value[0] || null)
 const stringsOf = arrayId => station.stringsOf(arrayId)
-const defectForArea = computed(() => station.defects.find(d => String(d.arrayId || '').split(/[/-]/).includes(selectedArea.value?.id) && !['已关闭','已分区'].includes(d.status)))
+const selectedAreaStrings = computed(() => selectedArea.value ? stringsOf(selectedArea.value.id) : [])
+const faultCount = computed(() => selectedAreaStrings.value.filter(s => s.status === 'fault').length)
+const warnCount = computed(() => selectedAreaStrings.value.filter(s => s.status === 'warning').length)
+const defectForArea = computed(() => station.defects.find(d => String(d.arrayId || '').split(/[/-]/).includes(selectedArea.value?.id) && !['已关闭', '已分区'].includes(d.status)))
 const alarmForArea = computed(() => station.activeAlarms.find(a => {
   const location = String(a.location || a.stringId || a.zone || '')
   return location.includes(selectedArea.value?.id)
 }))
 const areaIssueText = computed(() => defectForArea.value?.type || alarmForArea.value?.title || '当前无关联缺陷或活动告警')
+
+/** 场地坐标刷新后清理失效的作业范围；默认不预选方阵，保持“派发复核航线”沿用当前缺陷目标 */
+watch(projected, list => {
+  const ids = new Set(list.map(a => a.id))
+  selectedAreas.value = selectedAreas.value.filter(id => ids.has(id))
+  if (selectedAreaId.value && !ids.has(selectedAreaId.value)) selectedAreaId.value = ''
+})
+
 function selectArea(id) {
   selectedAreaId.value = id
   selectedAreas.value = selectedAreas.value.includes(id) ? selectedAreas.value : [...selectedAreas.value, id]
   station.zone = id
 }
-function onAreasChange(ids) {
-  if (!ids.includes(selectedAreaId.value)) selectedAreaId.value = ids[0] || ''
-  if (selectedAreaId.value) station.zone = selectedAreaId.value
+
+function toggleArea(id) {
+  const has = selectedAreas.value.includes(id)
+  selectedAreas.value = has ? selectedAreas.value.filter(x => x !== id) : [...selectedAreas.value, id]
+  if (!has) {
+    selectedAreaId.value = id
+    station.zone = id
+  } else if (selectedAreaId.value === id) {
+    selectedAreaId.value = selectedAreas.value[0] || ''
+    if (selectedAreaId.value) station.zone = selectedAreaId.value
+  }
+}
+
+function dispatchRoute() {
+  station.createMission('inspect', selectedAreas.value.join('-') || (isDust.value ? 'A05-A06' : station.targetArray))
+}
+
+function dispatchScope() {
+  if (!selectedAreas.value.length) return
+  station.createMission('inspect', selectedAreas.value.join('-'))
 }
 
 const STATUS_NAMES = { normal: '正常', warning: '预警', fault: '故障' }
@@ -464,13 +679,13 @@ const overlay = computed(() => {
 
 /** 与旧版 gisMap 一致的目标解算：缺陷 → 方阵 → 在飞任务进度 → 航线坐标与热力标签 */
 const map = computed(() => {
-  const open = station.defects.filter(d => !['已关闭','已分区'].includes(d.status))
+  const open = station.defects.filter(d => !['已关闭', '已分区'].includes(d.status))
   const defect = open.find(d => d.id === station.selectedDefect) || open[0] || null
   const faultString = station.strings.find(s => s.status === 'fault') || null
   const warningString = station.strings.find(s => s.status === 'warning') || null
   const isDust = defect ? defect.thermalKind === 'dust' : station.scenario.dust && !station.scenario.fuse
   const targetId = String(defect?.arrayId || '').match(/A\d{2}/)?.[0] || faultString?.arrayId || warningString?.arrayId || station.targetArray
-const target = projected.value.find(a => a.id === targetId) || projected.value[2]
+  const target = projected.value.find(a => a.id === targetId) || projected.value[2]
   if (!target) return null
   const activeMission = station.missions.find(
     m => ['飞行中', '执行中'].includes(m.status) && arrayCode(m.target, station.targetArray) === targetId
@@ -484,7 +699,7 @@ const target = projected.value.find(a => a.id === targetId) || projected.value[2
   const ty = target.y + target.h / 2
   const dx = sx + (tx - sx) * p
   const dy = sy + (ty - sy) * p
-  const heatLabel = isDust ? (station.scenario.dirty ?? station.dustAreas).join(' / ')+' 积灰' : station.target?.moduleLocation || '未映射'
+  const heatLabel = isDust ? (station.scenario.dirty ?? station.dustAreas).join(' / ') + ' 积灰' : station.target?.moduleLocation || '未映射'
   const labelTextWidth = [...heatLabel].reduce((width, ch) => width + (ch.charCodeAt(0) > 255 ? 11 : 6.4), 0)
   const labelW = Math.min(360, labelTextWidth * 1.32 + 20)
   const labelX = Math.max(10, Math.min(820 - labelW - 10, tx + 72 - labelW / 2))
@@ -576,8 +791,11 @@ function ndviFill(id, baseFill) {
   return 'rgba(74, 222, 128, 0.45)'
 }
 
+/** 在沙盘查看：确保航线图层开启并放大到全屏地图，直接看到路线高亮 */
 function pushNavigation() {
-  ElMessage.info(nav.value.route)
+  if (nav.value.distanceM == null) return
+  station.gisLayers.route = true
+  station.bigMap = true
 }
 
 async function onFile(file) {
@@ -589,18 +807,129 @@ async function onFile(file) {
   }
 }
 
-// Esc 退出地图全屏；keep-alive 切换页面时同步移除/恢复监听
+// Esc 退出全屏（三维双光全屏优先，其次地图全屏）；keep-alive 切换页面时同步移除/恢复监听
 function onKeydown(e) {
-  if (e.key === 'Escape' && station.bigMap) station.bigMap = false
+  if (e.key !== 'Escape') return
+  if (dualFull.value) {
+    toggleDualFull()
+  } else if (station.bigMap) {
+    station.bigMap = false
+  }
 }
 onMounted(() => window.addEventListener('keydown', onKeydown))
-onActivated(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
-onDeactivated(() => window.removeEventListener('keydown', onKeydown))
+onActivated(() => {
+  window.addEventListener('keydown', onKeydown)
+  try {
+    if (dualObs && dualFrame.value?.contentDocument) dualObs.observe(dualFrame.value.contentDocument.documentElement)
+  } catch { /* 忽略 */ }
+  if (view.value === 'dual') {
+    dualLastH = 0
+    dualFitTicks = 0
+    nextTick(() => scheduleDualFit())
+  }
+})
+onDeactivated(() => {
+  window.removeEventListener('keydown', onKeydown)
+  if (dualObs) dualObs.disconnect()
+  if (dualRaf) { cancelAnimationFrame(dualRaf); dualRaf = 0 }
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  if (dualObs) dualObs.disconnect()
+  if (dualRaf) cancelAnimationFrame(dualRaf)
+})
 </script>
 
 <style lang="scss" scoped>
-/* 鼠标经纬度读数：悬浮在地图右下角 */
+/* 页面字号层级：标题 18 / 正文数据 15 / 辅助 13 / 微注 12 / 指标数字 28，全部落到全局令牌 */
+.gis-page {
+  --gis-title: var(--pv-large);
+  --gis-body: var(--pv-size);
+  --gis-meta: var(--pv-small);
+  --gis-micro: var(--text-xs);
+  --gis-metric: var(--pv-number);
+}
+
+/* ---------- 一级入口：视图切换 ---------- */
+.gis-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.gis-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-regular);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color var(--transition-fast) var(--ease-in-out), background-color var(--transition-fast) var(--ease-in-out), color var(--transition-fast) var(--ease-in-out);
+
+  &:hover {
+    border-color: var(--color-primary);
+    color: var(--text-primary);
+  }
+
+  &.is-active {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--swatch-light);
+
+    .gis-tab-tag {
+      background: color-mix(in srgb, var(--swatch-light) 20%, transparent);
+      color: var(--swatch-light);
+    }
+  }
+}
+
+.gis-tab-label {
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.gis-tab-tag {
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: var(--gis-micro);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.gis-switch-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: var(--gis-meta);
+
+  b {
+    margin-right: 2px;
+    color: var(--text-primary);
+    font-size: var(--gis-body);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.gis-main {
+  align-items: start;
+}
+
+/* ---------- 地图 ---------- */
 .geo-cursor {
   position: absolute;
   right: 10px;
@@ -609,62 +938,39 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
   border-radius: var(--radius-sm);
   background: var(--bg-surface-2);
   font-family: var(--font-mono, monospace);
-  font-size: var(--text-xs);
+  font-size: var(--gis-micro);
   color: var(--text-secondary);
   pointer-events: none;
 }
 
-/* 地图容器需为定位父级 */
 .pv-map-scroll {
   position: relative;
 }
 
-/* 遥感筛查面板 */
-.remote-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.remote-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border-lighter);
-  border-radius: var(--radius-sm);
-  font-size: var(--pv-small);
-
-  b {
-    color: var(--text-primary);
-  }
-
-  .pv-note {
-    margin: 0;
-  }
-
-  &.warn {
-    border-color: var(--pv-warn, #f59e0b);
-  }
-}
-
-.remote-thumb {
-  display: block;
-  width: 100%;
-  max-height: 180px;
-  object-fit: cover;
-  border-radius: var(--radius-md);
-  margin-bottom: var(--space-2);
-  border: 1px solid var(--border-lighter);
-}
-
-/* ---------- 图例 ---------- */
 .gis-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  margin-top: var(--space-2);
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--gis-meta);
+
+  .legend-group-title {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-secondary);
+    font-size: var(--gis-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .legend-group-title::before { display: none; }
+
+  .legend-group-title.is-demo {
+    margin-left: var(--space-3);
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--border-base);
+  }
 
   .nest::before { background: var(--pv-ok); }
 
@@ -673,6 +979,16 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
     border: 1px solid var(--pv-warn);
     background: repeating-linear-gradient(45deg, var(--pv-warn) 0 3px, transparent 3px 6px);
   }
+
+  /* 导航路线：黄色虚线（与 SVG 路线同色） */
+  .route-key::before {
+    width: 16px;
+    height: 0;
+    border-top: 2px dashed var(--pv-warn);
+    border-radius: 0;
+    background: none;
+    vertical-align: 3px;
+  }
 }
 
 .change-legend {
@@ -680,7 +996,7 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
   align-items: center;
   gap: 5px;
   color: var(--text-secondary);
-  font-size: var(--pv-small);
+  font-size: var(--gis-meta);
 }
 
 .change-key {
@@ -689,16 +1005,41 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  color: #fff;
-  font-size: 11px;
+  color: var(--swatch-light);
+  font-size: var(--gis-micro);
   font-style: normal;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
-.change-key-new { background: #dc2626; }
-.change-key-relapse { background: #d97706; }
-.change-key-shift { background: #2563eb; }
+.change-key-new { background: var(--pv-danger); }
+.change-key-relapse { background: var(--pv-warn); }
+.change-key-shift { background: var(--pv-info); }
+
+.gis-map-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-lighter);
+
+  .pv-note {
+    margin: 0;
+    line-height: 1.6;
+  }
+}
+
+.gis-note-key {
+  display: inline-block;
+  margin-right: var(--space-2);
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--pv-warn-bg);
+  color: var(--pv-warn-edge);
+  font-size: var(--gis-micro);
+  font-weight: 600;
+}
 
 /* ---------- SVG 图层配色：全部走主题变量，亮暗主题均可读 ---------- */
 .pv-gis-svg {
@@ -749,7 +1090,7 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
   .fence-text {
     fill: var(--pv-danger);
-    font-size: 11px;
+    font-size: var(--gis-micro);
   }
 
   .road-main {
@@ -781,7 +1122,9 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
     fill-opacity: 0.55;
     stroke: var(--pv-info);
     stroke-opacity: 0.45;
-  }  .zone-warning {
+  }
+
+  .zone-warning {
     fill: var(--pv-warn-bg);
     fill-opacity: 0.5;
     stroke: var(--pv-warn);
@@ -795,17 +1138,17 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
     stroke-opacity: 0.7;
   }
 
-  .zone-selected { stroke:var(--pv-accent); stroke-width:4; stroke-opacity:1; }
+  .zone-selected { stroke: var(--pv-accent); stroke-width: 4; stroke-opacity: 1; }
 
   .zone-code {
     fill: var(--text-primary);
-    font-size: 15px;
-    font-weight: 800;
+    font-size: var(--gis-body);
+    font-weight: 600;
   }
 
   .zone-meta {
     fill: var(--text-secondary);
-    font-size: 14px;
+    font-size: var(--gis-micro);
   }
 
   .cell {
@@ -858,8 +1201,8 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
   .heat-label {
     fill: var(--pv-danger);
-    font-size: 11px;
-    font-weight: 700;
+    font-size: var(--gis-micro);
+    font-weight: 600;
   }
 
   .nav-drone-line {
@@ -882,8 +1225,8 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
   .dev-nest-text {
     fill: var(--pv-ok);
-    font-size: 12px;
-    font-weight: 700;
+    font-size: var(--gis-micro);
+    font-weight: 600;
   }
 
   .dev-sub {
@@ -895,7 +1238,7 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
   .dev-sub-text {
     fill: var(--text-primary);
-    font-size: 12px;
+    font-size: var(--gis-micro);
   }
 
   .dev-team {
@@ -907,56 +1250,139 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
   .dev-team-text {
     fill: var(--text-primary);
-    font-size: 11px;
+    font-size: var(--gis-micro);
   }
 
   .change-dot {
     stroke: var(--bg-surface);
     stroke-width: 2;
   }
-  .change-new { fill: #dc2626; }
-  .change-relapse { fill: #d97706; }
-  .change-shift { fill: #2563eb; }
+
+  .change-new { fill: var(--pv-danger); }
+  .change-relapse { fill: var(--pv-warn); }
+  .change-shift { fill: var(--pv-info); }
+
   .change-icon {
-    fill: #fff;
+    fill: var(--swatch-light);
     text-anchor: middle;
-    font-size: 12px;
-    font-weight: 800;
+    font-size: var(--gis-micro);
+    font-weight: 700;
     pointer-events: none;
   }
 }
 
-/* ---------- 移动导航 ---------- */
-.asset-notice {
+/* ---------- 右栏：移动导航 ---------- */
+.nav-hero {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
   margin-bottom: var(--space-2);
 }
 
 .nav-distance {
-  margin: var(--space-2) 0 var(--space-1);
-  font-size: 34px;
+  font-size: var(--gis-metric);
   font-weight: 700;
   line-height: 1;
+  letter-spacing: -0.5px;
   color: var(--pv-accent);
 
+  &.is-off { color: var(--text-secondary); }
+
   small {
-    margin-left: 5px;
-    font-size: var(--pv-small);
+    margin-left: 4px;
+    font-size: var(--gis-meta);
     font-weight: 400;
     color: var(--text-secondary);
   }
 }
 
-.nav-kv {
-  margin-top: var(--space-3);
+.nav-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  b {
+    color: var(--text-primary);
+    font-size: var(--gis-body);
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--text-secondary);
+    font-size: var(--gis-meta);
+  }
 }
 
-.nav-btn {
-  margin-top: var(--space-3);
+.nav-kv {
+  margin-top: var(--space-1);
+  font-size: var(--gis-meta);
+  line-height: 1.6;
 }
+
+.nav-boundary {
+  margin: var(--space-2) 0 0;
+  font-size: var(--gis-micro);
+}
+
+.gis-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+
+  .el-button + .el-button { margin-left: 0; }
+}
+
+/* ---------- 右栏：作业范围与方阵详情 ---------- */
+.area-pills {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.area-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-regular);
+  font-family: inherit;
+  font-size: var(--gis-meta);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast) var(--ease-in-out), background-color var(--transition-fast) var(--ease-in-out), color var(--transition-fast) var(--ease-in-out);
+
+  &:hover { border-color: var(--color-primary); }
+
+  &.is-on {
+    border-color: var(--pv-info);
+    background: var(--pv-info-bg);
+    color: var(--pv-info);
+  }
+
+  &.is-active { box-shadow: var(--shadow-focus); }
+}
+
+.area-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-info);
+}
+
+.area-pill.tone-warning .area-dot { background: var(--pv-warn); }
+.area-pill.tone-fault .area-dot { background: var(--pv-danger); }
 
 .zone-detail-status {
   display: grid;
-  grid-template-columns: 32px auto minmax(0, 1fr);
+  grid-template-columns: 28px auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3);
@@ -964,6 +1390,13 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
   border-radius: var(--radius-md);
   background: var(--bg-surface-2);
   color: var(--text-regular);
+  font-size: var(--gis-meta);
+
+  b {
+    color: var(--text-primary);
+    font-size: var(--gis-body);
+    font-weight: 600;
+  }
 
   &.status-warning { border-left: 4px dashed var(--pv-warn); }
   &.status-fault { border-left: 4px solid var(--pv-danger); background: var(--pv-danger-bg); }
@@ -973,12 +1406,13 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 .zone-status-mark {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: 2px solid currentColor;
   border-radius: 50%;
   color: var(--pv-ok);
-  font-weight: 800;
+  font-size: var(--gis-meta);
+  font-weight: 700;
 
   .zone-detail-status.status-warning & { color: var(--pv-warn); }
   .zone-detail-status.status-fault & { color: var(--pv-danger); }
@@ -986,32 +1420,195 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
 .zone-detail-kv {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: 72px minmax(0, 1fr);
   gap: var(--space-2);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border-lighter);
-  font-size: var(--pv-small);
+  font-size: var(--gis-meta);
 
   span { color: var(--text-secondary); }
-  b { color: var(--text-primary); overflow-wrap: anywhere; }
+  b { color: var(--text-primary); font-weight: 600; overflow-wrap: anywhere; }
 }
 
-/* ---------- 图层控制 ---------- */
-.layer-list {
+.zone-detail-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+
+  .pv-note { font-size: var(--gis-micro); }
+}
+
+/* ---------- 右栏：图层控制 ---------- */
+.layer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.layer-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
   align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
 }
 
-.area-select { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:12px; }
+.layer-group-title {
+  margin-bottom: 2px;
+  color: var(--text-secondary);
+  font-size: var(--gis-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
 
-.geo-upload {
-  display: block;
+.layer-grid :deep(.el-checkbox) {
+  height: 26px;
+  margin-right: 0;
+}
+
+.layer-grid :deep(.el-checkbox__label) {
+  color: var(--text-regular);
+  font-size: var(--gis-meta);
+}
+
+.layer-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
   margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-lighter);
 }
+
+.geo-upload { display: inline-block; }
 
 .geo-note {
-  margin-top: var(--space-3);
+  flex: 1;
+  min-width: 120px;
+  margin: 0;
+  font-size: var(--gis-micro);
+}
+
+/* ---------- 右栏：遥感筛查 ---------- */
+.remote-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.remote-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px var(--space-2);
+  border: 1px solid var(--border-lighter);
+  border-radius: var(--radius-sm);
+  font-size: var(--gis-meta);
+
+  b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .pv-mono {
+    color: var(--text-regular);
+    font-size: var(--gis-meta);
+  }
+
+  &.warn {
+    border-color: var(--pv-warn);
+  }
+}
+
+.remote-valid {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: var(--gis-micro);
+  white-space: nowrap;
+}
+
+.remote-line {
+  margin: 0 0 var(--space-1);
+  line-height: 1.6;
+}
+
+.remote-attr {
+  margin: var(--space-2) 0 0;
+  font-size: var(--gis-micro);
+  line-height: 1.5;
+}
+
+.remote-thumb {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin: var(--space-2) 0;
+  border: 1px solid var(--border-lighter);
+}
+
+/* ---------- 视图二：三维双光工作台 ---------- */
+.gis-dual-card {
+  padding: var(--space-4) var(--space-5);
+}
+
+.gis-dual-body {
+  position: relative;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: #0b1118;
+  overflow: hidden;
+}
+
+.gis-dual-frame {
+  display: block;
+  width: 100%;
+  height: 780px;
+  border: 0;
+  background: #0b1118;
+}
+
+.gis-dual-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0b1118;
+  color: #92a2b1;
+  font-size: var(--gis-meta);
+}
+
+.gis-dual-card.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1800;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-page);
+  overflow: hidden;
+
+  :deep(.pv-card-head) { margin-bottom: var(--space-2); }
+
+  .gis-dual-body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .gis-dual-frame { height: 100% !important; }
+}
+
+@media (max-width: 768px) {
+  .gis-switch-meta { margin-left: 0; }
+  .area-pills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .remote-grid { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

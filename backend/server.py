@@ -2134,7 +2134,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path in SIM_CONSOLE_FILES:
                 # 离线三维工作台为只读公开页面（纯静态仿真视图，无接口与写操作）
-                self._file(SIM_CONSOLE_FILES[path], "text/html; charset=utf-8", "public, max-age=3600")
+                self._file(SIM_CONSOLE_FILES[path], "text/html; charset=utf-8", "no-cache")
                 return
             if path == "/legacy":
                 self.send_response(302)

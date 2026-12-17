@@ -311,7 +311,7 @@ python -B -m unittest discover -s backend
 python -B -m unittest discover -s pv_inspection_sim -t .
 ```
 
-主站服务启动后，还可直接打开新合并的离线三维双光工作台（只读静态页面）：`/sim/real-station`（007 真实电站估算布局）与 `/sim/baseline`（005 六方阵基线），GIS 页顶部亦有入口按钮。
+主站服务启动后，还可直接打开新合并的离线三维双光工作台（只读静态页面）：`/sim/real-station`（007 真实电站估算布局）与 `/sim/baseline`（005 六方阵基线）。GIS 页（`/inspection/gis`）的“三维双光巡检”视图已同源内嵌工作台（`?embed=1` 隐藏重复标题与底部长说明），支持全屏与新窗口打开；`/diagnosis/mobile` 页头也提供直达入口。
 
 `test_gateway.py` 验证网关拉取、幂等确认、签名校验和未配置通道保持模拟；`test_admin.py` 验证会话登录、角色权限、用户管理约束、公告、参数与操作日志。
 

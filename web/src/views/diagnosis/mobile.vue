@@ -1,6 +1,10 @@
 <template>
   <div class="app-container pv-page pv-mobile-page">
-    <pv-page-header title="移动端运维视图" description="现场人员按工单导航、处理、拍照、申请复核" />
+    <pv-page-header title="移动端运维视图" description="现场人员按工单导航、处理、拍照、申请复核">
+      <template #actions>
+        <el-button size="small" type="primary" plain @click="goDual">三维双光工作台 ↗</el-button>
+      </template>
+    </pv-page-header>
 
     <div class="pv-grid">
       <!-- 左列：现场作业 -->
@@ -200,6 +204,11 @@ const nav = computed(() => {
 
 function showNav() {
   ElMessage.info(nav.value.route)
+}
+
+/** 入口：跳转 GIS 页并直接打开三维双光巡检视图 */
+function goDual() {
+  router.push({ path: '/inspection/gis', query: { view: 'dual' } })
 }
 
 /* ---------- 工单选择 ---------- */
