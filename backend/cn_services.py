@@ -364,19 +364,24 @@ def get_provider(provider, allow_fetch=False, force=False, lat=None, lon=None):
     except Exception as exc:
         with _LOCK:
             _STATE["error"] = str(exc)
-        host_hint = ("；请在控制台“设置”复制专属 API Host 到 PVOM_QWEATHER_BASE"
-                      if provider == "qweather" and "Invalid Host" in str(exc) else "")
+        exc_text = str(exc)
+        hints = []
+        if provider == "qweather" and "Invalid Host" in exc_text:
+            hints.append("；请在控制台“设置”复制专属 API Host 到 PVOM_QWEATHER_BASE")
+        if provider == "tianditu" and ("浏览器端" in exc_text or "301012" in exc_text or "权限类型错误" in exc_text):
+            hints.append("；当前天地图 Key 为浏览器端类型，后端逆地理需在天地图控制台申请服务端 Key，或改由前端浏览器 SDK 调用")
+        provider_hint = "".join(hints)
         if cached:
             try:
                 data = normalize(provider, cached.get("payload"))
                 return _decorate(provider, data, provider, "fallback",
-                                 f"在线获取失败（{type(exc).__name__}），回退本地缓存{host_hint}。", configured,
+                                 f"在线获取失败（{type(exc).__name__}），回退本地缓存{provider_hint}。", configured,
                                  fetched_at=cached.get("fetchedAt"), stale=True, cache="stale")
             except Exception:
                 pass
         return _decorate(provider, normalize(provider, _sample_payload(provider)),
                          "sample", "fallback",
-                         f"在线获取失败（{type(exc).__name__}），回退内置样例（非实时）{host_hint}。", configured)
+                         f"在线获取失败（{type(exc).__name__}），回退内置样例（非实时）{provider_hint}。", configured)
 
 
 def summary(allow_fetch=False, force=False):

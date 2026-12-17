@@ -173,6 +173,14 @@ class CnServicesModelTest(unittest.TestCase):
         self.assertEqual(data["status"], "fallback")
         self.assertIn("PVOM_QWEATHER_BASE", data["note"])
 
+    def test_tianditu_browser_key_error_includes_server_key_hint(self):
+        os.environ["PVOM_TIANDITU_KEY"] = "tdt"
+        with mock.patch.object(cn, "_fetch", side_effect=RuntimeError('HTTP 403: {"code":301012,"msg":"权限类型错误","resolve":"Key权限类型为:浏览器端，请使用浏览器访问！"}')):
+            data = cn.get_provider("tianditu", allow_fetch=True, force=True)
+        self.assertEqual(data["status"], "fallback")
+        self.assertTrue(data["configured"])
+        self.assertIn("服务端 Key", data["note"])
+
     def test_summary_without_fetch_uses_cache_or_sample(self):
         os.environ["PVOM_QWEATHER_KEY"] = "qk"
         os.environ["PVOM_QWEATHER_BASE"] = "https://qw.xy.qweatherapi.com"
