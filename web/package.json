@@ -11,7 +11,7 @@
     "build:prod": "vite build",
     "build:stage": "vite build --mode staging",
     "preview": "vite preview",
-    "test": "node --test \"test/**/*.test.mjs\"",
+    "test": "node scripts/run-tests.mjs",
     "check": "node scripts/check-sfc.mjs"
   },
   "dependencies": {
