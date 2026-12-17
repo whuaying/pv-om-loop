@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>库布其 · 空地协同巡检试验记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f4;color:#102f40;font:16px/1.68 "Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+header{background:#0c2b39;color:white;border-top:5px solid #41c9b6}main,.wrap{width:min(1360px,94vw);margin:auto}
+.wrap{padding:28px 0 24px;display:flex;gap:22px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+b{color:#83e1cf;font:600 14px/1.8 ui-monospace,monospace;letter-spacing:1px}h1{font-size:clamp(22px,3vw,34px);margin:0}
+p{margin:8px 0 16px;color:#486174}header p{color:#d4e6ec;margin:3px 0 0}nav{display:flex;flex-wrap:wrap;gap:7px}
+button{cursor:pointer;padding:11px 18px;color:#fff;border:1px solid #6f8994;border-radius:7px;font:inherit;background:transparent}
+button:hover{border-color:#71dfcf}button[aria-pressed=true]{background:#c6f4e9;color:#082c33;border-color:#c6f4e9;font-weight:700}
+button:focus-visible,a:focus-visible{outline:3px solid #de8724;outline-offset:4px}
+article{margin:22px 0;padding:clamp(12px,2vw,32px);background:white;border:1px solid #d5e2e5;border-radius:12px}
+article>h2:first-child{margin-top:0}figure{margin:0 -1.2%;overflow:auto}svg{display:block;width:100%;min-width:940px}
+h2{margin:34px 0 12px;font-size:21px}small{color:#006c67;font-size:14px;margin-left:9px;letter-spacing:.06em}
+.table{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+th{background:#eaf2f3;color:#254758}td,th{border-bottom:1px solid #dce5e7;text-align:right;padding:11px 16px}td:first-child,th:first-child{text-align:left}
+tbody tr:hover{background:#f2faf7}.scope{padding:14px 18px;border-left:4px solid #00796d;background:#edf8f5;color:#254758}
+footer{color:#486174;padding:0 0 40px}a{color:#005e74;text-underline-offset:3px;margin-right:16px;display:inline-block}footer div{margin-top:7px}
+@media(max-width:650px){body{font-size:14px}.wrap{padding:18px 0;gap:12px}button{padding:8px 12px}h2{font-size:18px}main,.wrap{width:94vw}article{margin:12px 0}figure:before{content:"横向滑动查看全图";color:#486174;display:block;margin:0 0 5px}}
+@media print{nav,footer{display:none}body{background:#fff}header{color:#102f40;background:none}header p,b{color:#102f40}article[hidden],article{display:block!important;border:0;margin:0;padding:0;break-before:page}article:first-child{break-before:auto}svg{min-width:0}table{font-size:10px}td,th{padding:5px}h2{break-after:avoid}.table,figure{break-inside:avoid}}
+</style>
+<header><div class="wrap"><div><b>010  /  KUBUQI   ·   OFFLINE</b>
+<h1>库布其空地协同巡检试验</h1><p>遥感参考区待核界  ·  合成告警与天气  ·  离线仿真  ·  无实机接入</p></div>
+<nav aria-label="查看范围"><button data-target="cost" aria-pressed="true">部署对比</button><button data-target="007" aria-pressed="false">007 北区</button><button data-target="008" aria-pressed="false">008 南区</button></nav></div></header>
+<main>
+<article id="cost"><figure>{{cost}}</figure>
+<h2>同一服务要求下的四组对照 <small>EXP-22</small></h2>
+<p>每区按相同的空中父任务、质量门槛、气象与时限计算。8 小时是附加情景，不替代原截止时间。人工组缺少同等成像证据，未进入同等服务成本排序。</p>
+{{table_cost}}
+<p class="scope">每区仅模拟一个起降资源。单固定基地是比较假设，真实所需数量未知。预计发电损失另列，不抵扣成本。结果不含税费、融资及实地建设核价，不能用于承诺收益。</p>
+</article>
+<article id="007" hidden><figure>{{007}}</figure>{{table_007}}</article>
+<article id="008" hidden><figure>{{008}}</figure>{{table_008}}</article>
+<footer>数据文件与本页同目录。单独打开 HTML 可查看全部图表，下载数据请使用完整交付包。
+<div><a href="exp17.csv">选址 CSV</a><a href="exp18.csv">风场 CSV</a><a href="exp19.csv">主动巡检 CSV</a><a href="exp20.csv">地图风险 CSV</a><a href="exp21.csv">事件重排 CSV</a><a href="exp22.csv">四组对照 CSV</a><a href="break_even.csv">临界价格</a><a href="run.json">运行参数</a></div></footer>
+</main>
+<script>
+const buttons=Array.from(document.querySelectorAll('button[data-target]'))
+function show(id){
+  if(!buttons.some(b=>b.dataset.target===id))id='cost'
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.target===id))
+  for(const p of document.querySelectorAll('article'))p.hidden=p.id!==id
+}
+for(const b of buttons)b.addEventListener('click',()=>{show(b.dataset.target);location.hash=b.dataset.target})
+addEventListener('hashchange',()=>show(location.hash.slice(1)))
+show(location.hash.slice(1))
+</script>
+</html>

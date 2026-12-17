@@ -1,18 +1,18 @@
 import router from '@/router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { post, errorMessage, handleRelogin } from '@/utils/request'
-import { getToken } from '@/utils/auth'
+import { getToken, roleDemo } from '@/utils/auth'
 import * as offline from '@/utils/offlineQueue'
 import useTourStore from './tour'
 import useUserStore from './user'
 
-const SNAPSHOT_KEY = 'pvom-v49-snapshot'
+const SNAPSHOT_KEY = roleDemo ? 'pvom-v49-snapshot:' + roleDemo.run : 'pvom-v49-snapshot'
 const POLL_MS = 1500
 
 offline.setQueueIdentityProvider(() => {
   try {
     const identity = useUserStore()
-    return { username: identity.username, id: identity.id, siteId: identity.siteId }
+    return { username: identity.username, id: identity.id, siteId: roleDemo ? `role-demo-${roleDemo.run}` : identity.siteId }
   } catch { return { username: 'anonymous', siteId: 'KQ-SIM' } }
 })
 

@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+outputs/
 
 # 运行数据与本地数据库
 data/*.db

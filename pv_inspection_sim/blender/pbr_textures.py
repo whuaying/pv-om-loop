@@ -46,6 +46,7 @@ def generate_terrain_pbr_maps(
     tex_h: int = 800,
     seed: int = 42,
     facilities: Sequence[Dict] = (),
+    pond_mask: np.ndarray | None = None,
 ) -> Dict[str, Path]:
     """Generate aligned Kubuqi desert sand + gravel + road PBR textures (north-up)."""
     out = Path(out_dir)
@@ -109,9 +110,10 @@ def generate_terrain_pbr_maps(
         return (float(pt[0]) * px_per_m_x, (float(height_m) - float(pt[1])) * px_per_m_y)
 
     is_multi_km = max(float(width_m), float(height_m)) > 1500.0
-    main_road_w_m = 24.0 if is_multi_km else 8.5
-    spur_road_w_m = 14.0 if is_multi_km else 5.0
-    stop_pad_r_m = 20.0 if is_multi_km else 7.5
+    is_ultra_km = max(float(width_m), float(height_m)) > 8000.0
+    main_road_w_m = 42.0 if is_ultra_km else (24.0 if is_multi_km else 8.5)
+    spur_road_w_m = 26.0 if is_ultra_km else (14.0 if is_multi_km else 5.0)
+    stop_pad_r_m = 36.0 if is_ultra_km else (20.0 if is_multi_km else 7.5)
 
     for road in roads:
         pts = [enu_to_px(p) for p in road.get("polyline_xy_m", [])]
@@ -162,6 +164,19 @@ def generate_terrain_pbr_maps(
         conc_col[:, :, 2] = np.clip(0.74 * c_mod, 0.0, 1.0)
         albedo = albedo * (1.0 - f3) + conc_col * f3
 
+    # Optional realistic dark-teal water pond surface (e.g. Kubuqi South central pond)
+    pond_f = None
+    if pond_mask is not None and np.any(pond_mask):
+        pm_up = zoom((pond_mask > 0).astype(np.float32), (tex_h / pond_mask.shape[0], tex_w / pond_mask.shape[1]), order=1)[:tex_h, :tex_w]
+        pond_f = np.clip(gaussian_filter(pm_up, sigma=1.1), 0.0, 1.0)
+        p3 = pond_f[:, :, None]
+        water_col = np.zeros_like(albedo)
+        w_mod = 0.90 + 0.14 * n_mid + 0.04 * sand_ripples_micro
+        water_col[:, :, 0] = np.clip(0.06 * w_mod, 0.0, 1.0)
+        water_col[:, :, 1] = np.clip(0.24 * w_mod, 0.0, 1.0)
+        water_col[:, :, 2] = np.clip(0.21 * w_mod, 0.0, 1.0)
+        albedo = albedo * (1.0 - p3) + water_col * p3
+
     # 4. Subtle, crisp tangent-space normal map (gentle natural sand ripples + fine gravel)
     bump_sand = 0.14 * sand_ripples + 0.08 * sand_ripples_micro + 0.06 * n_fine
     bump_gravel = 0.12 * n_fine + 0.05 * n_mid
@@ -170,14 +185,18 @@ def generate_terrain_pbr_maps(
     bump = bump * (1.0 - road_any) + bump_road * road_any
     if facilities:
         bump = bump * (1.0 - fac_f) + (0.02 * n_fine) * fac_f
+    if pond_f is not None:
+        bump = bump * (1.0 - pond_f) + (0.015 * sand_ripples_micro) * pond_f
     normal_rgb = _height_to_normal_rgb(bump, strength=1.55)
 
-    # 5. Roughness map: dry matte sand (0.94), compacted gravel subgrade (0.88), haul road (0.80)
+    # 5. Roughness map: dry matte sand (0.94), compacted gravel subgrade (0.88), haul road (0.80), water (0.16)
     rough = 0.94 * (1.0 - mask_blend) + 0.88 * mask_blend
     rough = rough * (1.0 - road_any) + 0.80 * road_any + 0.02 * n_fine
     if facilities:
         rough = rough * (1.0 - fac_f) + 0.86 * fac_f
-    rough_u8 = (np.clip(rough, 0.68, 0.98) * 255.0).astype(np.uint8)
+    if pond_f is not None:
+        rough = rough * (1.0 - pond_f) + 0.16 * pond_f
+    rough_u8 = (np.clip(rough, 0.12, 0.98) * 255.0).astype(np.uint8)
 
     albedo_path = out / "kubuqi_terrain_albedo.png"
     normal_path = out / "kubuqi_terrain_normal.png"

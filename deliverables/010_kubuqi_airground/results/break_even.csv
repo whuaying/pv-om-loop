@@ -1,0 +1,13 @@
+﻿site,method,campaigns_y,fixed_lcc_cny,equal_cost_chassis_cny,evidence
+007,nearest,60,422079.529941,162884.936663,illustrative_threshold_only
+007,joint,60,422079.529941,191298.388683,illustrative_threshold_only
+007,nearest,120,496771.008725,127769.873326,illustrative_threshold_only
+007,joint,120,496771.008725,184596.777367,illustrative_threshold_only
+007,nearest,240,644208.014417,57539.746652,illustrative_threshold_only
+007,joint,240,644208.014417,171193.554733,illustrative_threshold_only
+008,nearest,60,647664.51796,106940.090498,illustrative_threshold_only
+008,joint,60,647664.51796,224785.446762,illustrative_threshold_only
+008,nearest,120,895373.657951,-24119.819004,illustrative_threshold_only
+008,joint,120,895373.657951,211570.893525,illustrative_threshold_only
+008,nearest,240,1393210.683208,-286239.638009,illustrative_threshold_only
+008,joint,240,1393210.683208,185141.787049,illustrative_threshold_only

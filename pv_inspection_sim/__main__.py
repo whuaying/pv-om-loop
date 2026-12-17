@@ -64,7 +64,11 @@ def main(argv=None) -> int:
     p.add_argument("--unavailable-uav",action="append",default=[])
     p.add_argument("--unavailable-vehicle",action="append",default=[])
     p.add_argument("--max-scan-age-days",type=float,default=5.0)
-    p = subs.add_parser("airground-kubuqi", help="run mobile-nest strategy comparison on six existing Kubuqi EXP11 candidate cells")
+    p = subs.add_parser("prepare-kubuqi-south", help="crop Kubuqi South Sentinel-2 RGB and bilinear-reproject Copernicus DEM to packaged 30 m UTM rasters")
+    p.add_argument("--satellite", required=True, help="read-only raw Sentinel-2 kubuqi_south.tif path")
+    p.add_argument("--dem", required=True, help="read-only Copernicus DSM GLO-30 DEM GeoTIFF path")
+    p.add_argument("--output-dir", default="pv_inspection_sim/data/kubuqi_south", help="packaged cropped data directory")
+    p = subs.add_parser("airground-kubuqi", help="run mobile-nest strategy comparison on Kubuqi site profiles")
     p.add_argument("--data-dir",default="pv_inspection_sim/data")
     p.add_argument("--site-config",help="optional external JSON site/rules/cost configuration")
     p.add_argument("--output-dir",required=True)
@@ -80,6 +84,11 @@ def main(argv=None) -> int:
         if args.command == "serve-api":
             from .integration.api import serve
             serve(args.host,args.port)
+            return 0
+        if args.command == "prepare-kubuqi-south":
+            from .airground.kubuqi_south import prepare_kubuqi_south_dataset
+            meta = prepare_kubuqi_south_dataset(args.satellite, args.dem, args.output_dir)
+            print(json.dumps(meta, ensure_ascii=False, indent=2))
             return 0
         if args.command == "airground-kubuqi":
             from .airground import (build_kubuqi_airground, compare_event_cases,
@@ -121,16 +130,33 @@ def main(argv=None) -> int:
             import subprocess as _subprocess
             from PIL import Image as _Image
             from .airground import (build_kubuqi_airground, compare_strategies,
-                                    cost_drivers, write_replay)
+                                    cost_drivers, run_closed_loop, write_replay)
             from .airground.geo_enu import load_kubuqi_rasters, resample_dem_grid_enu
             from .blender.pbr_textures import (generate_pv_panel_pbr_maps,
                                                generate_terrain_pbr_maps)
             out=Path(args.output_dir).resolve()
             out.mkdir(parents=True,exist_ok=True)
             scenario=build_kubuqi_airground(args.data_dir,site_config_path=args.site_config)
-            comparison=compare_strategies(scenario,strategy=args.strategy)
-            plans=comparison.pop("plans")
-            plan=plans["D"]
+            is_south=scenario.get("profile_mode")=="kubuqi_south"
+            if is_south:
+                # Avoid re-running full-station unscreened A/C sweeps during console/3D build;
+                # run Strategy D (+ same-scope screened B summary) cleanly and fast.
+                plan=run_closed_loop(scenario,launch_mode="mobile",screened=True,strategy=args.strategy)
+                plan_b=run_closed_loop(scenario,launch_mode="fixed",screened=True,strategy=args.strategy)
+                plans={"B":plan_b,"D":plan}
+                comparison={
+                    "schema_version":"1.0",
+                    "scenario_id":scenario["scenario_id"],
+                    "boundary_status":scenario.get("boundary_status","unverified_boundary"),
+                    "strategy":args.strategy,
+                    "note":"Lightweight screened D/B build summary; run pv_inspection_sim.airground.south_deliverables for full A/B/C/D + stress matrix.",
+                    "D_metrics":plan["metrics"],
+                    "B_metrics":plan_b["metrics"],
+                }
+            else:
+                comparison=compare_strategies(scenario,strategy=args.strategy)
+                plans=comparison.pop("plans")
+                plan=plans["D"]
             _write(scenario,str(out/"scenario.json"))
             _write(comparison,str(out/"comparison.json"))
             _write(plan,str(out/"plan_D.json"))
@@ -142,6 +168,8 @@ def main(argv=None) -> int:
             terrain=scenario["terrain"]
             datum=float(scenario["coordinate_system"]["origin"]["origin_height_m"])
             is_real=scenario.get("profile_mode")=="real_station"
+            is_south=scenario.get("profile_mode")=="kubuqi_south"
+            pond_mask=None
             if is_real:
                 from .airground.real_station import (
                     load_real_station_rasters,
@@ -152,6 +180,18 @@ def main(argv=None) -> int:
                     bounds_utm=scenario["site_config"]["site"]["utm_bounds_m"],
                 )
                 render_real_road_topology_png(out/"m2_real_road_topology.png",rasters,scenario)
+            elif is_south:
+                from .airground.kubuqi_south import (
+                    load_kubuqi_south_rasters,
+                    render_kubuqi_south_topology_png,
+                )
+                rasters=load_kubuqi_south_rasters(
+                    args.data_dir,
+                    bounds_utm=scenario["site_config"]["site"]["utm_bounds_m"],
+                    data_subdir=scenario["site_config"].get("data_subdir","kubuqi_south"),
+                )
+                pond_mask=rasters["pond_mask"]
+                render_kubuqi_south_topology_png(out/"kubuqi_south_road_topology.png",rasters,scenario)
             else:
                 rasters=load_kubuqi_rasters(args.data_dir)
             frame=rasters["frame"]
@@ -159,7 +199,7 @@ def main(argv=None) -> int:
             pv_mask=rasters["pv_mask"]
             satellite_path=out/"kubuqi_satellite_crop.png"
             _Image.fromarray(sat_rgb,"RGB").save(satellite_path)
-            highres_res=float(terrain.get("highres_mesh_resolution_m",30.0 if is_real else 4.0))
+            highres_res=float(terrain.get("highres_mesh_resolution_m",60.0 if is_south else (30.0 if is_real else 4.0)))
             _, _, z_hr = resample_dem_grid_enu(rasters["dem_full"], frame, highres_res)
             highres_terrain={
                 "resolution_m":highres_res,
@@ -172,8 +212,9 @@ def main(argv=None) -> int:
                 out, sat_rgb, pv_mask, scenario["roads"], scenario["stops"],
                 width_m=frame.width_m, height_m=frame.height_m,
                 tex_w=1200,
-                tex_h=1584 if is_real else 800,
+                tex_h=1312 if is_south else (1584 if is_real else 800),
                 facilities=scenario.get("facilities",()),
+                pond_mask=pond_mask,
             )
             panel_pbr=generate_pv_panel_pbr_maps(out)
             alarm_cids=sorted({
@@ -191,7 +232,10 @@ def main(argv=None) -> int:
                 "pv_mask_grid":[[1 if int(px)>0 else 0 for px in row] for row in pv_mask],
                 "alarm_cluster_ids":alarm_cids,
                 "facilities":scenario.get("facilities",[]),
+                "pond_polygon_xy_m":scenario.get("pond_polygon_xy_m",[]),
+                "pond_center_xy_m":scenario.get("pond_center_xy_m"),
                 "station_boundary_xy_m":scenario.get("station_boundary_xy_m",[]),
+                "station_boundaries_xy_m":scenario.get("station_boundaries_xy_m",[]),
                 "terrain_provenance":scenario["terrain_provenance"],
                 "assets":scenario["assets"],
                 "roads":scenario["roads"],

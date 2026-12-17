@@ -1,4 +1,5 @@
 import router from './router'
+import { roleDemo } from '@/utils/auth'
 import { ElMessage } from 'element-plus'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
@@ -24,9 +25,19 @@ router.beforeEach(async (to) => {
         await userStore.bootstrap()
       } catch (err) {
         // 后端未启动：以离线快照进入，写操作进入本机待办队列
+        if (roleDemo) {
+          // 账号演示必须由在线服务判定角色，不能降级成免登录的 local。
+          ElMessage.warning('登录演示服务未连接，请重新启动后刷新页面。')
+          NProgress.done()
+          return to.path === '/login' ? true : { path: '/login', replace: true }
+        }
         userStore.enterOffline()
         ElMessage.warning(errorMessage(err))
       }
+    }
+    if (roleDemo && to.path === '/login' && userStore.token) {
+      NProgress.done()
+      return { path: '/index', replace: true }
     }
     if (to.path === '/login' && !userStore.loginRequired) {
       NProgress.done()
@@ -52,7 +63,7 @@ router.beforeEach(async (to) => {
   if (to.path === '/login') {
     // 本机免登录模式直接进入系统
     NProgress.done()
-    return userStore.loginRequired ? true : { path: '/' }
+    return userStore.loginRequired && !(roleDemo && userStore.token) ? true : { path: '/' }
   }
   if (userStore.loginRequired && !userStore.token) {
     NProgress.done()

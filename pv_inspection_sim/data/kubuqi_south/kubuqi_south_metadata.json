@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "site_profile_id": "KUBUQI-SOUTH-REAL-V1",
+  "boundary_status": "unverified_boundary",
+  "crs": "EPSG:32648",
+  "crop_bounds_utm_m": [
+    723950.0,
+    4483710.0,
+    734510.0,
+    4495260.0
+  ],
+  "enu_size_m": [
+    10560.0,
+    11550.0
+  ],
+  "satellite": {
+    "file": "kubuqi_south_satellite.tif",
+    "compression": "DEFLATE_lossless",
+    "source_name": "kubuqi_south.tif",
+    "source_url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/T/YK/2026/11/S2A_48TYK_20261128_0_L2A/TCI.tif",
+    "datetime_utc": "2026-11-28T03:47:05.482000Z",
+    "attribution": "Contains modified Copernicus Sentinel data 2026",
+    "resolution_m": 10.0,
+    "shape_hw": [
+      1155,
+      1056
+    ]
+  },
+  "dem": {
+    "file": "kubuqi_south_dem_30m.tif",
+    "model": "Copernicus DEM GLO-30 DSM",
+    "source_name": "Copernicus_DSM_COG_10_N40_00_E107_00_DEM.tif",
+    "source_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N40_00_E107_00_DEM/Copernicus_DSM_COG_10_N40_00_E107_00_DEM.tif",
+    "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    "pre_construction_note": "Copernicus DEM GLO-30 DSM reflects 2010-2018 pre-construction surface elevation; 30 m terrain slope is for simulation only and not post-grading as-built road grades.",
+    "source_crs": "EPSG:4326",
+    "source_bounds_native": [
+      106.99986111111112,
+      40.00013888888889,
+      107.99986111111112,
+      41.00013888888889
+    ],
+    "reprojection_method": "bilinear",
+    "no_extrapolation_from_north_dem": true,
+    "resolution_m": 30.0,
+    "shape_hw": [
+      389,
+      356
+    ],
+    "valid_bounds_utm_m": [
+      723890.0,
+      4483650.0,
+      734570.0,
+      4495320.0
+    ],
+    "vertical_datum": "EGM2008",
+    "all_finite": true,
+    "min_elevation_m": 1065.748,
+    "max_elevation_m": 1201.62,
+    "relief_m": 135.873,
+    "slope_deg_percentiles": {
+      "p50": 1.705,
+      "p90": 4.24,
+      "p95": 5.238,
+      "p99": 7.34,
+      "max": 17.256
+    }
+  }
+}

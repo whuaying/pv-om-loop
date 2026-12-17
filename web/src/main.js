@@ -1,4 +1,5 @@
 import { createApp } from 'vue'
+import { roleDemo } from '@/utils/auth'
 
 import Cookies from 'js-cookie'
 
@@ -90,6 +91,6 @@ app.mount('#app')
 router.isReady().then(() => document.getElementById('boot-loader')?.remove())
 
 // 生产构建由 Python 服务同源托管时启用离线外壳；Vite 开发模式不注册
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (!roleDemo && import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/pv-sw.js').catch(() => {})
 }

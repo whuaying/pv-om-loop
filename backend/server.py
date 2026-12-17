@@ -1915,6 +1915,7 @@ SIM_CONSOLE_FILES = {
     "/sim/command": BASE_DIR / "deliverables" / "command-v49.html",
     "/sim/real-station": BASE_DIR / "deliverables" / "007_kubuqi_real_station_layout" / "m3_real_station_console_3d_dual.html",
     "/sim/baseline": BASE_DIR / "deliverables" / "005_kubuqi_pv_inspection_round2" / "m3_console_3d_dual.html",
+    "/sim/kubuqi-south": BASE_DIR / "deliverables" / "008_kubuqi_south" / "inspection_console.html",
 }
 LEGACY_FILES = {name: "application/javascript; charset=utf-8" for name in
                 ("/app.js", "/cleaning.js", "/decision.js", "/lab.js", "/assets.js", "/pilot.js", "/sw.js")}

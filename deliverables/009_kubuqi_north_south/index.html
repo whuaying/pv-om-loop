@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111b">
+  <title>库布其南北区巡检总控台</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07111b;--panel:#0d1925;--line:#24394a;--muted:#91a6b5;--text:#e5eef5;--teal:#57dfb0;--blue:#69aafc;--sand:#e7bd74}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0%,#183448 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
+    button{font:inherit;color:inherit}.shell{max-width:1760px;margin:auto;padding:22px 24px 28px}.head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:18px}.eyebrow{color:var(--teal);font-size:11px;letter-spacing:.16em;text-transform:uppercase}.head h1{font-size:clamp(22px,3vw,32px);line-height:1.2;margin:5px 0}.head p{color:var(--muted);margin:7px 0 0}.badge{white-space:nowrap;border:1px solid #30614f;border-radius:999px;padding:7px 11px;color:#a8f2d4;background:#10251f;font-size:12px}
+    .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}.toolbar button{border:1px solid var(--line);background:#10202c;border-radius:8px;padding:9px 14px;cursor:pointer;transition:.16s}.toolbar button:hover{border-color:#52748a}.toolbar button[aria-pressed="true"]{border-color:var(--teal);background:#12352f;color:#c7ffeb;box-shadow:inset 0 0 0 1px #57dfb055}.toolbar .overview-btn{margin-left:auto;color:#bfced9}
+    .layout{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:14px;align-items:stretch}.panel{background:linear-gradient(160deg,#101f2b,#0a151f);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 45px #0003;overflow:hidden}.panel-title{padding:15px 16px 11px;display:flex;justify-content:space-between;align-items:center;gap:10px}.panel-title h2{font-size:15px;margin:0}.panel-title span{font-size:11px;color:var(--muted)}
+    .map-wrap{padding:0 13px 8px}.map-wrap svg{display:block;width:100%;height:auto;max-height:610px}.map-bg{fill:#101b22;stroke:#355064;stroke-width:1}.gridline{stroke:#263d4c;stroke-width:.7;stroke-dasharray:3 5}.site{cursor:pointer;stroke-width:1.4;transition:filter .15s,stroke-width .15s}.site:hover,.site.active{stroke-width:2.7;filter:brightness(1.35)}.site-north{fill:#e7bd7433;stroke:var(--sand)}.site-south{fill:#57dfb02b;stroke:var(--teal)}.site-label{font-size:11px;font-weight:700;fill:#e9f3f8;pointer-events:none}.map-note{color:var(--muted);font-size:11px;padding:0 16px 13px}.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 13px 13px}.metric{border:1px solid #203443;background:#0a151e;border-radius:8px;padding:10px}.metric b{display:block;font-size:17px;font-weight:650}.metric small{color:var(--muted);font-size:11px}.site-summary{margin:0 13px 13px;border-left:2px solid var(--teal);padding:9px 11px;background:#10251f55;color:#b9d0d9;font-size:12px}
+    .console-panel{display:flex;flex-direction:column;min-height:680px}.console-head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.console-head strong{font-size:14px}.console-head span{color:var(--muted);font-size:11px}.console-frame{width:100%;flex:1;min-height:620px;border:0;background:#071019}.console-empty{display:none;flex:1;min-height:620px;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:28px}.console-empty strong{display:block;color:var(--text);font-size:19px;margin-bottom:8px}
+    .standards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}.standard{border:1px solid var(--line);background:#0b1721;border-radius:9px;padding:12px 14px}.standard b{display:block;color:#d9e7ef;font-size:13px}.standard span{font-size:11px;color:var(--muted)}.footnote{color:#869aa8;font-size:11px;margin:13px 2px 0}.site-info{display:none}.noscript{padding:16px;color:#ffd59a}
+    @media(max-width:980px){.layout{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}.console-panel{min-height:640px}.console-frame,.console-empty{min-height:580px}}
+    @media(max-width:700px){.shell{padding:14px 12px 22px}.head{display:block}.badge{display:inline-block;margin-top:11px}.layout{grid-template-columns:1fr}.map-wrap svg{max-height:440px;width:min(100%,370px);margin:auto}.console-panel{min-height:610px}.console-frame,.console-empty{min-height:570px}.standards{grid-template-columns:1fr 1fr}.toolbar .overview-btn{margin-left:0}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="head">
+      <div><div class="eyebrow">KUBUQI · AIR GROUND INSPECTION</div><h1>南北区巡检总控台</h1><p>同一坐标基准与地形网格标准，分区运行各自的空地协同巡检方案。</p></div>
+      <div class="badge">遥感重建 · 边界待核验</div>
+    </header>
+    <nav class="toolbar" aria-label="选择光伏分区">
+      <button type="button" data-site="north" aria-pressed="true">北区 · 吉日嘎朗图</button>
+      <button type="button" data-site="south" aria-pressed="false">南区 · 遥感参考区</button>
+      <button type="button" class="overview-btn" data-site="overview" aria-pressed="false">总览地图</button>
+    </nav>
+    <div class="layout">
+      <aside class="panel" aria-label="南北区地理总览">
+        <div class="panel-title"><h2>地理总览</h2><span>UTM · EPSG:32648</span></div>
+        <div class="map-wrap">
+          <svg viewBox="0 0 320 610" role="img" aria-label="按统一比例展示的库布其北区和南区估算范围">
+            <rect class="map-bg" x="23" y="17" width="274" height="574" rx="8"/>
+            <path class="gridline" d="M23 160H297M23 303H297M23 447H297M91 17V591M160 17V591M228 17V591"/>
+            <text x="31" y="35" fill="#91a6b5" font-size="9">北 ↑</text>
+            <rect class="site site-north active" data-map-site="north" x="39" y="28" width="116" height="157" rx="5"/>
+            <text class="site-label" x="48" y="51">北区 007</text>
+            <text x="48" y="68" fill="#d2c0a0" font-size="9">5.07 × 6.69 km</text>
+            <rect class="site site-south" data-map-site="south" x="49" y="324" width="242" height="271" rx="5"/>
+            <text class="site-label" x="60" y="349">南区 008</text>
+            <text x="60" y="367" fill="#9fdac5" font-size="9">10.56 × 11.55 km</text>
+            <text x="31" y="205" fill="#91a6b5" font-size="9">两区间隔约 6.25 km</text>
+            <path d="M39 178V215M35 178H43M35 215H43" stroke="#91a6b5" stroke-width="1"/>
+            <path d="M39 566h72" stroke="#d4e2e9" stroke-width="2"/><path d="M39 562v8m72-8v8" stroke="#d4e2e9"/><text x="53" y="580" fill="#b9cbd4" font-size="9">约 3 km</text>
+          </svg>
+        </div>
+        <div class="meta-grid">
+          <div class="metric"><b>2 个分区</b><small>独立场景与策略</small></div>
+          <div class="metric"><b>24.49 km</b><small>南北总包络长度</small></div>
+          <div class="metric"><b>10.94 km</b><small>东西总包络宽度</small></div>
+          <div class="metric"><b>30 m</b><small>统一地形网格间距</small></div>
+        </div>
+        <div class="site-summary" id="siteSummary">北区 · 11 个估算方阵、42 个巡检簇。450 MW 为策略仿真参数。</div>
+        <div class="map-note">示意边界依据遥感识别，按 UTM 米制坐标等比例绘制；不代表权属红线或实测场区边界。</div>
+      </aside>
+      <section class="panel console-panel" aria-label="分区巡检工作台">
+        <div class="console-head"><div><strong id="consoleTitle">北区巡检工作台</strong><br><span id="consoleStatus">无人机与车载相机按同一回放时间轴同步</span></div><span id="consoleScale">场区级三维视图</span></div>
+        <iframe class="console-frame" id="consoleFrame" title="所选光伏分区巡检工作台" loading="eager" allow="fullscreen"></iframe>
+        <div class="console-empty" id="consoleEmpty"><div><strong>南北区地理总览</strong>点击左侧分区框或上方分区按钮，进入对应巡检工作台。</div></div>
+      </section>
+    </div>
+    <section class="standards" aria-label="统一技术基准">
+      <div class="standard"><b>坐标基准</b><span>EPSG:32648 · 局部 ENU · 米</span></div>
+      <div class="standard"><b>遥感底图</b><span>Sentinel‑2A · 10 m</span></div>
+      <div class="standard"><b>高程与渲染网格</b><span>Copernicus GLO‑30 · 30 m · EGM2008</span></div>
+      <div class="standard"><b>策略参数</b><span>按分区配置，未跨区联合作业</span></div>
+    </section>
+    <p class="footnote">数据用于系统演示与策略仿真。南北区容量、道路、车辆、支架几何及告警均为分区估算或仿真假设，须以企业测绘与现场设备资料校核。</p>
+  </main>
+  <noscript><div class="noscript">请启用浏览器脚本以选择巡检分区。</div></noscript>
+  <script>
+    (() => {
+      const isFile = location.protocol === 'file:';
+      const isDriveMirror = isFile && location.pathname.includes('02_from_antigravity');
+      const routes = {
+        north: isFile ? '../007_kubuqi_real_station_layout/m3_real_station_console_3d_dual.html?embed=1' : '/sim/real-station?embed=1',
+        south: isFile ? `${isDriveMirror ? '../008_kubuqi_south_dock_camera' : '../008_kubuqi_south'}/inspection_console.html?embed=1` : '/sim/kubuqi-south?embed=1'
+      };
+      const frame = document.getElementById('consoleFrame');
+      const empty = document.getElementById('consoleEmpty');
+      const title = document.getElementById('consoleTitle');
+      const status = document.getElementById('consoleStatus');
+      const summary = document.getElementById('siteSummary');
+      const scale = document.getElementById('consoleScale');
+      const labels = {
+        north: ['北区巡检工作台','北区 · 11 个估算方阵、42 个巡检簇。450 MW 为策略仿真参数。'],
+        south: ['南区巡检工作台','南区 · 13 个估算方阵、50 个巡检簇。800 MW 为策略仿真参数。']
+      };
+      let current = null;
+      function selectSite(site) {
+        document.querySelectorAll('[data-site]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.site === site)));
+        document.querySelectorAll('[data-map-site]').forEach(rect => rect.classList.toggle('active', rect.dataset.mapSite === site));
+        if (site === 'overview') {
+          current = null;
+          frame.hidden = true;
+          frame.src = 'about:blank';
+          empty.style.display = 'flex';
+          title.textContent = '南北区地理总览';
+          status.textContent = '同一坐标基准下分别查看两个场区';
+          scale.textContent = '总包络约 10.94 × 24.49 km';
+          summary.textContent = '总览模式 · 南北区之间约 6.25 km 间隔，当前没有跨区路网或联合派工。';
+          return;
+        }
+        if (current !== site) frame.src = routes[site];
+        current = site;
+        frame.hidden = false;
+        empty.style.display = 'none';
+        title.textContent = labels[site][0];
+        status.textContent = '无人机和车载相机随本区回放时间轴同步';
+        scale.textContent = '影像 10 m · 地形网格 30 m';
+        summary.textContent = labels[site][1];
+      }
+      document.querySelectorAll('[data-site]').forEach(button => button.addEventListener('click', () => selectSite(button.dataset.site)));
+      document.querySelectorAll('[data-map-site]').forEach(rect => rect.addEventListener('click', () => selectSite(rect.dataset.mapSite)));
+      const params = new URLSearchParams(location.search);
+      selectSite(['north','south','overview'].includes(params.get('site')) ? params.get('site') : 'north');
+    })();
+  </script>
+</body>
+</html>

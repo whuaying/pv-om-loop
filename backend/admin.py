@@ -515,8 +515,8 @@ def change_password(session, old_password, new_password, token=None):
 # =========================
 # 角色矩阵、操作日志
 # =========================
-# 所有已登录角色都可调用的自助写接口（本人改密；退出登录走 PUBLIC_POST）
-SELF_SERVICE_POST = ("/api/auth/password", "/api/v1/fusion/preview")
+# 所有已登录角色都可调用的自助写接口，包括退出本人的当前会话。
+SELF_SERVICE_POST = ("/api/auth/logout", "/api/auth/password", "/api/v1/fusion/preview")
 
 
 def can_write(role, path):

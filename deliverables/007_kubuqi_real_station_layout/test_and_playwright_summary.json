@@ -16,7 +16,7 @@
   },
   "s1_s2_scene_verification": {
     "blender_version": "5.3.1",
-    "enu_max_alignment_error_m": 2.911e-05,
+    "enu_max_alignment_error_m": 2.911E-05,
     "enu_gate_lt_0_001m_passed": true,
     "road_connected_components": 1,
     "terrain_quad_faces": 37687,
@@ -468,5 +468,18 @@
       "unassigned_tasks"
     ],
     "event_sourcing_policy": "append_only_immutable; prior events and takeoffs at timestamp_s <= replan.timestamp_s are never overwritten or deleted; in-flight sorties emit sortie_interrupted"
+  },
+  "current_artifact_refresh": {
+    "date": "2026-12-17",
+    "regional_scale_standard_id": "KUBUQI-REGION-30M-V1",
+    "terrain_mesh_resolution_m": 30,
+    "terrain_quad_faces": 37687,
+    "glb_size_bytes": 14065948,
+    "offline_console_bytes": 8481393,
+    "mobile_nest_camera_views": [
+      "roof_front",
+      "dock_pad"
+    ],
+    "automated_tests_rerun": false
   }
 }
