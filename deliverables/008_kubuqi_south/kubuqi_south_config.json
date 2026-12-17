@@ -1,0 +1,109 @@
+{
+  "config_schema_version": "1.0",
+  "profile_mode": "kubuqi_south",
+  "site_profile_id": "KUBUQI-SOUTH-REAL-V1",
+  "site_name": "库布其沙漠南区光伏电站（遥感估算 · 待核界）",
+  "location": "内蒙古鄂尔多斯市杭锦旗库布其沙漠南区（遥感估算样区）",
+  "boundary_status": "unverified_boundary",
+  "data_subdir": "kubuqi_south",
+  "data_provenance": {
+    "imagery_source": "Sentinel-2A L2A TCI (2026-11-28T03:47:05Z, EPSG:32648, 10 m/px; 1440x1380 raw lossless DEFLATE crop to 1056x1155 / 10.56 km x 11.55 km)",
+    "imagery_attribution": "Contains modified Copernicus Sentinel data 2026",
+    "dem_source": "Copernicus DEM GLO-30 DSM (Copernicus_DSM_COG_10_N40_00_E107_00_DEM.tif, bilinear reprojected to EPSG:32648 30 m grid, EGM2008; zero extrapolation from north station DEM)",
+    "dem_attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    "dem_pre_construction_note": "Copernicus DEM GLO-30 DSM reflects 2010-2018 pre-construction surface elevation; 30 m terrain slope is for simulation only and does not represent post-grading as-built road grades.",
+    "valid_dem_bounds_utm_m": [723890.0, 4483650.0, 734570.0, 4495320.0],
+    "boundary_note": "遥感估算边界与分区，尚未经官方测绘与权属核验；不代表实测装机容量、真实告警或实测道路承载力，仅用于三维重构与地形约束调度仿真"
+  },
+  "site": {
+    "seed": 42,
+    "capacity_mw_note": "Illustrative area-proportional simulation parameter only; not official installed capacity.",
+    "capacity_mw": 800.0,
+    "utm_bounds_m": [723950.0, 4483710.0, 734510.0, 4495260.0],
+    "planner_dem_resolution_m": 30.0,
+    "highres_mesh_resolution_m": 60.0,
+    "scan_due_threshold_days": 5.0,
+    "last_scan_age_days_by_cell": [2.2, 2.8, 3.1, 6.4, 2.5, 2.9, 1.9, 2.3, 3.4, 2.7, 3.0, 2.1, 2.6]
+  },
+  "terrain_constraints": {
+    "source_note": "Configurable simulation thresholds for 30 m DEM longitudinal slope-assisted routing, hard peak-grade traversability, and mobile-nest level parking; adjustable via JSON, not field-measured road load specs.",
+    "enable_slope_routing": true,
+    "slope_sampling_step_m": 30.0,
+    "steep_grade_threshold_deg": 1.2,
+    "slope_speed_derate_per_deg": 0.08,
+    "steep_penalty_threshold_deg": 3.0,
+    "steep_excess_penalty_s_per_deg_m": 0.22,
+    "severe_grade_penalty_s_per_m": 0.80,
+    "max_traversable_slope_deg": 10.0,
+    "max_parking_slope_deg": 4.0
+  },
+  "roads": {
+    "main_speed_mps": 12.0,
+    "spur_speed_mps": 7.5,
+    "perimeter_speed_mps": 6.5,
+    "snap_tol_m": 22.0,
+    "primary_hub_role": "fixed_base_and_primary_depot",
+    "secondary_hub_role": "secondary_staging_hub"
+  },
+  "fleet": {
+    "vehicle_count": 2,
+    "multirotor_per_vehicle": 2,
+    "vtol_count": 0,
+    "fixed_multirotor_count": 4,
+    "vehicle_speed_mps": 12.0,
+    "uav_cruise_speed_mps": 13.0,
+    "uav_battery_wh": 1280.0,
+    "uav_reserve_wh": 256.0,
+    "deploy_s": 90.0,
+    "recover_s": 90.0,
+    "max_concurrent_uavs": 2,
+    "launch_stagger_s": 30.0,
+    "battery_turnaround_s": 180.0,
+    "charger_channels": 2
+  },
+  "screening": {
+    "persistence": 2,
+    "irradiance_min_w_m2": 250.0,
+    "extreme_wind_mps": 15.0,
+    "open_circuit_ratio": 0.05,
+    "l1_drop_threshold": 0.50,
+    "l2_drop_threshold": 0.15,
+    "l3_drop_threshold": 0.05,
+    "voltage_drop_ratio": 0.12,
+    "overtemp_threshold_c": 75.0
+  },
+  "dispatch": {
+    "allow_shared_evidence_merge": true,
+    "enable_spatial_bundling": true,
+    "use_string_cluster_recheck": true,
+    "enable_stop_relocation_on_energy": true,
+    "enable_task_splitting_on_energy": true,
+    "enable_fleet_route_optimization": true,
+    "fleet_makespan_weight": 0.14,
+    "fleet_local_search_max_iters": 60,
+    "max_rideshare_distance_m": 2600.0,
+    "inspection_altitude_m": 38.0,
+    "minimum_ground_clearance_m": 18.0
+  },
+  "anomaly_demo": {
+    "block_road_id": "RD-WEST-CORR"
+  },
+  "unit_costs": {
+    "currency": "CNY",
+    "note": "Configurable illustrative engineering unit-cost table for multi-km Kubuqi South simulation; not enterprise-validated vendor quotes.",
+    "fixed_base_capex_cny": 280000.0,
+    "mobile_nest_kit_capex_cny": 42000.0,
+    "ground_vehicle_capex_cny": 0.0,
+    "uav_multirotor_capex_cny": 34000.0,
+    "uav_vtol_capex_cny": 135000.0,
+    "battery_pack_capex_cny": 2800.0,
+    "battery_life_cycles": 400.0,
+    "depreciation_years": 5.0,
+    "annual_missions": 120.0,
+    "annual_maintenance_rate": 0.06,
+    "energy_cny_per_kwh": 0.65,
+    "vehicle_opex_cny_per_km": 2.20,
+    "crew_labor_cny_per_hour": 130.0,
+    "fixed_monitor_labor_cny_per_hour": 85.0
+  }
+}

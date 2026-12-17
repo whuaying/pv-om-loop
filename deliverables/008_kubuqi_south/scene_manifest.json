@@ -1,0 +1,192 @@
+{
+  "asset_ids": [
+    "SBLK-NW-ANNEX",
+    "SBLK-NE-N1",
+    "SBLK-NE-N2",
+    "SBLK-NE-S1",
+    "SBLK-NE-S2",
+    "SBLK-CENTER",
+    "SBLK-W-N",
+    "SBLK-W-M",
+    "SBLK-W-S",
+    "SBLK-SE-NW",
+    "SBLK-SE-NE",
+    "SBLK-SE-SW",
+    "SBLK-SE-SE"
+  ],
+  "blender_version": "5.3.1",
+  "boundary_status": "unverified_boundary",
+  "console": {
+    "camera_view": "Real-time Three.js WebGL perspective cameras bound to active UAV ENU (x,y,z,yaw) with -90/-60 pitch and RGB/SIMULATED THERMAL toggle.",
+    "plan_id": "AIRGROUND-mobile-screened-mr",
+    "sortie_count": 12,
+    "uav_camera_count": 3,
+    "view": "Unified-ENU 2D bird-eye + Three.js 3D free-orbit + real-time 3D dual-spectrum (RGB / Simulated Thermal) onboard UAV camera wall"
+  },
+  "coordinate_convention": "Direct local ENU (East +X, North +Y, Up +Z relative to vertical_origin_m); glTF exports standard Y-up (X, Z, -Y)",
+  "coordinate_reference": {
+    "alignment_verification": {
+      "dem_half_pixel_shift_eliminated": true,
+      "gate_lt_0_001m_passed": true,
+      "legacy_geojson_retired": true,
+      "max_alignment_error_m": 3.5899e-05,
+      "max_dem_pixel_center_error_m": 3.5899e-05,
+      "max_imagery_crop_error_m": 0.0,
+      "max_polygon_affine_error_m": 0.0,
+      "y_axis_convention": "north_positive_ENU"
+    },
+    "axes": "East +X, North +Y, Up +Z (local ENU, metres)",
+    "boundary_status": "unverified_boundary",
+    "horizontal_crs": "EPSG:32648",
+    "legacy_geojson_retired": true,
+    "local_origin_utm_m": [
+      723950.0,
+      4483710.0
+    ],
+    "origin": {
+      "origin_height_m": 1092.1652,
+      "origin_lat_deg": 40.47389796,
+      "origin_lon_deg": 107.6418085,
+      "vertical_datum": "EGM2008"
+    },
+    "type": "local_ENU_m",
+    "utm_bounds_m": [
+      723950.0,
+      4483710.0,
+      734510.0,
+      4495260.0
+    ],
+    "y_axis": "north"
+  },
+  "files": [
+    "kubuqi_6array_inspection.blend",
+    "kubuqi_6array_inspection.glb",
+    "m1_render_top.png",
+    "m1_render_oblique.png",
+    "m1_render_closeup.png",
+    "kubuqi_6array_preview.png",
+    "kubuqi_3d_scene_preview.png",
+    "kubuqi_south_render_top.png",
+    "kubuqi_south_render_oblique.png",
+    "kubuqi_south_render_closeup.png",
+    "kubuqi_south_inspection.glb",
+    "inspection_console.html",
+    "kubuqi_satellite_crop.png",
+    "scenario.json",
+    "plan_D.json",
+    "comparison.json",
+    "replay.html"
+  ],
+  "glb_size_bytes": 15395952,
+  "profile_mode": "kubuqi_south",
+  "pv_engineering_model": {
+    "azimuth_deg": 180.0,
+    "booster_substations": 4,
+    "box_transformers_35kv": 13,
+    "cluster_meshes_in_glb": 50,
+    "combiner_boxes": 50,
+    "pile_embed_depth_m": 3.0,
+    "rack_instances_total": 5128,
+    "rack_slant_height_m": 16.0,
+    "rack_width_m": 112.0,
+    "row_pitch_m": 52.0,
+    "tilt_deg": 33.0
+  },
+  "scene_id": "KUBUQI-SOUTH-REAL-STATION",
+  "schema_version": "1.0",
+  "terrain_provenance": {
+    "alignment_verification": {
+      "dem_half_pixel_shift_eliminated": true,
+      "gate_lt_0_001m_passed": true,
+      "legacy_geojson_retired": true,
+      "max_alignment_error_m": 3.5899e-05,
+      "max_dem_pixel_center_error_m": 3.5899e-05,
+      "max_imagery_crop_error_m": 0.0,
+      "max_polygon_affine_error_m": 0.0,
+      "y_axis_convention": "north_positive_ENU"
+    },
+    "block_ids": [
+      "SBLK-NW-ANNEX",
+      "SBLK-NE-N1",
+      "SBLK-NE-N2",
+      "SBLK-NE-S1",
+      "SBLK-NE-S2",
+      "SBLK-CENTER",
+      "SBLK-W-N",
+      "SBLK-W-M",
+      "SBLK-W-S",
+      "SBLK-SE-NW",
+      "SBLK-SE-NE",
+      "SBLK-SE-SW",
+      "SBLK-SE-SE"
+    ],
+    "boundary_status": "unverified_boundary",
+    "candidate_bounds_utm_m": [
+      723950.0,
+      4483710.0,
+      734510.0,
+      4495260.0
+    ],
+    "candidate_bounds_xy_m": [
+      0.0,
+      0.0,
+      10560.0,
+      11550.0
+    ],
+    "capacity_is_measured": false,
+    "capacity_mw_assumption": 800.0,
+    "cluster_count": 50,
+    "coordinate_source": "Single EPSG:32648 rasterio Affine Transform -> local ENU (kubuqi_south.py)",
+    "dark_pv_area_km2": 43.065,
+    "dem_attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    "dem_pre_construction_note": "Copernicus DEM GLO-30 DSM reflects 2010-2018 pre-construction surface elevation; 30 m terrain slope is for simulation only and not post-grading as-built road grades.",
+    "dem_resampling": "bilinear_to_30m_utm + bicubic_pixel_center_aligned_enu",
+    "dem_resolution_m": 30,
+    "fixed_base_binding": {
+      "facility_id": "HUB-CENTER",
+      "node": "N004",
+      "xy_m": [
+        5465.5,
+        8721.6
+      ]
+    },
+    "highres_mesh_resolution_m": 60.0,
+    "image_resolution_m": 10,
+    "imagery_attribution": "Contains modified Copernicus Sentinel data 2026",
+    "location": "内蒙古鄂尔多斯市杭锦旗库布其沙漠南区（遥感估算样区）",
+    "no_extrapolation_from_north_dem": true,
+    "outer_boundary_total_km2": 46.0,
+    "outer_polygon_count": 5,
+    "pond_area_km2": 0.0943,
+    "roads_status": "Candidate corridors (connected_components=1, 10 roads, 109 nodes, pond_crossings=0, max_road_slope=15.934 deg)",
+    "scan_due_threshold_days": 5.0,
+    "secondary_hub_binding": {
+      "facility_id": "FAC-SOUTH",
+      "node": "N106",
+      "xy_m": [
+        8049.98,
+        560.44
+      ]
+    },
+    "site_config_source": "pv_inspection_sim\\configs\\kubuqi_south_config.json",
+    "site_profile_id": "KUBUQI-SOUTH-REAL-V1",
+    "source_crs": "EPSG:32648",
+    "source_dem": "kubuqi_south/kubuqi_south_dem_30m.tif (Copernicus DEM GLO-30 DSM bilinear 30 m; zero north-DEM extrapolation)",
+    "source_geotiff": "kubuqi_south/kubuqi_south_satellite.tif (Sentinel-2A 2026-11-28, 10 m, lossless DEFLATE crop from 1440x1380)",
+    "terrain_constraints_source": "Configurable simulation thresholds for 30 m DEM longitudinal slope-assisted routing, hard peak-grade traversability, and mobile-nest level parking; adjustable via JSON, not field-measured road load specs.",
+    "valid_dem_bounds_utm_m": [
+      723890.0,
+      4483650.0,
+      734570.0,
+      4495320.0
+    ],
+    "vertical_datum": "EGM2008"
+  },
+  "terrain_verification": {
+    "all_normals_plus_z": true,
+    "quad_faces": 33792,
+    "resolution_m": 60.0,
+    "upward_normal_fraction": 1.0
+  },
+  "vertical_exaggeration": 1.0
+}

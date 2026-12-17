@@ -1,0 +1,58 @@
+{
+  "updated_at": "2026-12-17",
+  "branch": "feat/kubuqi-south-dock-camera",
+  "simulation_unit_tests": {
+    "passed": 93,
+    "failed": 0
+  },
+  "backend_unit_tests": {
+    "passed": 47,
+    "failed": 0
+  },
+  "browser_audits": {
+    "project_playwright": {
+      "passed": 17,
+      "total": 17
+    },
+    "desktop": {
+      "passed": 42,
+      "total": 42
+    },
+    "mobile": {
+      "passed": 17,
+      "total": 17
+    },
+    "embed": {
+      "passed": 18,
+      "total": 18
+    },
+    "webgl_disabled_fallback": {
+      "passed": 35,
+      "total": 35
+    },
+    "javascript_errors": 0,
+    "unexpected_external_requests": 0
+  },
+  "road_geometry_audit": {
+    "road_count": 10,
+    "node_count": 95,
+    "edge_count": 104,
+    "connected_components": 1,
+    "sampling_interval_m": 5,
+    "pond_crossings": 0,
+    "pv_array_crossings": 0,
+    "hub_compound_buffer_crossings": 0
+  },
+  "strategy_d": {
+    "original_tasks_accepted": "10/10",
+    "execution_tasks_accepted": "15/15",
+    "ground_tasks_completed": "12/12",
+    "sorties": 12,
+    "uav_distance_km": 185.262,
+    "uav_energy_wh": 5131.37,
+    "vehicle_distance_km": 29.448,
+    "physical_drive_time_s": 3330.906,
+    "makespan_s": 13313.617
+  },
+  "webgl_disabled_console_messages": "Expected browser messages confirming that WebGL was disabled for the fallback check"
+}

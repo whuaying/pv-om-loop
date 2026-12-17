@@ -30,6 +30,14 @@ def replay_data(scenario, plan):
                 "accepted": bool(item.get("accepted")),
                 "reasons": list(item.get("reasons", [])),
             }
+    for pid, pinfo in (plan.get("closed_loop", {}).get("parent_task_closure") or {}).items():
+        if pid not in evidence:
+            evidence[pid] = {
+                "attempt": 1,
+                "accepted": bool(pinfo.get("all_parts_accepted")),
+                "reasons": [] if pinfo.get("all_parts_accepted") else ["split_parts_incomplete"],
+                "split_subtask_ids": list(pinfo.get("sub_task_ids", [])),
+            }
     vehicles = []
     for seg in plan.get("vehicle_segments", []):
         vehicles.append({
@@ -71,6 +79,8 @@ def replay_data(scenario, plan):
         "alarm_assets": alarm_assets,
         "alarms": alarms,
         "tasks": plan.get("tasks", []),
+        "execution_tasks": plan.get("execution_tasks", plan.get("tasks", [])),
+        "task_splits": plan.get("task_splits", []),
         "vehicles": vehicles,
         "sorties": sorties,
         "ground_tasks": ground,

@@ -1678,6 +1678,7 @@ WEB_DIST = BASE_DIR / "web" / "dist"
 SIM_CONSOLE_FILES = {
     "/sim/real-station": BASE_DIR / "deliverables" / "007_kubuqi_real_station_layout" / "m3_real_station_console_3d_dual.html",
     "/sim/baseline": BASE_DIR / "deliverables" / "005_kubuqi_pv_inspection_round2" / "m3_console_3d_dual.html",
+    "/sim/kubuqi-south": BASE_DIR / "deliverables" / "008_kubuqi_south" / "inspection_console.html",
 }
 LEGACY_FILES = {name: "application/javascript; charset=utf-8" for name in
                 ("/app.js", "/cleaning.js", "/decision.js", "/lab.js", "/assets.js", "/pilot.js", "/sw.js")}
@@ -1882,7 +1883,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path in SIM_CONSOLE_FILES:
                 # 离线三维工作台为只读公开页面（纯静态仿真视图，无接口与写操作）
-                self._file(SIM_CONSOLE_FILES[path], "text/html; charset=utf-8", "public, max-age=3600")
+                self._file(SIM_CONSOLE_FILES[path], "text/html; charset=utf-8", "no-cache")
                 return
             if path == "/legacy":
                 self.send_response(302)

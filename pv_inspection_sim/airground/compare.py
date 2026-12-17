@@ -363,9 +363,14 @@ def cost_drivers(plan, scenario, *, unit_costs=None):
 
 def compare_event_cases(scenario, *, strategy="S4"):
     """Same-caliber D comparison under degraded road and fleet conditions."""
-    preferred_road = "RD-H2"
-    road_id = (preferred_road if preferred_road in {r["road_id"] for r in scenario["roads"]}
-               else scenario["roads"][min(1, len(scenario["roads"]) - 1)]["road_id"])
+    road_ids = {r["road_id"] for r in scenario["roads"]}
+    cfg_block = (scenario.get("site_config") or {}).get("anomaly_demo", {}).get("block_road_id")
+    if cfg_block in road_ids:
+        road_id = cfg_block
+    elif "RD-H2" in road_ids:
+        road_id = "RD-H2"
+    else:
+        road_id = scenario["roads"][min(1, len(scenario["roads"]) - 1)]["road_id"]
     preferred_uav = "V01-U01"
     uav_id = (preferred_uav if preferred_uav in {u["uav_id"] for u in scenario["uavs"]}
               else scenario["uavs"][0]["uav_id"])

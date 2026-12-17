@@ -30,6 +30,17 @@ def _task_map(plan):
     return {t["task_id"]: t for t in plan.get("tasks", [])}
 
 
+def _execution_task_map(plan):
+    exec_list = plan.get("execution_tasks")
+    if exec_list:
+        out = {t["task_id"]: t for t in exec_list}
+        for t in plan.get("tasks", []):
+            if t["task_id"] not in out and not t.get("is_split_parent"):
+                out[t["task_id"]] = t
+        return out
+    return _task_map(plan)
+
+
 def _latest_attempts(plan):
     latest = {}
     for sortie in plan.get("sorties", []):
@@ -50,20 +61,36 @@ def observation_for(scenario, plan, sortie, task):
     gsd = 100 * (2 * float(sortie["inspection_altitude_m"]) * math.tan(math.radians(fov / 2))) / width
 
     asset_poly = scenario_asset(scenario, task["asset_ids"][0])["polygon_xy_m"]
-    target = task.get("target_polygon_xy_m") if task["type"] in ("anomaly_recheck", "l3_rideshare") else asset_poly
-    target = target or asset_poly
+    is_split = bool(task.get("split_parent_task_id"))
+    cl_polys = task.get("target_cluster_polygons_xy_m") or []
+    if is_split or task["type"] in ("anomaly_recheck", "l3_rideshare") or task.get("target_polygon_xy_m"):
+        target_polys = list(cl_polys) if cl_polys else [task.get("target_polygon_xy_m") or asset_poly]
+    else:
+        target_polys = [asset_poly]
     alarms = {a["alarm_id"] for a in plan.get("screening", {}).get("alarms", [])}
     alarms |= {a["alarm_id"] for a in plan.get("screening", {}).get("pending_l3_pool", [])}
     alarms |= {a["alarm_id"] for a in plan.get("pending_l3_pool", [])}
 
-    in_target = any(_inside((p["x_m"], p["y_m"]), target) for p in sortie["waypoints"][1:-1])
-    if not in_target:
-        # Also accept waypoints directly on the target polygon vertices/edges
-        in_target = any(_inside((p["x_m"], p["y_m"]), asset_poly) for p in sortie["waypoints"][1:-1])
+    airborne_wps = sortie["waypoints"][1:-1]
+    if is_split:
+        in_target = bool(target_polys) and all(
+            any(_inside((p["x_m"], p["y_m"]), tp) for p in airborne_wps)
+            for tp in target_polys
+        )
+    else:
+        in_target = any(
+            _inside((p["x_m"], p["y_m"]), tp)
+            for tp in target_polys
+            for p in airborne_wps
+        )
+        if not in_target:
+            # Also accept waypoints directly inside the asset polygon for legacy unsplit tasks
+            in_target = any(_inside((p["x_m"], p["y_m"]), asset_poly) for p in airborne_wps)
 
     needs_telemetry = task["type"] in ("anomaly_recheck", "l3_rideshare")
     observation = {
         "task_id": task["task_id"],
+        "split_parent_task_id": task.get("split_parent_task_id"),
         "asset_id": task["asset_ids"][0],
         "cluster_ids": list(task.get("target_cluster_ids", [])),
         "alarm_level": task.get("alarm_level", "L0"),
@@ -100,8 +127,20 @@ def observation_for(scenario, plan, sortie, task):
 
 
 def grade_plan(scenario, plan):
-    """Populate evidence and closed-loop accounting from executed sorties."""
-    tasks = _task_map(plan)
+    """Populate evidence and closed-loop accounting from executed sorties.
+
+    Keeps original parent tasks and execution split sub-tasks strictly separate:
+    a split parent task is counted as accepted ONLY when ALL of its execution
+    sub-tasks are executed and accepted with zero rejected or unassigned parts.
+    """
+    orig_tasks = _task_map(plan)
+    exec_tasks = _execution_task_map(plan)
+    split_records = list(plan.get("task_splits", []))
+    split_map = {
+        sp["parent_task_id"]: list(sp.get("sub_task_ids", []))
+        for sp in split_records
+        if sp.get("parent_task_id") and sp.get("sub_task_ids")
+    }
     reviews = {
         (e["task_id"], int(e.get("attempt", 1))): e
         for e in plan.get("evidence", [])
@@ -112,8 +151,9 @@ def grade_plan(scenario, plan):
         if not sortie.get("executed"):
             continue
         for task_id in sortie.get("task_ids", []):
-            if task_id in tasks:
-                observation = observation_for(scenario, plan, sortie, tasks[task_id])
+            task_obj = exec_tasks.get(task_id) or orig_tasks.get(task_id)
+            if task_obj is not None:
+                observation = observation_for(scenario, plan, sortie, task_obj)
                 key = (task_id, observation["attempt"])
                 if key in reviews:
                     observation.update(
@@ -130,23 +170,27 @@ def grade_plan(scenario, plan):
         if attempt >= int(latest_by_task.get(task_id, {}).get("attempt", 0)):
             latest_by_task[task_id] = item
 
-    accepted = {
+    accepted_exec = {
         tid for tid, item in latest_by_task.items()
-        if item["accepted"] and item["attempt"] >= int(tasks[tid].get("attempt", 1))
+        if tid in exec_tasks
+        and item["accepted"]
+        and item["attempt"] >= int(exec_tasks[tid].get("attempt", 1))
     }
     rejected = [
         {"task_id": tid, "attempt": int(item.get("attempt", 1)),
-         "reasons": list(item["reasons"])}
+         "reasons": list(item["reasons"]),
+         "split_parent_task_id": item.get("split_parent_task_id")}
         for tid, item in sorted(latest_by_task.items()) if not item["accepted"]
     ]
     followups = []
     for item in rejected:
-        task = tasks.get(item["task_id"])
+        task = exec_tasks.get(item["task_id"]) or orig_tasks.get(item["task_id"])
         if task is None:
             continue
         followups.append({
             "task_id": f"FOLLOWUP-{task['task_id']}-A{item['attempt']}",
             "parent_task_id": task["task_id"],
+            "split_parent_task_id": task.get("split_parent_task_id"),
             "asset_ids": task["asset_ids"],
             "type": task["type"],
             "sensor": "thermal" if task["sensor"] == "thermal" else "rgb",
@@ -156,13 +200,41 @@ def grade_plan(scenario, plan):
             "note": "followup dispatch is a replan event and is not silently executed",
         })
 
+    # Roll up split sub-tasks into parent-task closure: ALL parts must pass!
+    parent_task_closure = {}
+    for pid, sub_ids in sorted(split_map.items()):
+        exec_subs = [sid for sid in sub_ids if sid in latest_by_task]
+        acc_subs = [sid for sid in sub_ids if sid in accepted_exec]
+        rej_subs = [sid for sid in sub_ids if sid in latest_by_task and not latest_by_task[sid]["accepted"]]
+        unass_subs = [sid for sid in sub_ids if sid not in latest_by_task]
+        all_exec = bool(sub_ids) and len(exec_subs) == len(sub_ids) and not unass_subs
+        all_acc = bool(sub_ids) and len(acc_subs) == len(sub_ids) and not rej_subs and not unass_subs
+        parent_task_closure[pid] = {
+            "sub_task_ids": list(sub_ids),
+            "executed_sub_task_ids": exec_subs,
+            "accepted_sub_task_ids": acc_subs,
+            "rejected_sub_task_ids": rej_subs,
+            "unassigned_sub_task_ids": unass_subs,
+            "all_parts_executed": all_exec,
+            "all_parts_accepted": all_acc,
+        }
+
+    accepted = set()
+    for tid in orig_tasks:
+        if tid in split_map:
+            if parent_task_closure[tid]["all_parts_accepted"]:
+                accepted.add(tid)
+        elif tid in accepted_exec:
+            accepted.add(tid)
+
     ground_required = {g["task_id"] for g in plan.get("ground_task_definitions", [])}
     ground_complete = {g["task_id"] for g in plan.get("ground_tasks", []) if g["status"] == "completed"}
     ground_unassigned = sorted(ground_required - ground_complete)
     unassigned = [item["task_id"] for item in plan.get("unassigned_tasks", [])]
     if rejected:
         status = "needs_refly"
-    elif unassigned or ground_unassigned or set(tasks) - accepted:
+    elif (unassigned or ground_unassigned or (set(orig_tasks) - accepted)
+          or (set(exec_tasks) - accepted_exec)):
         status = "needs_review"
     else:
         status = "ready_for_review"
@@ -171,6 +243,9 @@ def grade_plan(scenario, plan):
         plan.get("sorties", []), plan.get("vehicle_segments", []), plan.get("tasks", []),
         accepted_task_ids=accepted, ground_results=plan.get("ground_tasks", []),
         unassigned=plan.get("unassigned_tasks", []),
+        execution_tasks=list(exec_tasks.values()),
+        task_splits=split_records,
+        accepted_execution_task_ids=accepted_exec,
     )
     metrics.update({key: value for key, value in plan.get("metrics", {}).items()
                     if key not in metrics})
@@ -183,6 +258,7 @@ def grade_plan(scenario, plan):
             g["status"] == "completed" for g in plan.get("ground_tasks", [])),
         "ground_unassigned_task_ids": ground_unassigned,
         "accepted_evidence_task_count": len(accepted),
+        "accepted_execution_task_count": len(accepted_exec),
         "rejected_evidence_task_count": len(rejected),
         "deferred_task_count": len(plan.get("deferred_tasks", [])),
         "screened_alarm_count": plan.get("screening", {}).get("stats", {}).get("alarm_count", 0),
@@ -197,13 +273,19 @@ def grade_plan(scenario, plan):
     plan["evidence_rejected"] = rejected
     plan["followup_tasks"] = followups
     plan["closed_loop"] = {
-        "planned_tasks": len(plan.get("tasks", [])),
+        "planned_tasks": len(orig_tasks),
+        "original_tasks": len(orig_tasks),
+        "execution_tasks": len(exec_tasks),
         "executed_tasks": metrics["executed_task_count"],
+        "executed_execution_tasks": metrics["executed_execution_task_count"],
         "accepted_evidence_tasks": len(accepted),
+        "accepted_execution_tasks": len(accepted_exec),
         "rejected_evidence_tasks": len(rejected),
         "followup_required": len(followups),
         "closure_status": status,
         "accepted_task_ids": sorted(accepted),
+        "accepted_execution_task_ids": sorted(accepted_exec),
+        "parent_task_closure": parent_task_closure,
     }
     if unassigned or ground_unassigned or metrics["unexecuted_task_ids"]:
         plan["plan_status"] = "partial"
@@ -262,6 +344,8 @@ def replan_closed_loop(scenario, previous_plan, event):
         "allow_shared_evidence_merge": old_assumptions.get("allow_shared_evidence_merge", False),
         "enable_spatial_bundling": old_assumptions.get("enable_spatial_bundling", False),
         "use_string_cluster_recheck": old_assumptions.get("use_string_cluster_recheck", False),
+        "enable_slope_routing": old_assumptions.get("enable_slope_routing"),
+        "terrain_constraints_override": old_assumptions.get("terrain_constraints_override"),
     }
     blocked = set(kwargs["blocked_road_ids"])
     unavailable_uavs = set(kwargs["unavailable_uavs"])
@@ -320,7 +404,9 @@ def replan_closed_loop(scenario, previous_plan, event):
     ]
     frozen_ground = _dedupe_ground_results(frozen_ground)
     frozen_ground_ids = {g["task_id"] for g in frozen_ground}
-    old_tasks = _task_map(old)
+    old_orig_tasks = _task_map(old)
+    old_tasks = _execution_task_map(old)
+    old_splits = {sp["parent_task_id"]: copy.deepcopy(sp) for sp in old.get("task_splits", [])}
     frozen_attempts = _latest_attempts({"sorties": frozen_sorties})
     frozen_task_ids = {
         tid for tid, n in frozen_attempts.items()
@@ -440,11 +526,32 @@ def replan_closed_loop(scenario, previous_plan, event):
         task_overrides=outstanding, ground_overrides=ground_definitions,
     )
 
-    merged_tasks = dict(old_tasks)
-    merged_tasks.update({t["task_id"]: t for t in released["tasks"]})
+    merged_exec_tasks = dict(old_tasks)
+    for t in (released.get("execution_tasks") or released["tasks"]):
+        merged_exec_tasks[t["task_id"]] = t
     for task in new_tasks:
-        merged_tasks[task["task_id"]] = task
-    all_tasks = sorted(merged_tasks.values(), key=_priority)
+        merged_exec_tasks[task["task_id"]] = task
+
+    merged_orig_tasks = dict(old_orig_tasks)
+    for t in released["tasks"]:
+        if not t.get("split_parent_task_id"):
+            merged_orig_tasks[t["task_id"]] = t
+    for task in new_tasks:
+        merged_orig_tasks[task["task_id"]] = task
+
+    merged_splits = dict(old_splits)
+    for sp in released.get("task_splits", []):
+        merged_splits[sp["parent_task_id"]] = copy.deepcopy(sp)
+    # Remove any sub-task ids from merged_orig_tasks if they belong to a split parent
+    all_sub_ids = {sid for sp in merged_splits.values() for sid in sp.get("sub_task_ids", [])}
+    for sid in all_sub_ids:
+        merged_orig_tasks.pop(sid, None)
+    # Also remove split parent ids from merged_exec_tasks
+    for pid in merged_splits:
+        merged_exec_tasks.pop(pid, None)
+
+    all_tasks = sorted(merged_orig_tasks.values(), key=_priority)
+    all_exec_tasks = sorted(merged_exec_tasks.values(), key=_priority)
     ground_defs = [g for tid, g in sorted(required.items())]
     ground_results = _dedupe_ground_results(frozen_ground + released["ground_tasks"])
 
@@ -453,6 +560,8 @@ def replan_closed_loop(scenario, previous_plan, event):
     plan["plan_id"] = f"{old.get('plan_id', 'AIRGROUND')}-V{next_version}"
     plan["plan_version"] = next_version
     plan["tasks"] = all_tasks
+    plan["execution_tasks"] = all_exec_tasks
+    plan["task_splits"] = sorted(merged_splits.values(), key=lambda sp: sp["parent_task_id"])
     plan["screening"] = screening
     # Preserve completed + interrupted historical sorties alongside newly released sorties
     plan["sorties"] = sorted(
