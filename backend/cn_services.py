@@ -8,7 +8,7 @@
 - 不进入 CI 外网依赖：单测只用固定样例或 mock，不访问真实服务商。
 
 环境变量：
-- PVOM_QWEATHER_KEY / PVOM_QWEATHER_BASE（默认 https://devapi.qweather.com）
+- PVOM_QWEATHER_KEY / PVOM_QWEATHER_BASE（新控制台必须填专属 API Host；未填时标记缺少配置，不再尝试旧公共地址）
 - PVOM_TIANDITU_KEY  / PVOM_TIANDITU_BASE （默认 https://api.tianditu.gov.cn）
 - PVOM_AMAP_KEY      / PVOM_AMAP_BASE     （默认 https://restapi.amap.com）
 - PVOM_AMAP_ADCODE（默认 150600 鄂尔多斯市；仅用于高德天气查询）
@@ -20,10 +20,12 @@
 from __future__ import annotations
 
 import copy
+import gzip
 import json
 import os
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -96,12 +98,15 @@ def _key(provider):
 
 
 def _base(provider):
-    default = {
+    return (_explicit_base(provider) or {
         "qweather": DEFAULT_QWEATHER_BASE,
         "tianditu": DEFAULT_TIANDITU_BASE,
         "amap": DEFAULT_AMAP_BASE,
-    }[provider]
-    return (os.environ.get(PROVIDER_META[provider]["envBase"], "") or default).rstrip("/")
+    }[provider]).rstrip("/")
+
+
+def _explicit_base(provider):
+    return os.environ.get(PROVIDER_META[provider]["envBase"], "").strip().rstrip("/")
 
 
 def _adcode():
@@ -147,6 +152,7 @@ def normalize(provider, raw):
         if not isinstance(raw, dict) or str(raw.get("code")) != "200" or not isinstance(raw.get("now"), dict):
             raise ValueError("和风天气响应结构不符")
         now = raw["now"]
+        wind_speed_kmh = _num(now.get("windSpeed"))
         return {
             "provider": "qweather",
             "providerName": PROVIDER_META["qweather"]["name"],
@@ -156,7 +162,7 @@ def normalize(provider, raw):
             "temperatureC": _num(now.get("temp")),
             "feelsLikeC": _num(now.get("feelsLike")),
             "windDir": now.get("windDir"),
-            "windSpeedMs": _num(now.get("windSpeed")),
+            "windSpeedMs": None if wind_speed_kmh is None else round(wind_speed_kmh / 3.6, 2),
             "humidityPct": _num(now.get("humidity")),
             "precipMm": _num(now.get("precip")),
             "pressureHpa": _num(now.get("pressure")),
@@ -216,7 +222,7 @@ def build_url(provider, lat=None, lon=None, adcode=None):
     if provider == "qweather":
         if lat is None or lon is None:
             lat, lon = _site()
-        query = urllib.parse.urlencode({"location": f"{lon:.4f},{lat:.4f}", "key": key, "lang": "zh", "unit": "m"})
+        query = urllib.parse.urlencode({"location": f"{lon:.4f},{lat:.4f}", "lang": "zh", "unit": "m"})
         return f"{_base('qweather')}/v7/weather/now?{query}"
     if provider == "tianditu":
         if lat is None or lon is None:
@@ -232,17 +238,54 @@ def build_url(provider, lat=None, lon=None, adcode=None):
     raise ValueError("未知服务商")
 
 
-def _http_json(url):
-    req = urllib.request.Request(url, headers={
+def _decode_body(resp):
+    raw = resp.read()
+    headers = getattr(resp, "headers", {}) or {}
+    encoding = (headers.get("Content-Encoding") if hasattr(headers, "get") else headers.get("content-encoding")) or ""
+    encoding = encoding.lower()
+    if encoding == "gzip":
+        raw = gzip.decompress(raw)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _http_json(url, headers=None):
+    request_headers = {
         "User-Agent": "pvom-demo/4.8",
         "Accept": "application/json",
-    })
-    with urllib.request.urlopen(req, timeout=TIMEOUT_SEC) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        "Accept-Encoding": "gzip",
+    }
+    if headers:
+        request_headers.update(headers)
+    req = urllib.request.Request(url, headers=request_headers)
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_SEC) as resp:
+            return _decode_body(resp)
+    except urllib.error.HTTPError as exc:
+        raw = exc.read()
+        headers = getattr(exc, "headers", {}) or {}
+        encoding = (headers.get("Content-Encoding") if hasattr(headers, "get") else headers.get("content-encoding")) or ""
+        encoding = encoding.lower()
+        if encoding == "gzip":
+            raw = gzip.decompress(raw)
+        text = raw.decode("utf-8", errors="replace").strip()
+        detail = text
+        try:
+            problem = json.loads(text)
+            error = problem.get("error") or problem
+            title = error.get("title") or error.get("type") or ""
+            detail = error.get("detail") or error.get("message") or text
+            if title:
+                detail = f"{title}: {detail}"
+        except Exception:
+            pass
+        raise RuntimeError(f"HTTP {exc.code}: {detail[:200]}") from exc
 
 
 def _fetch(provider, lat=None, lon=None):
-    raw = _http_json(build_url(provider, lat, lon))
+    headers = None
+    if provider == "qweather":
+        headers = {"X-QW-Api-Key": _key(provider)}
+    raw = _http_json(build_url(provider, lat, lon), headers)
     return raw
 
 
@@ -280,6 +323,11 @@ def get_provider(provider, allow_fetch=False, force=False, lat=None, lon=None):
                          "sample", "sample",
                          f"未配置 {PROVIDER_META[provider]['envKey']}，使用内置样例（非实时）。",
                          configured)
+    if provider == "qweather" and not _explicit_base(provider):
+        return _decorate(provider, normalize(provider, _sample_payload(provider)),
+                         "config", "config",
+                         "已填和风 API KEY，但缺少控制台“设置”分配的专属 API Host；请将其填入 PVOM_QWEATHER_BASE。旧公共地址会返回 Invalid Host。",
+                         configured)
     cached = _read_cache().get(provider)
     fresh = bool(cached and time.time() - float(cached.get("ts", 0)) < CACHE_TTL_SEC)
     if mode == "sample":
@@ -316,17 +364,19 @@ def get_provider(provider, allow_fetch=False, force=False, lat=None, lon=None):
     except Exception as exc:
         with _LOCK:
             _STATE["error"] = str(exc)
+        host_hint = ("；请在控制台“设置”复制专属 API Host 到 PVOM_QWEATHER_BASE"
+                      if provider == "qweather" and "Invalid Host" in str(exc) else "")
         if cached:
             try:
                 data = normalize(provider, cached.get("payload"))
                 return _decorate(provider, data, provider, "fallback",
-                                 f"在线获取失败（{type(exc).__name__}），回退本地缓存。", configured,
+                                 f"在线获取失败（{type(exc).__name__}），回退本地缓存{host_hint}。", configured,
                                  fetched_at=cached.get("fetchedAt"), stale=True, cache="stale")
             except Exception:
                 pass
         return _decorate(provider, normalize(provider, _sample_payload(provider)),
                          "sample", "fallback",
-                         f"在线获取失败（{type(exc).__name__}），回退内置样例（非实时）。", configured)
+                         f"在线获取失败（{type(exc).__name__}），回退内置样例（非实时）{host_hint}。", configured)
 
 
 def summary(allow_fetch=False, force=False):

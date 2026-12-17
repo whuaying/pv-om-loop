@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """国内可选 Key 适配器测试：未配置 Key 降级样例、响应归一化、URL 构造、mock 在线与失败回退。"""
 import atexit
+import gzip
 import json
 import os
 import shutil
@@ -15,7 +16,7 @@ _TMP_DIR = Path(tempfile.mkdtemp(prefix="pvom-cn-"))
 os.environ["PVOM_DB"] = str(_TMP_DIR / "test.db")
 os.environ["PVOM_AQ_MODE"] = "sample"
 os.environ["PVOM_WEATHER_NOW"] = "2026-12-16T05:00:00Z"
-for _k in ("PVOM_QWEATHER_KEY", "PVOM_TIANDITU_KEY", "PVOM_AMAP_KEY", "PVOM_CN_MODE"):
+for _k in ("PVOM_QWEATHER_KEY", "PVOM_QWEATHER_BASE", "PVOM_TIANDITU_KEY", "PVOM_TIANDITU_BASE", "PVOM_AMAP_KEY", "PVOM_AMAP_BASE", "PVOM_CN_MODE"):
     os.environ.pop(_k, None)
 
 import server  # noqa: E402
@@ -38,7 +39,7 @@ def _sample(provider):
 
 class CnServicesModelTest(unittest.TestCase):
     def setUp(self):
-        for k in ("PVOM_QWEATHER_KEY", "PVOM_TIANDITU_KEY", "PVOM_AMAP_KEY", "PVOM_CN_MODE"):
+        for k in ("PVOM_QWEATHER_KEY", "PVOM_QWEATHER_BASE", "PVOM_TIANDITU_KEY", "PVOM_TIANDITU_BASE", "PVOM_AMAP_KEY", "PVOM_AMAP_BASE", "PVOM_CN_MODE"):
             os.environ.pop(k, None)
         cn.CACHE_FILE = _TMP_DIR / "cn-cache.json"
         if cn.CACHE_FILE.exists():
@@ -91,7 +92,7 @@ class CnServicesModelTest(unittest.TestCase):
         q = cn.build_url("qweather", 40.656908, 107.677878)
         self.assertIn("/v7/weather/now?", q)
         self.assertIn("107.6779%2C40.6569", q)
-        self.assertIn("key=qk", q)
+        self.assertNotIn("key=qk", q)
         t = cn.build_url("tianditu", 40.656908, 107.677878)
         self.assertIn("/geocoder?", t)
         self.assertIn("type=geocode", t)
@@ -101,8 +102,18 @@ class CnServicesModelTest(unittest.TestCase):
         self.assertIn("city=150600", a)
         self.assertIn("extensions=base", a)
 
+    def test_qweather_sends_api_key_header(self):
+        os.environ["PVOM_QWEATHER_KEY"] = "qk"
+        os.environ["PVOM_QWEATHER_BASE"] = "https://qw.xy.qweatherapi.com"
+        with mock.patch.object(cn, "_http_json", return_value=_sample("qweather")) as m:
+            cn._fetch("qweather", 40.656908, 107.677878)
+        url, headers = m.call_args[0]
+        self.assertEqual(headers["X-QW-Api-Key"], "qk")
+        self.assertNotIn("key=", url)
+
     def test_live_fetch_mock_normalizes_and_caches(self):
         os.environ["PVOM_QWEATHER_KEY"] = "qk"
+        os.environ["PVOM_QWEATHER_BASE"] = "https://qw.xy.qweatherapi.com"
         seen = {}
 
         def fake_fetch(provider, lat=None, lon=None):
@@ -116,7 +127,7 @@ class CnServicesModelTest(unittest.TestCase):
         self.assertEqual(data["status"], "ok")
         self.assertTrue(data["configured"])
         self.assertEqual(data["temperatureC"], -6.0)
-        self.assertEqual(data["windSpeedMs"], 22.0)
+        self.assertEqual(data["windSpeedMs"], 6.11)
         self.assertTrue(cn.CACHE_FILE.exists())
         # 缓存命中：不再联网
         with mock.patch.object(cn, "_fetch", side_effect=AssertionError("缓存命中不应联网")):
@@ -145,8 +156,26 @@ class CnServicesModelTest(unittest.TestCase):
         self.assertIn("回退内置样例", data["note"])
         self.assertIn("非实时", data["note"])
 
+    def test_qweather_missing_base_keeps_sample_with_config_status(self):
+        os.environ["PVOM_QWEATHER_KEY"] = "qk"
+        with mock.patch.object(cn, "_fetch", side_effect=AssertionError("缺少专属 Host 不应联网")):
+            data = cn.get_provider("qweather", allow_fetch=True, force=True)
+        self.assertEqual(data["source"], "config")
+        self.assertEqual(data["status"], "config")
+        self.assertTrue(data["configured"])
+        self.assertIn("PVOM_QWEATHER_BASE", data["note"])
+
+    def test_qweather_invalid_host_error_includes_base_hint(self):
+        os.environ["PVOM_QWEATHER_KEY"] = "qk"
+        os.environ["PVOM_QWEATHER_BASE"] = "https://qw.xy.qweatherapi.com"
+        with mock.patch.object(cn, "_fetch", side_effect=RuntimeError("HTTP 403: Invalid Host: An invalid or unauthorized API Host.")):
+            data = cn.get_provider("qweather", allow_fetch=True, force=True)
+        self.assertEqual(data["status"], "fallback")
+        self.assertIn("PVOM_QWEATHER_BASE", data["note"])
+
     def test_summary_without_fetch_uses_cache_or_sample(self):
         os.environ["PVOM_QWEATHER_KEY"] = "qk"
+        os.environ["PVOM_QWEATHER_BASE"] = "https://qw.xy.qweatherapi.com"
         with mock.patch.object(cn, "_fetch", side_effect=AssertionError("默认 summary 不应联网")):
             data = cn.summary()
         self.assertEqual(data["providers"]["qweather"]["source"], "sample")
@@ -169,10 +198,44 @@ class CnServicesModelTest(unittest.TestCase):
         req = m.call_args[0][0]
         self.assertEqual(req.get_header("User-agent"), "pvom-demo/4.8")
 
+    def test_http_json_decompresses_gzip(self):
+        class FakeResp:
+            headers = {"Content-Encoding": "gzip"}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return gzip.compress(json.dumps(_sample("amap")).encode("utf-8"))
+
+        with mock.patch.object(cn.urllib.request, "urlopen", return_value=FakeResp()):
+            raw = cn._http_json("http://example.invalid/weather")
+        self.assertEqual(raw["lives"][0]["city"], "鄂尔多斯市")
+
+    def test_http_json_exposes_problem_detail(self):
+        class FakeFP:
+            headers = {"Content-Encoding": "gzip"}
+
+            def read(self):
+                payload = {"error": {"title": "Invalid Host", "detail": "An invalid or unauthorized API Host."}}
+                return gzip.compress(json.dumps(payload).encode("utf-8"))
+
+            def close(self):
+                return None
+
+        with mock.patch.object(cn.urllib.request, "urlopen", side_effect=urllib.error.HTTPError("u", 403, "Forbidden", {"Content-Encoding": "gzip"}, FakeFP())):
+            with self.assertRaises(RuntimeError) as ctx:
+                cn._http_json("http://example.invalid/weather")
+        self.assertIn("Invalid Host", str(ctx.exception))
+        self.assertIn("API Host", str(ctx.exception))
+
 
 class CnServicesApiTest(unittest.TestCase):
     def setUp(self):
-        for k in ("PVOM_QWEATHER_KEY", "PVOM_TIANDITU_KEY", "PVOM_AMAP_KEY", "PVOM_CN_MODE"):
+        for k in ("PVOM_QWEATHER_KEY", "PVOM_QWEATHER_BASE", "PVOM_TIANDITU_KEY", "PVOM_TIANDITU_BASE", "PVOM_AMAP_KEY", "PVOM_AMAP_BASE", "PVOM_CN_MODE"):
             os.environ.pop(k, None)
         cn.CACHE_FILE = _TMP_DIR / "cn-api-cache.json"
         if cn.CACHE_FILE.exists():

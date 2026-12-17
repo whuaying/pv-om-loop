@@ -347,6 +347,7 @@ async function loadAir(refresh = false) {
 
 function cnStatusText(p) {
   if (p.source === 'disabled') return '已禁用'
+  if (p.status === 'config') return '缺少专属 API Host'
   if (p.status === 'sample') return p.configured ? '样例（非实时）' : '未配置 Key · 样例'
   if (p.status === 'fallback') return '获取失败 · 回退样例/缓存'
   if (p.status === 'stale') return '缓存（已过期）'
@@ -355,6 +356,7 @@ function cnStatusText(p) {
 }
 function cnTagType(p) {
   if (p.source === 'disabled') return 'info'
+  if (p.status === 'config') return 'warning'
   if (p.source === p.provider && !p.stale) return 'success'
   return 'warning'
 }
