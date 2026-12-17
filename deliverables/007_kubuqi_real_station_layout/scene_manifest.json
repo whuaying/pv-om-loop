@@ -15,11 +15,15 @@
   "blender_version": "5.3.1",
   "boundary_status": "unverified_boundary",
   "console": {
-    "camera_view": "Real-time Three.js WebGL perspective cameras bound to active UAV ENU (x,y,z,yaw) with -90/-60 pitch and RGB/SIMULATED THERMAL toggle.",
+    "camera_view": "Scene camera follows active UAVs; RGB and simulated thermal views plus the mobile-nest roof-front and dock-pad views share the region replay timeline.",
     "plan_id": "AIRGROUND-mobile-screened-mr",
     "sortie_count": 4,
     "uav_camera_count": 2,
-    "view": "Unified-ENU 2D bird-eye + Three.js 3D free-orbit + real-time 3D dual-spectrum (RGB / Simulated Thermal) onboard UAV camera wall"
+    "view": "Unified-ENU 2D bird-eye + Three.js 3D free-orbit + real-time 3D dual-spectrum (RGB / Simulated Thermal) onboard UAV camera wall",
+    "dock_camera_views": [
+      "roof_front",
+      "dock_pad"
+    ]
   },
   "coordinate_convention": "Direct local ENU (East +X, North +Y, Up +Z relative to vertical_origin_m); glTF exports standard Y-up (X, Z, -Y)",
   "coordinate_reference": {
@@ -27,8 +31,8 @@
       "dem_half_pixel_shift_eliminated": true,
       "gate_lt_0_001m_passed": true,
       "legacy_geojson_retired": true,
-      "max_alignment_error_m": 2.911e-05,
-      "max_dem_pixel_center_error_m": 2.911e-05,
+      "max_alignment_error_m": 2.911E-05,
+      "max_dem_pixel_center_error_m": 2.911E-05,
       "max_imagery_crop_error_m": 0.0,
       "max_polygon_affine_error_m": 0.0,
       "y_axis_convention": "north_positive_ENU"
@@ -57,25 +61,21 @@
     "y_axis": "north"
   },
   "files": [
-    "kubuqi_6array_inspection.blend",
-    "kubuqi_6array_inspection.glb",
-    "m1_render_top.png",
-    "m1_render_oblique.png",
-    "m1_render_closeup.png",
-    "kubuqi_6array_preview.png",
-    "kubuqi_3d_scene_preview.png",
-    "m1_real_render_top.png",
-    "m1_real_render_oblique.png",
+    "007_kubuqi_real_station_layout_report.md",
+    "kubuqi_real_station_config.json",
     "m1_real_render_closeup.png",
-    "kubuqi_real_station_inspection.glb",
-    "inspection_console.html",
-    "kubuqi_satellite_crop.png",
-    "scenario.json",
-    "plan_D.json",
-    "comparison.json",
-    "replay.html"
+    "m1_real_render_oblique.png",
+    "m1_real_render_top.png",
+    "m2_real_road_topology.png",
+    "m2_real_strategy_cost_comparison.json",
+    "m3_real_anomaly_roadblock.png",
+    "m3_real_anomaly_stage0.png",
+    "m3_real_orbit_400s.png",
+    "m3_real_screenshot_400s_rgb_thermal.png",
+    "m3_real_station_console_3d_dual.html",
+    "test_and_playwright_summary.json"
   ],
-  "glb_size_bytes": 14065980,
+  "glb_size_bytes": 14065948,
   "profile_mode": "real_station",
   "pv_engineering_model": {
     "azimuth_deg": 180.0,
@@ -97,8 +97,8 @@
       "dem_half_pixel_shift_eliminated": true,
       "gate_lt_0_001m_passed": true,
       "legacy_geojson_retired": true,
-      "max_alignment_error_m": 2.911e-05,
-      "max_dem_pixel_center_error_m": 2.911e-05,
+      "max_alignment_error_m": 2.911E-05,
+      "max_dem_pixel_center_error_m": 2.911E-05,
       "max_imagery_crop_error_m": 0.0,
       "max_polygon_affine_error_m": 0.0,
       "y_axis_convention": "north_positive_ENU"
@@ -171,5 +171,16 @@
     "resolution_m": 30.0,
     "upward_normal_fraction": 1.0
   },
-  "vertical_exaggeration": 1.0
+  "vertical_exaggeration": 1.0,
+  "regional_scale_standard_id": "KUBUQI-REGION-30M-V1",
+  "regional_scale_standard": {
+    "horizontal_crs": "EPSG:32648",
+    "coordinate_units": "m",
+    "scene_axes": "East +X, North +Y, Up +Z",
+    "vertical_datum": "EGM2008",
+    "vertical_exaggeration": 1.0,
+    "satellite_resolution_m": 10.0,
+    "source_dem_resolution_m": 30.0,
+    "blender_terrain_mesh_resolution_m": 30.0
+  }
 }

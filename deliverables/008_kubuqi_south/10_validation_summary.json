@@ -54,5 +54,18 @@
     "physical_drive_time_s": 3330.906,
     "makespan_s": 13313.617
   },
-  "webgl_disabled_console_messages": "Expected browser messages confirming that WebGL was disabled for the fallback check"
+  "webgl_disabled_console_messages": "Expected browser messages confirming that WebGL was disabled for the fallback check",
+  "current_artifact_refresh": {
+    "date": "2026-12-17",
+    "regional_scale_standard_id": "KUBUQI-REGION-30M-V1",
+    "terrain_mesh_resolution_m": 30,
+    "terrain_quad_faces": 135520,
+    "glb_size_bytes": 21605876,
+    "offline_console_bytes": 18131225,
+    "mobile_nest_camera_views": [
+      "roof_front",
+      "dock_pad"
+    ],
+    "automated_tests_rerun": false
+  }
 }

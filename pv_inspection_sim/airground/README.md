@@ -53,6 +53,10 @@ python -B -m pv_inspection_sim blender-scene --data-dir pv_inspection_sim/data -
 
 用浏览器打开 `outputs/blender_kubuqi/inspection_console.html`。鸟瞰地图随时间轴更新无人机、车辆、方阵任务和证据状态；三维视图显示 Blender 斜视预览；相机墙为每个参与任务的 UAV 提供同步模拟窗格，点选可放大。相机窗格来自 10 m 影像按仿真轨迹裁切，不含真实机载视频。具体输入来源和误差边界见 `KUBUQI_REFERENCE_PILOT.md`。
 
+## 南北区统一控制台
+
+启动主站后，访问 `/sim/kubuqi` 可在 UTM 等比例总览中切换 007 北区与 008 南区。共同空间尺度为 EPSG:32648、10 m Sentinel‑2A、30 m Copernicus GLO‑30 / EGM2008 和 30 m Blender 地形网格。每次只加载当前分区工作台，分区坐标原点、道路与策略参数分别维护。总控页可以直接从 `deliverables/009_kubuqi_north_south/index.html` 离线打开。
+
 ## 与团队仓库的关系
 
-已随 V4.6 合入 `main`，与主站 `backend/web` 解耦共存：主站服务启动后通过 `/sim/baseline` 与 `/sim/real-station` 直接提供两份离线工作台，GIS 页有入口按钮。V4.7 起，`console.py` 生成的离线工作台内嵌图片改为 WebP、GLB 改为 gzip 压缩前端解压，单文件体积明显减小；规划 API（`integration/api.py`）已挂到主站 `/api/planner/*` 并落 SQLite，独立 `serve-api` 仍为内存 Mock，字段映射见 `integration/DATA_CONTRACT.md`。
+已随 V4.6 合入 `main`，与主站 `backend/web` 解耦共存：主站通过 `/sim/kubuqi` 提供南北区统一总览，通过 `/sim/real-station`、`/sim/kubuqi-south` 分别提供两个独立工作台。两区共用 EPSG:32648、10 m 影像、30 m 高程与 30 m Blender 地形网格；分区 ENU 原点、路网及任务配置保持独立。V4.7 起，`console.py` 生成的离线工作台内嵌图片改为 WebP、GLB 改为 gzip 压缩前端解压，规划 API（`integration/api.py`）挂到主站 `/api/planner/*` 并落 SQLite，独立 `serve-api` 仍为内存 Mock，字段映射见 `integration/DATA_CONTRACT.md`。

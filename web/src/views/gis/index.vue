@@ -5,7 +5,7 @@
       :description="`工程位置：${station.station.project?.location || station.station.location}。当前方阵坐标、道路、机巢和软基层均为演示布局，待导入工程测绘数据后校准。`"
     >
       <template #actions>
-        <el-button tag="a" href="/sim/real-station" target="_blank" rel="noopener" title="基于公开遥感估算布局的离线三维双光仿真工作台，热红外为模拟着色">真实电站 3D 双光工作台（仿真）↗</el-button>
+        <el-button tag="a" href="/sim/kubuqi" target="_blank" rel="noopener" title="南北区统一坐标总览与分区空地协同巡检工作台">库布其南北区巡检总控台↗</el-button>
         <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">注入故障并上图</el-button>
         <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', selectedAreas.join('-') || (isDust ? 'A05-A06' : station.targetArray))">
           派发复核航线

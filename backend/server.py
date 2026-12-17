@@ -1676,6 +1676,7 @@ admin.sync_env_accounts(ROLES)
 WEB_DIST = BASE_DIR / "web" / "dist"
 # V4.6：独立仿真包（pv_inspection_sim）产出的离线三维工作台，以只读静态入口暴露，不复制工作台（8/4 MB，内嵌 gzip GLB + WebP）进 web/dist
 SIM_CONSOLE_FILES = {
+    "/sim/kubuqi": BASE_DIR / "deliverables" / "009_kubuqi_north_south" / "index.html",
     "/sim/real-station": BASE_DIR / "deliverables" / "007_kubuqi_real_station_layout" / "m3_real_station_console_3d_dual.html",
     "/sim/baseline": BASE_DIR / "deliverables" / "005_kubuqi_pv_inspection_round2" / "m3_console_3d_dual.html",
     "/sim/kubuqi-south": BASE_DIR / "deliverables" / "008_kubuqi_south" / "inspection_console.html",

@@ -17,11 +17,15 @@
   "blender_version": "5.3.1",
   "boundary_status": "unverified_boundary",
   "console": {
-    "camera_view": "Real-time Three.js WebGL perspective cameras bound to active UAV ENU (x,y,z,yaw) with -90/-60 pitch and RGB/SIMULATED THERMAL toggle.",
+    "camera_view": "Scene camera follows active UAVs; RGB and simulated thermal views plus the mobile-nest roof-front and dock-pad views share the region replay timeline.",
     "plan_id": "AIRGROUND-mobile-screened-mr",
     "sortie_count": 12,
     "uav_camera_count": 3,
-    "view": "Unified-ENU 2D bird-eye + Three.js 3D free-orbit + real-time 3D dual-spectrum (RGB / Simulated Thermal) onboard UAV camera wall"
+    "view": "Unified-ENU 2D bird-eye + Three.js 3D free-orbit + real-time 3D dual-spectrum (RGB / Simulated Thermal) onboard UAV camera wall",
+    "dock_camera_views": [
+      "roof_front",
+      "dock_pad"
+    ]
   },
   "coordinate_convention": "Direct local ENU (East +X, North +Y, Up +Z relative to vertical_origin_m); glTF exports standard Y-up (X, Z, -Y)",
   "coordinate_reference": {
@@ -29,8 +33,8 @@
       "dem_half_pixel_shift_eliminated": true,
       "gate_lt_0_001m_passed": true,
       "legacy_geojson_retired": true,
-      "max_alignment_error_m": 3.5899e-05,
-      "max_dem_pixel_center_error_m": 3.5899e-05,
+      "max_alignment_error_m": 3.5899E-05,
+      "max_dem_pixel_center_error_m": 3.5899E-05,
       "max_imagery_crop_error_m": 0.0,
       "max_polygon_affine_error_m": 0.0,
       "y_axis_convention": "north_positive_ENU"
@@ -59,25 +63,22 @@
     "y_axis": "north"
   },
   "files": [
-    "kubuqi_6array_inspection.blend",
-    "kubuqi_6array_inspection.glb",
-    "m1_render_top.png",
-    "m1_render_oblique.png",
-    "m1_render_closeup.png",
-    "kubuqi_6array_preview.png",
-    "kubuqi_3d_scene_preview.png",
-    "kubuqi_south_render_top.png",
-    "kubuqi_south_render_oblique.png",
-    "kubuqi_south_render_closeup.png",
-    "kubuqi_south_inspection.glb",
+    "09_codex_independent_review.md",
+    "10_validation_summary.json",
+    "console_dock_pad.png",
+    "console_dual_overview.png",
+    "console_roof_front.png",
+    "console_south_dock_dual_preview.png",
     "inspection_console.html",
-    "kubuqi_satellite_crop.png",
-    "scenario.json",
-    "plan_D.json",
-    "comparison.json",
-    "replay.html"
+    "kubuqi_south_config.json",
+    "kubuqi_south_render_closeup.png",
+    "kubuqi_south_render_oblique.png",
+    "kubuqi_south_render_top.png",
+    "kubuqi_south_road_topology.png",
+    "kubuqi_south_strategy_comparison.json",
+    "README.md"
   ],
-  "glb_size_bytes": 15395952,
+  "glb_size_bytes": 21605876,
   "profile_mode": "kubuqi_south",
   "pv_engineering_model": {
     "azimuth_deg": 180.0,
@@ -86,7 +87,7 @@
     "cluster_meshes_in_glb": 50,
     "combiner_boxes": 50,
     "pile_embed_depth_m": 3.0,
-    "rack_instances_total": 5128,
+    "rack_instances_total": 5167,
     "rack_slant_height_m": 16.0,
     "rack_width_m": 112.0,
     "row_pitch_m": 52.0,
@@ -99,8 +100,8 @@
       "dem_half_pixel_shift_eliminated": true,
       "gate_lt_0_001m_passed": true,
       "legacy_geojson_retired": true,
-      "max_alignment_error_m": 3.5899e-05,
-      "max_dem_pixel_center_error_m": 3.5899e-05,
+      "max_alignment_error_m": 3.5899E-05,
+      "max_dem_pixel_center_error_m": 3.5899E-05,
       "max_imagery_crop_error_m": 0.0,
       "max_polygon_affine_error_m": 0.0,
       "y_axis_convention": "north_positive_ENU"
@@ -150,12 +151,12 @@
         8721.6
       ]
     },
-    "highres_mesh_resolution_m": 60.0,
+    "highres_mesh_resolution_m": 30.0,
     "image_resolution_m": 10,
     "imagery_attribution": "Contains modified Copernicus Sentinel data 2026",
     "location": "内蒙古鄂尔多斯市杭锦旗库布其沙漠南区（遥感估算样区）",
     "no_extrapolation_from_north_dem": true,
-    "outer_boundary_total_km2": 46.0,
+    "outer_boundary_total_km2": 45.981,
     "outer_polygon_count": 5,
     "pond_area_km2": 0.0943,
     "roads_status": "Candidate corridors (connected_components=1, 10 roads, 109 nodes, pond_crossings=0, max_road_slope=15.934 deg)",
@@ -168,7 +169,7 @@
         560.44
       ]
     },
-    "site_config_source": "pv_inspection_sim\\configs\\kubuqi_south_config.json",
+    "site_config_source": "outputs\\kubuqi_south_config_mesh30.json",
     "site_profile_id": "KUBUQI-SOUTH-REAL-V1",
     "source_crs": "EPSG:32648",
     "source_dem": "kubuqi_south/kubuqi_south_dem_30m.tif (Copernicus DEM GLO-30 DSM bilinear 30 m; zero north-DEM extrapolation)",
@@ -184,9 +185,21 @@
   },
   "terrain_verification": {
     "all_normals_plus_z": true,
-    "quad_faces": 33792,
-    "resolution_m": 60.0,
+    "quad_faces": 135520,
+    "resolution_m": 30.0,
     "upward_normal_fraction": 1.0
   },
-  "vertical_exaggeration": 1.0
+  "vertical_exaggeration": 1.0,
+  "regional_scale_standard_id": "KUBUQI-REGION-30M-V1",
+  "regional_scale_standard": {
+    "horizontal_crs": "EPSG:32648",
+    "coordinate_units": "m",
+    "scene_axes": "East +X, North +Y, Up +Z",
+    "vertical_datum": "EGM2008",
+    "vertical_exaggeration": 1.0,
+    "satellite_resolution_m": 10.0,
+    "source_dem_resolution_m": 30.0,
+    "blender_terrain_mesh_resolution_m": 30.0
+  },
+  "offline_console_bytes": 18131225
 }

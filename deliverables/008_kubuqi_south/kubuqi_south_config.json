@@ -21,7 +21,7 @@
     "capacity_mw": 800.0,
     "utm_bounds_m": [723950.0, 4483710.0, 734510.0, 4495260.0],
     "planner_dem_resolution_m": 30.0,
-    "highres_mesh_resolution_m": 60.0,
+    "highres_mesh_resolution_m": 30.0,
     "scan_due_threshold_days": 5.0,
     "last_scan_age_days_by_cell": [2.2, 2.8, 3.1, 6.4, 2.5, 2.9, 1.9, 2.3, 3.4, 2.7, 3.0, 2.1, 2.6]
   },
