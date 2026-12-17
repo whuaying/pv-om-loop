@@ -133,6 +133,32 @@ class CdseTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     cdse.search_scenes([107.66, 40.65, 107.68, 40.67])
 
+    def test_search_scenes_matches_resolution_suffix_assets(self):
+        with mock.patch.dict(os.environ, {
+            "PVOM_CDSE_OAUTH_CLIENT_ID": "client", "PVOM_CDSE_OAUTH_SECRET": "secret",
+        }):
+            response = {"features": [{
+                "id": "S2C_SUFFIX",
+                "bbox": [107.66, 40.65, 107.68, 40.67],
+                "properties": {"datetime": "2026-12-16T03:41:51Z", "eo:cloud_cover": 21.18},
+                "assets": {
+                    "B04_10m": {"href": "https://example/B04_10m.jp2"},
+                    "B08_10m": {"href": "https://example/B08_10m.jp2"},
+                    "SCL_20m": {"href": "https://example/SCL_20m.jp2"},
+                },
+            }]}
+
+            def fake_urlopen(req, timeout=15):
+                if req.full_url == cdse.TOKEN_URL:
+                    return FakeResponse({"access_token": "tok-123", "expires_in": 1800})
+                return FakeResponse(response)
+
+            with mock.patch.object(cdse.urllib.request, "urlopen", side_effect=fake_urlopen):
+                scenes = cdse.search_scenes([107.66, 40.65, 107.68, 40.67])
+            self.assertEqual(scenes[0]["red"], "https://example/B04_10m.jp2")
+            self.assertEqual(scenes[0]["nir"], "https://example/B08_10m.jp2")
+            self.assertEqual(scenes[0]["scl"], "https://example/SCL_20m.jp2")
+
     def test_summary_records_failure_without_exposing_secret(self):
         with mock.patch.dict(os.environ, {
             "PVOM_CDSE_OAUTH_CLIENT_ID": "client", "PVOM_CDSE_OAUTH_SECRET": "secret",

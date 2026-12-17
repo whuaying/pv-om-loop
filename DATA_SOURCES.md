@@ -15,7 +15,7 @@
 | 气象预报（ECMWF IFS） | Open-Meteo Forecast API 转发 ECMWF IFS（`PVOM_EC_*` / 参数设置可配） | ECMWF 开放数据 CC BY 4.0；Open-Meteo 转发 | 未配置网络或失败时显式回退模拟预报并标注，不静默当晴天 |
 | 空气质量 / 沙尘辅助 | Open-Meteo Air Quality API（`backend/air_quality.py`，免 Key） | CAMS 哥白尼大气监测服务数据，经 Open-Meteo 转发，CC BY 4.0 | 约 11 km 区域模式，仅辅助；不替代站内沙尘传感器、积灰实测或 IV/电流证据；样例 `backend/fixtures/air_quality_sample.json` 非实时 |
 | 国内 Key 服务（可选） | 和风天气实况、天地图地址反查、高德天气城市实况（`backend/cn_services.py`） | 各服务商许可条款/署名要求（和风开发版需 Key 与署名，商业使用需其许可；天地图/高德需 Key） | 和风需使用控制台“设置”分配的专属 API Host；未配置 `PVOM_QWEATHER_KEY` / `PVOM_TIANDITU_KEY` / `PVOM_AMAP_KEY` 时不联网并回退样例 `backend/fixtures/cn_services_sample.json`（非实时）；城市/格点天气不替代站内气象站，行政区划地址不替代测绘坐标 |
-| Copernicus Data Space（可选） | CDSE OAuth token endpoint、STAC `stac.dataspace.copernicus.eu/v1/search`、S3 `eodata.dataspace.copernicus.eu/`（`backend/cdse.py`） | Copernicus 开放访问条款；使用 Sentinel-2 数据需保留 Copernicus/ESA 署名 | 仅作为现有 Element84/AWS 公开 COG 链路的可选辅助通道；OAuth/S3 凭据只存本机 `.env.local`，不进入响应或日志。当前资产键名、对象下载鉴权、配额与限速需在线联调确认；未配置或失败时不阻塞演示链路 |
+| Copernicus Data Space（可选） | CDSE OAuth token endpoint、STAC `stac.dataspace.copernicus.eu/v1/search`、S3 `eodata.dataspace.copernicus.eu/`（`backend/cdse.py`） | Copernicus 开放访问条款；使用 Sentinel-2 数据需保留 Copernicus/ESA 署名 | 仅作为现有 Element84/AWS 公开 COG 链路的可选辅助通道；OAuth/S3 凭据只存本机 `.env.local`，不进入响应或日志。OAuth 令牌与 STAC L2A 检索已在线核验；S3 对象下载鉴权、配额与限速需在后续下载链路联调确认；未配置或失败时不阻塞演示链路 |
 | 站点默认坐标 | 007 公开遥感估算场界中心 `40.656908°N, 107.677878°E` | 项目自产估算 | 未测绘校准（`verified=false`），可在参数设置修改，不得用于现场导航/放样 |
 
 ### 1.2 官方参考资料表（`backend/reference_data.py`，`/api/reference-data`）

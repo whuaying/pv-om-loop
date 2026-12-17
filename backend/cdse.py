@@ -36,9 +36,9 @@ _LOCK = threading.RLock()
 _STATE = {"lastFetchTry": 0.0, "error": ""}
 
 ASSET_ALIASES = {
-    "red": ("B04", "red", "visual_red"),
-    "nir": ("B08", "nir", "visual_nir"),
-    "scl": ("SCL", "scl", "mask"),
+    "red": ("B04_10m", "B04_20m", "B04_60m", "B04", "red", "visual_red"),
+    "nir": ("B08_10m", "B8A_20m", "B08", "nir", "visual_nir"),
+    "scl": ("SCL_20m", "SCL_60m", "SCL", "scl", "mask"),
 }
 
 
@@ -133,10 +133,19 @@ def auth_headers(force: bool = False) -> dict:
 
 
 def _asset_href(assets: dict, key: str) -> str | None:
-    for alias in ASSET_ALIASES[key]:
+    aliases = ASSET_ALIASES[key]
+    for alias in aliases:
         item = assets.get(alias)
         if isinstance(item, dict) and item.get("href"):
             return str(item["href"])
+    # CDSE STAC 当前常用 `B04_10m` / `B08_10m` / `SCL_20m` 这类带分辨率后缀的键名。
+    for band_prefix in {alias.split("_")[0] for alias in aliases if alias[0].isalpha()}:
+        matches = [name for name in assets if name.startswith(band_prefix + "_")]
+        for suffix in ("_10m", "_20m", "_60m"):
+            for name in matches:
+                item = assets.get(name)
+                if name.endswith(suffix) and isinstance(item, dict) and item.get("href"):
+                    return str(item["href"])
     return None
 
 
