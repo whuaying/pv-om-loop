@@ -44,9 +44,9 @@
   --color-info: var(--neutral-500);
 
   /* ---------- 表面 / 文字 / 边框（亮色） ---------- */
-  --bg-page: var(--neutral-50);
+  --bg-page: #f1f5f7;
   --bg-surface: #ffffff;
-  --bg-surface-2: #f7f9fb;
+  --bg-surface-2: #f7fafb;
   --bg-hover: var(--neutral-100);
   --bg-muted: var(--neutral-100);
   --text-primary: var(--neutral-900);
@@ -54,8 +54,8 @@
   --text-secondary: var(--neutral-500);
   --text-disabled: var(--neutral-400);
   --border-base: var(--neutral-200);
-  --border-light: #e2e9ee;
-  --border-lighter: #eaf0f3;
+  --border-light: #dfe8ec;
+  --border-lighter: #eaf0f2;
 
   /* ---------- 侧边栏（深色，亮/暗模式共用） ---------- */
   --sidebar-bg: var(--neutral-900);
@@ -172,8 +172,8 @@
 
   /* ---------- 阴影（仅浮层使用） ---------- */
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 38, 53, 0.06), 0 1px 2px rgba(15, 38, 53, 0.03);
+  --shadow-md: 0 5px 16px rgba(15, 38, 53, 0.07), 0 2px 5px rgba(15, 38, 53, 0.03);
   --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.06);
   --shadow-focus: 0 0 0 3px rgba(8, 126, 119, 0.18);
 

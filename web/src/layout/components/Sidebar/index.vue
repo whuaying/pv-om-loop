@@ -172,19 +172,20 @@ watch(() => route.path, path => {
 #app .app-wrapper:not(.mobile) .sidebar-container {
   .pv-brand { height:58px; justify-content:center; padding:0 }
   .pv-brand img { width:32px; height:32px }
-  .rail { display:flex; flex-direction:column; padding:18px 10px 20px; gap:9px; overflow-x:hidden }
+  .rail { display:flex; flex-direction:column; padding:18px 10px 20px; gap:8px; overflow-x:hidden }
   .rail section { margin:0; padding:0; border:0 }
   .rail section:not(.admin) + .admin { margin-top:auto; padding-top:30px }
   .rail-item {
     display:flex; gap:7px; align-items:center; justify-content:center; flex-direction:column;
     border:0; background:none; color:var(--nav-ink); width:100%; height:66px; padding:0;
-    cursor:pointer; position:relative; border-radius:13px; font:500 12px/1.25 var(--font-sans);
+    cursor:pointer; position:relative; border-radius:14px; font:500 12px/1.25 var(--font-sans);
     transition:color .18s, background-color .18s;
     svg { width:22px; height:22px; stroke-width:1.65 }
     &:hover,&[aria-expanded=true] { background:var(--nav-soft); color:var(--nav-strong) }
     &.active,&.router-link-exact-active {
-      background:color-mix(in srgb,var(--nav-accent) 10%,transparent); color:var(--nav-accent); font-weight:650;
+      background:color-mix(in srgb,var(--nav-accent) 13%,transparent); color:var(--nav-accent); font-weight:650;
       svg {stroke-width:2}
+      &:before { content:''; position:absolute; left:-9px; top:12px; bottom:12px; width:3px; border-radius:0 3px 3px 0; background:var(--nav-accent) }
     }
     i { position:absolute; left:calc(50% + 10px); top:10px; width:7px; height:7px; background:var(--nav-accent); border-radius:50% }
     i.urgent { background:var(--pv-danger) }

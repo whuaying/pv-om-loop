@@ -360,20 +360,20 @@ const trendOption = computed(() => {
 
 <style lang="scss" scoped>
 .pv-overview {
-  --gap:clamp(16px,1.65vw,32px); --pad:clamp(22px,2.15vw,40px);
+  --gap:clamp(16px,1.45vw,26px); --pad:clamp(22px,2vw,36px);
   --normal:#168c83; --warning:#de9225; --danger:#da4257;
   --cell:#40798b; --edge:#2f6173; --glass:#ffffff43;
 }
 :global(html.dark .pv-overview) { --normal:#45c7ae; --warning:#f9b647; --danger:#ff7b83; --cell:#5895a8; --edge:#377386 }
 .site-summary, .pv-overview .pv-card {
   background:var(--bg-surface); border:1px solid var(--border-light);
-  box-shadow:0 4px 18px rgba(29,66,84,.025); border-radius:18px;
+  box-shadow:var(--shadow-sm); border-radius:var(--radius-xl);
 }
 .site-summary { margin-bottom:var(--gap); overflow:hidden }
 .site-banner {
   position:relative; isolation:isolate; display:flex; align-items:flex-start; justify-content:center; flex-direction:column;
-  min-height:clamp(172px,23vh,272px); padding:26px var(--pad); color:#122f3e;
-  background:linear-gradient(95deg, #eef7f9 0%, #eef7f9f7 17%, #edf6f8eb 33%, #e4f1f5cb 43%, #e6f2ff0d 65%),
+  min-height:clamp(172px,22vh,252px); padding:26px var(--pad); color:#122f3e;
+  background:linear-gradient(96deg, #eef7f9 0%, #eef7f9f7 18%, #edf6f8ed 34%, #e4f1f5cf 46%, #e6f2ff0d 68%),
     url('@/assets/images/kubuqi.webp') center 45% / cover;
   & > *:not(.sunlight,.sim-tools) { position:relative }
   button { font-family:inherit; color:inherit; cursor:pointer; border:0; display:inline-flex; align-items:center; gap:4px; transition:background .18s }
@@ -384,7 +384,7 @@ const trendOption = computed(() => {
 .site-heading, .site-address, .site-facts { display:flex; align-items:center; flex-wrap:wrap }
 .site-heading {
   gap:18px;
-  h2 { font-size:calc(var(--pv-large) + 14px); font-weight:650; letter-spacing:.035em; margin:0; line-height:1.4 }
+  h2 { font-size:calc(var(--pv-large) + 14px); font-weight:700; letter-spacing:-.025em; margin:0; line-height:1.35 }
 }
 .project-open { font-size:var(--pv-small); padding:6px 8px; border-radius:7px; background:transparent; opacity:.84; &:hover {background:#8aabba33;opacity:1} }
 .site-address { font-size:var(--pv-small); margin:8px 0 2px; gap:6px; opacity:.82 }
@@ -395,17 +395,17 @@ const trendOption = computed(() => {
 }
 .sim-tools {
   position:absolute; right:24px; bottom:22px;
-  .quick-open { background:#ffffffec; backdrop-filter:blur(12px); color:#153c46; border:1px solid #ffffffab; box-shadow:0 3px 16px #0c1f2c19; border-radius:10px; height:38px; gap:8px; font-size:14px; padding:0 14px }
+  .quick-open { background:#ffffffec; backdrop-filter:blur(12px); color:#153c46; border:1px solid #ffffffab; box-shadow:0 3px 16px #0c1f2c19; border-radius:10px; height:40px; gap:8px; font-size:14px; font-weight:600; padding:0 14px }
   .quick-open:hover { background:white }
 }
-.stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding-block:clamp(17px,2.65vh,30px) }
+.stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding-block:clamp(17px,2.3vh,26px) }
 .stat-grid :deep(.pv-kpi) {
-  padding:3px var(--pad); border:0; border-radius:0; box-shadow:none;
+  position:relative; padding:3px var(--pad); border:0; border-radius:0; box-shadow:none;
   & + .pv-kpi { border-left:1px solid var(--border-light) }
-  .pv-kpi-value { font-size:calc(var(--pv-number) + 6px); letter-spacing:-.035em; line-height:1.25; margin:7px 0 4px }
+  .pv-kpi-value { font-size:calc(var(--pv-number) + 8px); letter-spacing:-.045em; line-height:1.2; margin:8px 0 5px }
   .pv-kpi-sub { line-height:1.45 }
   .pv-kpi-trail polyline { stroke:var(--pv-info) }
-  .pv-kpi-trail { bottom:26px; right:var(--pad); opacity:.72 }
+  .pv-kpi-trail { bottom:28px; right:var(--pad); opacity:.72 }
   .pv-kpi-trail + .pv-kpi-sub { padding:0 }
   .pv-kpi-label > svg { margin-left:0; opacity:.6 }
   &.is-clickable:hover { transform:none; box-shadow:none }
@@ -417,13 +417,13 @@ const trendOption = computed(() => {
   &.warm { color:var(--pv-warn) }
   &.hot { color:var(--pv-danger) }
 }
-.overview-grid { display:grid; grid-template-columns:minmax(0,1.54fr) minmax(405px,1fr); gap:var(--gap) }
-.pv-overview .overview-grid > .pv-card { margin:0; min-width:0; display:flex; flex-direction:column; padding:0 var(--pad) 21px }
+.overview-grid { display:grid; grid-template-columns:minmax(0,1.56fr) minmax(390px,1fr); gap:var(--gap); align-items:stretch }
+.pv-overview .overview-grid > .pv-card { margin:0; min-width:0; display:flex; flex-direction:column; padding:0 var(--pad) 21px; overflow:hidden }
 .view-tabs {
   display:flex; align-items:center; flex-wrap:wrap; gap:0 24px; border-bottom:1px solid var(--border-lighter);
   > button {
     font:500 var(--pv-size) var(--font-sans); background:none; cursor:pointer; border:0; color:var(--text-secondary);
-    display:flex; align-items:center; min-height:68px; position:relative; padding:0;
+    display:flex; align-items:center; min-height:62px; position:relative; padding:0;
     &:hover { color:var(--el-color-primary) }
     &[aria-pressed=true] { color:var(--text-primary); font-weight:650; font-size:var(--pv-large) }
     &[aria-pressed=true]:after { content:''; position:absolute; left:0; bottom:-1px; width:100%; height:3px; border-radius:2px; background:var(--el-color-primary) }
@@ -442,12 +442,13 @@ const trendOption = computed(() => {
 .fault { --state:var(--danger) }
 .array-board {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); flex:1;
-  gap:12px clamp(14px,1.25vw,28px); padding-block:clamp(14px,2vh,23px); margin-inline:-9px;
+  gap:10px clamp(10px,1vw,22px); padding-block:clamp(12px,1.7vh,20px); margin-inline:-9px;
 }
 .array-block {
-  min-width:0; text-align:left; padding:9px 10px 13px; color:var(--text-primary); border:0; border-radius:10px;
-  background:none; font:inherit; cursor:pointer; transition:background .2s, transform .2s;
-  &:hover { background:var(--bg-surface-2); transform:translateY(-2px) }
+  min-width:0; text-align:left; padding:10px 11px 14px; color:var(--text-primary); border:1px solid transparent; border-radius:12px;
+  background:none; font:inherit; cursor:pointer; transition:background .18s,border-color .18s,transform .18s;
+  &:hover { background:var(--bg-surface-2); border-color:var(--border-lighter); transform:translateY(-1px) }
+  &:focus-visible { outline:2px solid var(--color-primary); outline-offset:1px }
 }
 .zone-heading {
   gap:6px; margin-bottom:11px; flex-wrap:wrap;
@@ -484,10 +485,10 @@ const trendOption = computed(() => {
 .alerts-list { display:flex; flex-direction:column; flex:1; justify-content:center }
 .alarm-row {
   --badge-bg:var(--pv-warn-bg); --badge:var(--pv-warn);
-  padding:16px 0;
+  padding:14px 0;
   &.critical { --badge-bg:var(--pv-danger-bg); --badge:var(--pv-danger) }
   & + & { border-top:1px solid var(--border-lighter) }
-  p { margin:5px 0; font-size:var(--pv-size); font-weight:600; overflow-wrap:anywhere }
+  p { margin:7px 0; font-size:var(--pv-size); font-weight:600; line-height:1.5; overflow-wrap:anywhere }
   .evidence-link { font:inherit; font-size:var(--text-xs); color:var(--pv-info); background:none; padding:0 0 0 10px; border:none; border-left:1px solid var(--border-base); cursor:pointer }
 }
 .alarm-line {
@@ -509,6 +510,11 @@ const trendOption = computed(() => {
   strong { font-size:var(--pv-size) }
   span { font-size:var(--pv-small); color:var(--text-secondary) }
 }
+.site-summary { position:relative }
+.site-summary:after { content:''; display:block; height:3px; background:linear-gradient(90deg,var(--color-primary),color-mix(in srgb,var(--color-primary) 8%,transparent) 72%,transparent) }
+.stat-grid :deep(.pv-kpi-label) { font-weight:550; color:var(--text-secondary) }
+.stat-grid :deep(.pv-kpi:nth-child(1) .pv-kpi-value) { color:var(--pv-info) }
+.alerts-panel:has(.alarm-row.critical) { border-top:2px solid var(--pv-danger) }
 .event-feed, .notice-feed { margin:0; padding:0; list-style:none; overflow-wrap:anywhere }
 .feed-title { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 @media (min-width:1081px) and (max-height:810px) {
@@ -549,7 +555,7 @@ const trendOption = computed(() => {
     span + span { padding-left:8px }
     small { margin-top:5px }
   }
-  .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px; padding-block:18px }
+  .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:16px; padding-block:17px }
   .stat-grid :deep(.pv-kpi) { padding:0 14px;
     &:nth-child(3) { border:0 }
     .pv-kpi-value { font-size:calc(var(--pv-number) - 2px); margin-block:4px 2px }
@@ -568,6 +574,9 @@ const trendOption = computed(() => {
   .mission-link { gap:5px }
 }
 @media(max-width:540px) {
+  .pv-overview .overview-grid > .pv-card { padding-inline:15px }
+  .site-summary, .pv-overview .pv-card { border-radius:14px }
+  .site-heading h2 { max-width:100%; overflow-wrap:anywhere }
   .array-panel .view-tabs { border:0 }
   .view-extra { flex-basis:100%; border-top:1px solid var(--border-lighter); padding-top:16px }
   .site-facts small { flex-basis:calc(100% - 78px) }

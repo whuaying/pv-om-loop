@@ -134,6 +134,17 @@ aside {
   padding: var(--space-4) var(--space-5);
 }
 
+/* Give the workspace a calm, continuous surface behind business cards. */
+.main-container {
+  background:
+    radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--color-primary) 4%, transparent), transparent 34rem),
+    var(--bg-page);
+}
+
+.app-main {
+  background: transparent;
+}
+
 .components-container {
   margin: var(--space-8) var(--space-12);
   position: relative;
