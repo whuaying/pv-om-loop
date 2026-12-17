@@ -9,6 +9,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
         if k.startswith("PVOM_"):
             del os.environ[k]
     os.environ["PVOM_DB"]=str(Path(td)/"test.db")
+    os.environ["PVOM_WEATHER_NOW"]="2026-12-16T05:00:00Z"  # 冬季白天，回放时刻固定使验收与运行时间无关
     import server as s
     from teamkit.weather import provider
     s.reset_state()

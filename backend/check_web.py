@@ -24,6 +24,7 @@ if not (DIST / "index.html").is_file():
 # server 在导入时就会打开 PVOM_DB（默认 data/demo.db），必须先指向临时库
 _TMP_DIR = Path(tempfile.mkdtemp(prefix="pvom-web-"))
 os.environ["PVOM_DB"] = str(_TMP_DIR / "web.db")
+os.environ["PVOM_WEATHER_NOW"] = "2026-12-16T05:00:00Z"  # 固定冬季白天回放，验收与运行时间无关
 sys.path.insert(0, str(ROOT / "backend"))
 
 import server as s  # noqa: E402
@@ -40,6 +41,8 @@ atexit.register(_cleanup)
 
 ROUTES = {
     "/index": "光伏基地运行总览",
+    "/inspection/weather": "气象监测",
+    "/inspection/scene": "三维孪生",
     "/inspection/gis": "GIS 数字孪生",
     "/inspection/monitor": "组串级发电监测",
     "/inspection/missions": "任务中心",

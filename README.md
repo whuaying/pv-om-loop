@@ -78,6 +78,17 @@ pwsh -File .\verify-all.ps1 -SimPython "C:\path\to\python.exe"
 [新版操作与验收](docs/V4.3.md) · [巡检截图](docs/preview-web/v43.png)
 
 清洗按批准范围生成分区工单，支持限水、返工、投入登记和人工核验。巡检按相同范围对比三种方案，区分计划、完成和凭据覆盖。默认使用模拟数据。
+---
+
+# 库布齐光伏巡检 V4.8 · 气象 + 数据深度 + GIS/三维/遥感
+
+[气象说明](docs/气象.md) · [V4.4 功能说明](docs/V4.4功能.md) · 巡检作业 → 气象监测 / 三维孪生
+
+模拟气象站跟随真实时间（昼夜与季节按真实日期计算），总览显示天气速览。演示控制台可注入沙尘暴、大风、降水、高温、寒潮五种气象过程，触发蓝黄橙红预警告警、无人机/清洗作业暂缓与协同排程“天气待复核”。组串断路判据、积灰证据、复飞验证与数据接入回放均按辐照与组件温度归一化，低辐照时段仍可正确诊断。参数设置可将气象数据源切换为 ECMWF IFS（EC，经 Open-Meteo 转发，CC BY 4.0）；获取失败或过期时显式回退模拟预报并标注，禁止静默回退为晴天。夜间与低辐照不作放飞限制；夜间路演可把“固定回放时刻”设为白天。
+
+---
+
+# 库布齐光伏巡检 V4.2 · 新版前端
 
 启动方式不变：双击 [start-v4.bat](start-v4.bat)（或 `start-demo.bat`）。服务优先托管 `web/dist` 中的新版前端；旧版原生前端保留在 `/legacy/`，`web/dist` 不存在时自动回退旧版。
 
@@ -210,11 +221,12 @@ python backend\server.py
 | GET | `/api/report` | 获取报告数据 |
 | POST | `/api/sim/trigger` | 注入 `fuse` 或 `dust` 场景 |
 | POST | `/api/sim/reset` | 重置数据库和演示状态（不删除规划 API 的持久化表） |
+| POST | `/api/sim/weather` | 注入 / 清除气象过程（沙尘暴、大风、降水、高温、寒潮） |
+| GET | `/api/weather/series`、`/api/history/daily`、`/api/remote/ndvi` | 气象序列、历史日汇总与离线遥感 NDVI 数据 |
 | GET | `/api/planner/health`、`/api/planner/schema`、`/api/planner/results` | 规划 API 健康检查（`storage: "sqlite"`）、v1.0 契约与结果摘要列表 |
 | GET / POST | `/api/planner/environment`、`GET /api/planner/environment/{id}` | 登记/读取规划环境（写入 `planner_environments`） |
 | POST | `/api/planner/plan`、`/api/planner/replan`、`/api/planner/optimize-fleet` | 规划、重规划（版本递增）与机队对比 |
 | GET | `/api/planner/result/{plan_id}` | 读取规划结果（写入 `planner_results`，重启后仍可查询） |
-| POST | `/api/missions` | 创建无人机/机器人任务 |
 | POST | `/api/defects/{id}/confirm` | 确认缺陷并生成工单 |
 | POST | `/api/work-orders` | 手动创建工单 |
 | POST | `/api/work-orders/{id}/transition` | 工单状态流转 |
@@ -226,6 +238,10 @@ python backend\server.py
 | POST | `/api/webhooks/scada-alarm` | 模拟接收外部 SCADA/PMS 告警 Webhook |
 | POST | `/api/webhooks/eam-callback` | 模拟接收 EAM 工单状态回调 |
 | POST | `/api/webhooks/telemetry` | 接收带时间戳的遥测批次（单资产，最多 5000 点） |
+| GET | `/api/weather/series` | 气象实况、EC 预报、预警与作业窗口 |
+| GET | `/api/history/daily` | 日级运行历史（发电/实时 PR/气象日汇总/告警统计） |
+| GET | `/api/remote/ndvi` | 卫星遥感 NDVI 筛查缓存（离线处理后可用） |
+| POST | `/api/sim/weather` | 注入 / 清除气象过程（沙尘暴、大风、降水、高温、寒潮） |
 | GET | `/api/feed` | 获取最近一批遥测诊断结果 |
 | POST | `/api/replay` | 对历史遥测只做计算，不产生工单 |
 | GET | `/api/gateway/events` | 拉取待外部确认的网关消息（需配置通道） |
@@ -335,7 +351,11 @@ pv-om-demo/
 │  ├─ admin.py           # 会话登录、用户、角色矩阵、操作日志、通知公告、参数设置
 │  ├─ planner_store.py   # V4.7 规划 API 桥接：挂载 /api/planner/*，SQLite 持久化环境与结果
 │  ├─ test_planner_bridge.py # 规划 API 主站联调、持久化与权限回归测试
-│  ├─ pilot.py           # 遥测导入、诊断规则与历史回放
+│  ├─ pilot.py           # 遥测导入、诊断规则与历史回放（支持辐照归一化）
+│  ├─ weather.py         # 模拟气象站、EC 预报接入、预警与作业门槛
+│  ├─ history.py         # 历史日汇总与趋势数据
+│  ├─ remote_sensing.py  # 离线 Sentinel-2 遥感 NDVI 缓存与展示
+│  ├─ operations.py      # 清洗策略、复核与运维辅助计算
 │  ├─ smoke_test.py      # API 闭环自检
 │  ├─ check_web.py       # 新版前端托管冒烟（静态资源 / SPA 回退 / 登录模式 / 接口闭环）
 │  ├─ test_server.py     # 幂等、状态机、返工、经济性测算和 Outbox 单元测试

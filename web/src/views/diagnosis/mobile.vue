@@ -14,6 +14,30 @@
           <el-option v-for="x in station.workOrders" :key="x.id" :label="`${x.code} · ${x.status}`" :value="x.id" />
         </el-select>
 
+        <!-- 气象速览与作业状态：随 /api/state 轮询刷新 -->
+        <div class="pv-strip wx-strip">
+          <el-icon><sunny /></el-icon>
+          <span class="wx-line">{{ weatherLine }}</span>
+          <el-tag :type="work.flightOk ? 'success' : 'danger'" size="small" effect="light">
+            {{ work.flightOk ? '无人机可飞' : '无人机暂缓' }}
+          </el-tag>
+          <el-tag :type="work.cleaningOk ? 'success' : 'warning'" size="small" effect="light">
+            {{ work.cleaningOk ? '可清洁作业' : '清洁暂缓' }}
+          </el-tag>
+          <el-button link type="primary" class="wx-more" @click="router.push('/inspection/weather')">详情</el-button>
+        </div>
+        <el-alert
+          v-if="work.worst"
+          type="warning"
+          :title="work.worst + '：无人机与户外作业受限，请注意安全'"
+          show-icon
+          :closable="false"
+          role="alert"
+        />
+        <div v-if="holdNote" class="pv-strip wx-hold-strip">
+          <b>{{ holdNote }}</b>
+        </div>
+
         <!-- 离线待办 -->
         <div v-if="queueCount > 0" class="pv-strip mobile-sync-strip" role="status" aria-live="polite">
           <b><span aria-hidden="true">⟳</span> 此设备待同步 {{ queueCount }} 条</b>
@@ -123,19 +147,33 @@
 <script setup name="Mobile">
 import { ElMessage } from 'element-plus'
 import FieldRecord from '@/components/FieldRecord.vue'
+import { Sunny } from '@element-plus/icons-vue'
 import useStationStore from '@/store/modules/station'
 import { queueLength } from '@/utils/offlineQueue'
 import { labRoute } from '@/utils/lab'
 import { metricsText } from '@/utils/status'
 import { getPhoto } from '@/api/station'
 import { errorMessage } from '@/utils/request'
+import { mobileWeatherLine, mobileWorkStatus } from '@/utils/weather'
 
+const router = useRouter()
 const station = useStationStore()
 const openSafety = ref([])
 const openHistory = ref([])
 const openNotifications = ref([])
 
 const o = computed(() => station.workOrder(station.selectedWO) || station.workOrders[0])
+
+/* ---------- 气象速览与作业状态（来自 /api/state，随轮询刷新） ---------- */
+const weatherLine = computed(() => mobileWeatherLine(station.station.weather || {}))
+const work = computed(() => mobileWorkStatus(station.station.weather || {}))
+// 当前工单关联的复飞任务被气象暂缓时，向现场人员解释原因
+const holdNote = computed(() => {
+  const wo = o.value
+  if (!wo) return ''
+  const verify = station.missions.find(m => m.workOrderId === wo.id && m.type === 'verify' && m.weatherHold && m.status !== 'completed')
+  return verify ? `复飞验证任务气象暂缓：${verify.weatherHold}；现场等待或先处理其他工单。` : ''
+})
 
 const stepIndex = computed(() => ({ 待派发: 0, 待接单: 1, 已接单: 2, 已到达: 3, 处理中: 4, 待复核: 5, 已关闭: 6 }[o.value?.status] ?? 0))
 
@@ -227,6 +265,32 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
 .pv-mobile-select :deep(.el-select__wrapper) {
   min-height: 48px;
   border: 1px solid var(--border-base);
+}
+
+/* 气象速览条与暂缓提示 */
+.wx-strip {
+  align-items: center;
+  gap: var(--space-2);
+
+  .wx-line {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--pv-small);
+    color: var(--text-regular);
+    overflow-wrap: anywhere;
+  }
+
+  .wx-more {
+    flex-shrink: 0;
+  }
+}
+
+.wx-hold-strip {
+  b {
+    color: var(--pv-warn, #d97706);
+    font-size: var(--pv-small);
+    line-height: 1.6;
+  }
 }
 
 .pv-mobile-title {

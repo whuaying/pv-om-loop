@@ -36,6 +36,7 @@ import PvPanelCard from '@/components/Pv/PanelCard.vue'
 import PvStatusTag from '@/components/Pv/StatusTag.vue'
 import PvKpiCard from '@/components/Pv/KpiCard.vue'
 import PvEChart from '@/components/Pv/EChart.vue'
+import PvSiteMap from '@/components/Pv/SiteMap.vue'
 import PvOrderActions from '@/components/Pv/OrderActions.vue'
 import PvOrderDetail from '@/components/Pv/OrderDetail.vue'
 
@@ -62,6 +63,7 @@ app.component('PvPanelCard', PvPanelCard)
 app.component('PvStatusTag', PvStatusTag)
 app.component('PvKpiCard', PvKpiCard)
 app.component('PvEChart', PvEChart)
+app.component('PvSiteMap', PvSiteMap)
 app.component('PvOrderActions', PvOrderActions)
 app.component('PvOrderDetail', PvOrderDetail)
 

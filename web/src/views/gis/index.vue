@@ -2,7 +2,7 @@
   <div class="app-container pv-page">
     <pv-page-header
       title="GIS 数字孪生与移动导航"
-      :description="`工程位置：${station.station.project?.location || station.station.location}。当前方阵坐标、道路、机巢和软基层均为演示布局，待导入工程测绘数据后校准。`"
+:description="`工程位置：${station.station.project?.location || station.station.location}。当前方阵坐标、道路、机巢和软基层均为演示布局，待导入工程测绘数据后校准；遥感 NDVI 仅作辅助筛查。`"
     >
       <template #actions>
         <el-button tag="a" href="/sim/real-station" target="_blank" rel="noopener" title="基于公开遥感估算布局的离线三维双光仿真工作台，热红外为模拟着色">真实电站 3D 双光工作台（仿真）↗</el-button>
@@ -21,7 +21,16 @@
         </template>
 
         <div class="pv-map-scroll">
-          <svg v-if="map" class="pv-gis-svg" viewBox="0 0 820 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="场区 GIS 态势示意图">
+          <svg
+            v-if="map"
+            class="pv-gis-svg"
+            viewBox="0 0 820 470"
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label="场区 GIS 态势示意图"
+            @mousemove="onMapMove"
+            @mouseleave="onMapLeave"
+          >
             <defs>
               <pattern id="pvSand" width="30" height="30" patternUnits="userSpaceOnUse">
                 <circle cx="4" cy="5" r="1.1" fill="rgba(220,190,140,.18)" />
@@ -64,10 +73,15 @@
               <path class="road-cable" d="M382,70 L382,430" />
             </template>
 
-            <!-- 方阵：5×3 小板格，断路目标板行 3 列 2 标红；点击跳转方阵监控 -->
+<!-- 方阵：按场地米制坐标等比投影；5×3 小板格，断路目标板行 3 列 2 标红；点击选中方阵 -->
             <g v-for="a in projected" :key="a.id" style="cursor: pointer" @click="selectArea(a.id)">
               <rect class="zone-shadow" :x="a.x + 3" :y="a.y + 5" :width="a.w" :height="a.h" rx="10" />
-              <rect class="zone" :class="['zone-' + a.status, { 'zone-selected': selectedAreas.includes(a.id) }]" :x="a.x" :y="a.y" :width="a.w" :height="a.h" rx="10" />
+              <rect
+                class="zone"
+                :class="['zone-' + a.status, { 'zone-selected': selectedAreas.includes(a.id) }]"
+                :x="a.x" :y="a.y" :width="a.w" :height="a.h" rx="10"
+                :fill="station.gisLayers.ndvi ? ndviFill(a.id, undefined) : undefined"
+              />
               <text class="zone-code" :x="a.x + 12" :y="a.y + 22">{{ a.code }}</text>
               <text class="zone-meta" :x="a.x + 12" :y="a.y + 40">{{ a.stringCount }} 串 · {{ statusName(a.status) }}</text>
               <template v-for="r in 5" :key="a.id + '-r' + r">
@@ -76,7 +90,7 @@
                   :key="a.id + '-r' + r + '-c' + c"
                   class="cell"
                   :class="{ 'cell-hot': a.id === map.targetId && a.status === 'fault' && r === 3 && c === 2 }"
-                  :x="a.x + 14 + (c - 1) * ((a.w - 28) / 3)"
+:x="a.x + 14 + (c - 1) * ((a.w - 28) / 3)"
                   :y="a.y + Math.min(52, a.h * 0.42) + (r - 1) * Math.max(7, (a.h - Math.min(52, a.h * 0.42) - 12) / 5)"
                   :width="(a.w - 28) / 3 - 6"
                   height="7"
@@ -129,12 +143,20 @@
               <circle class="nav-drone-dot" :cx="map.dx" :cy="map.dy" r="6" />
             </template>
 
-            <!-- 机巢/机器人/升压站/班组 -->
+            <!-- 机巢（米制模式取 site.json 真实位置）/ 升压站 / 班组 -->
             <template v-if="station.gisLayers.devices">
-              <g>
-                <rect class="dev-nest" x="650" y="330" width="76" height="46" rx="10" />
-                <text class="dev-nest-text" x="664" y="358">机巢02</text>
-              </g>
+              <template v-if="layout.mode === 'metric' && layout.docks?.length">
+                <g v-for="d in layout.docks" :key="d.id">
+                  <rect class="dev-nest" :x="d.xy[0] - 28" :y="d.xy[1] - 14" width="56" height="30" rx="8" />
+                  <text class="dev-nest-text" :x="d.xy[0] - 20" :y="d.xy[1] + 6">{{ d.id }} 机巢</text>
+                </g>
+              </template>
+              <template v-else>
+                <g>
+                  <rect class="dev-nest" x="650" y="330" width="76" height="46" rx="10" />
+                  <text class="dev-nest-text" x="664" y="358">机巢02</text>
+                </g>
+              </template>
               <g>
                 <rect class="dev-sub" x="322" y="392" width="112" height="34" rx="8" />
                 <text class="dev-sub-text" x="338" y="414">升压站/机器人</text>
@@ -146,6 +168,9 @@
             </template>
             </g>
           </svg>
+          <div v-if="cursorLonLat" class="geo-cursor">
+            {{ cursorLonLat[0].toFixed(5) }}°E · {{ cursorLonLat[1].toFixed(5) }}°N
+          </div>
         </div>
 
         <div class="pv-legend gis-legend">
@@ -197,19 +222,41 @@
             <div class="pv-kv-key">路线</div>
             <div>{{ nav.route }}</div>
             <div class="pv-kv-key">坐标</div>
-            <div>CGCS2000 接入后显示真实经纬度</div>
+            <div v-if="navLonLat" class="pv-mono">{{ navLonLat[0].toFixed(5) }}°E · {{ navLonLat[1].toFixed(5) }}°N</div>
+            <div v-else class="pv-note">{{ coordinateNote }}</div>
             <div class="pv-kv-key">设备/区域</div>
             <div>{{ deviceCode }}</div>
           </div>
-          <el-button type="primary" class="nav-btn" @click="pushNavigation">查看沙盘路线</el-button>
+<el-button type="primary" class="nav-btn" @click="pushNavigation">查看沙盘路线</el-button>
+          <el-button v-if="layout.mode === 'metric'" class="nav-btn" @click="exportExtent">导出场区范围 GeoJSON</el-button>
           <p class="pv-note nav-boundary">真实工程道路、机巢和方阵经纬度待测绘接入；此路线仅用于交互演示，不可用于现场导航。</p>
+          <p class="pv-note">{{ coordinateNote }}</p>
+        </pv-panel-card>
+
+        <pv-panel-card v-if="remoteNdvi" title="遥感筛查 · NDVI" :tag="remoteNdvi.datetime?.slice(0, 10)">
+          <div class="remote-grid">
+            <div v-for="a in remoteNdvi.arrays" :key="a.arrayId" class="remote-row" :class="{ warn: a.review }">
+              <b>{{ a.arrayId }}</b>
+              <span class="pv-mono">{{ a.ndvi == null ? '—' : a.ndvi }}</span>
+              <span class="pv-note">{{ (a.validFraction * 100).toFixed(0) }}% 有效</span>
+              <el-tag v-if="a.review" size="small" type="warning" effect="light">复核</el-tag>
+            </div>
+          </div>
+          <p class="pv-note">
+            {{ remoteNdvi.sceneId }} · 云量 {{ remoteNdvi.cloudCover }}% · {{ remoteNdvi.scaleM }}m
+            <template v-if="remoteNdvi.stale">· <b>影像已过期（{{ remoteNdvi.ageDays }} 天），仅保留底图</b></template>
+          </p>
+          <p class="pv-note">{{ remoteNdvi.reference }}。NDVI 仅作植被遮挡区域筛查，不能单独判定积灰或熔断，也不代表库布其工程实测。</p>
+          <img v-if="remoteNdvi.overviewUrl" :src="remoteNdvi.overviewUrl" class="remote-thumb" alt="卫星真彩概览（伪彩示意）" />
+          <p class="pv-note">{{ remoteNdvi.attribution }}</p>
         </pv-panel-card>
 
         <pv-panel-card title="图层控制">
           <div class="layer-list">
-            <b class="layer-group-title">业务数据</b>
+<b class="layer-group-title">业务数据</b>
             <el-checkbox v-model="station.gisLayers.heat" label="模拟缺陷热力" />
             <el-checkbox v-model="station.gisLayers.compare" label="多期档案变化角标" />
+            <el-checkbox v-if="remoteNdvi" v-model="station.gisLayers.ndvi" label="遥感 NDVI 提示（辅助）" />
             <b class="layer-group-title is-demo">演示示意（非测绘数据）</b>
             <el-checkbox v-model="station.gisLayers.terrain" label="地形/沙地纹理示意" />
             <el-checkbox v-model="station.gisLayers.roads" label="道路与线缆示意" />
@@ -250,6 +297,9 @@ import { arrayCode } from '@/utils/format'
 import { labRoute } from '@/utils/lab'
 import { errorMessage } from '@/utils/request'
 import { getContext } from '@/api/v1'
+import { get } from '@/utils/request'
+import { downloadJson } from '@/utils/download'
+import { enuToLonLat, siteProjection, projectToEnu, siteExtentGeoJson } from '@/utils/geo'
 
 const station = useStationStore()
 const router = useRouter()
@@ -303,7 +353,7 @@ const projected = computed(() => {
     const x = offX + (a.center[0] - sizes[i][0] / 2 - minX) * scale
     const y = offY + (maxY - (a.center[1] + sizes[i][1] / 2)) * scale
     const match = byId.get(a.id) || {}
-    return { ...match, id: a.id, code: match.code || a.id, x, y, w, h }
+    return { ...match, id: a.id, code: match.code || a.id, x, y, w, h, enu: a.center }
   })
 })
 
@@ -343,6 +393,24 @@ function changeKind(arrayId) {
 function changeIcon(arrayId) {
   return CHANGE_ICON[changeOf(arrayId)?.change] || ''
 }
+
+/* ---------- 场地米制投影与画布坐标互换（复用 ctx.site，与上方 projected 同画布尺寸） ---------- */
+const layout = computed(() => {
+  const site = ctx.value?.site
+  const proj = site?.arrays?.length
+    ? siteProjection(site.arrays || [], site.fleet || [], MAP_W, MAP_H, MAP_PAD)
+    : null
+  const docks = proj && site?.fleet?.length
+    ? site.fleet.map(d => ({ id: d.id, name: d.name || d.id, xy: proj.project([d.dock[0], d.dock[1]]), enu: d.dock }))
+    : []
+  return {
+    mode: proj ? 'metric' : 'pixel',
+    cells: projected.value,
+    docks,
+    proj,
+    origin: site?.originLonLat || null
+  }
+})
 
 /** GeoJSON geometry 里展开全部 [x, y] 坐标（Point/LineString/Polygon/MultiPolygon 通用） */
 function geoJsonCoords(geometry, out = []) {
@@ -402,14 +470,16 @@ const map = computed(() => {
   const warningString = station.strings.find(s => s.status === 'warning') || null
   const isDust = defect ? defect.thermalKind === 'dust' : station.scenario.dust && !station.scenario.fuse
   const targetId = String(defect?.arrayId || '').match(/A\d{2}/)?.[0] || faultString?.arrayId || warningString?.arrayId || station.targetArray
-  const target = projected.value.find(a => a.id === targetId) || projected.value[2]
+const target = projected.value.find(a => a.id === targetId) || projected.value[2]
   if (!target) return null
   const activeMission = station.missions.find(
     m => ['飞行中', '执行中'].includes(m.status) && arrayCode(m.target, station.targetArray) === targetId
   )
   const p = activeMission ? Math.min(1, activeMission.progress / 100) : 1
-  const sx = 690
-  const sy = 365
+  // 起飞点：米制模式取 U01 机巢真实位置；像素模式沿用示意机巢02
+  const docks = layout.value.docks
+  const sx = docks?.length ? docks[0].xy[0] : 690
+  const sy = docks?.length ? docks[0].xy[1] : 365
   const tx = target.x + target.w / 2
   const ty = target.y + target.h / 2
   const dx = sx + (tx - sx) * p
@@ -435,6 +505,75 @@ const isDust = computed(() => map.value?.isDust || false)
 const nav = computed(() => labRoute(station.road, isDust.value))
 const deviceCode = computed(() => (isDust.value ? 'A05-A06 清洁通道 / 组串区' : station.target?.deviceCode || '未映射'))
 
+/* ---------- 真实坐标：导航终点经纬度、鼠标读数与场区范围导出 ---------- */
+const navLonLat = computed(() => {
+  const t = map.value && layout.value.cells.find(a => a.id === map.value.targetId)
+  if (!t?.enu || !layout.value.origin) return null
+  return enuToLonLat([t.enu[0], t.enu[1]], layout.value.origin)
+})
+
+const cursorLonLat = ref(null)
+
+function onMapMove(evt) {
+  const proj = layout.value.proj
+  if (!proj) return
+  const svg = evt.currentTarget
+  const rect = svg.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  const vx = (evt.clientX - rect.left) * (820 / rect.width)
+  const vy = (evt.clientY - rect.top) * (470 / rect.height)
+  const enu = projectToEnu([vx, vy], proj)
+  if (enu) cursorLonLat.value = enuToLonLat(enu, layout.value.origin)
+}
+
+function onMapLeave() {
+  cursorLonLat.value = null
+}
+
+function exportExtent() {
+  const site = ctx.value?.site
+  if (!site) return
+  const geo = siteExtentGeoJson(site.arrays || [], site.fleet || [], site.originLonLat)
+  if (!geo) return
+  downloadJson(geo, '场区范围.geojson')
+  ElMessage.success('场区范围 GeoJSON 已导出（WGS84，示意边界）')
+}
+
+const coordinateNote = computed(() => {
+  if (layout.value.mode !== 'metric') return '场地坐标不可用，按示意网格显示'
+  const src = ctx.value?.site?.originSource || 'site.json 演示原点'
+  return `画布坐标由 ${src} 换算，仅用于演示与算法回放，非企业授权测绘坐标`
+})
+
+/* ---------- 卫星遥感 NDVI（离线缓存，随 /api/remote/ndvi 提供） ---------- */
+const remoteNdvi = ref(null)
+const remoteById = computed(() => new Map((remoteNdvi.value?.arrays || []).map(a => [a.id ?? a.arrayId, a])))
+
+async function loadRemote() {
+  try {
+    const res = await get('/api/remote/ndvi')
+    remoteNdvi.value = res.data
+  } catch {
+    remoteNdvi.value = null
+  }
+}
+onMounted(loadRemote)
+onActivated(loadRemote)
+
+/** 方阵 NDVI 底色：按与全场中位数的偏差从正常到偏黄（区域筛查提示，非判定） */
+function ndviFill(id, baseFill) {
+  const s = remoteById.value.get(id)
+  if (!s || s.ndvi == null || remoteNdvi.value?.stale) return baseFill
+  const arrs = remoteNdvi.value.arrays.filter(x => x.ndvi != null)
+  if (arrs.length < 2) return baseFill
+  const vals = arrs.map(x => x.ndvi).sort((a, b) => a - b)
+  const median = vals[Math.floor(vals.length / 2)]
+  const diff = median - s.ndvi // 比全场偏“低” → 偏黄提示
+  if (diff > 0.02) return 'rgba(250, 204, 21, 0.55)'
+  if (s.review) return 'rgba(148, 163, 184, 0.55)'
+  return 'rgba(74, 222, 128, 0.45)'
+}
+
 function pushNavigation() {
   ElMessage.info(nav.value.route)
 }
@@ -459,6 +598,65 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <style lang="scss" scoped>
+/* 鼠标经纬度读数：悬浮在地图右下角 */
+.geo-cursor {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+/* 地图容器需为定位父级 */
+.pv-map-scroll {
+  position: relative;
+}
+
+/* 遥感筛查面板 */
+.remote-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.remote-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-lighter);
+  border-radius: var(--radius-sm);
+  font-size: var(--pv-small);
+
+  b {
+    color: var(--text-primary);
+  }
+
+  .pv-note {
+    margin: 0;
+  }
+
+  &.warn {
+    border-color: var(--pv-warn, #f59e0b);
+  }
+}
+
+.remote-thumb {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--border-lighter);
+}
+
 /* ---------- 图例 ---------- */
 .gis-legend {
   display: flex;

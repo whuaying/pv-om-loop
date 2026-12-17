@@ -32,6 +32,54 @@
     </div>
 
     <div class="pv-grid">
+      <!-- 近 30 天运行趋势 -->
+      <pv-panel-card class="pv-col-12" title="近 30 天运行趋势" :tag="historyNote" flush>
+        <template #extra>
+          <el-button size="small" class="pv-no-print" @click="loadHistory">刷新</el-button>
+        </template>
+        <template v-if="historyDays.length">
+          <div class="history-grid">
+            <div>
+              <p class="pv-note">日发电量与日辐照量</p>
+              <pv-e-chart :option="genOption" :height="200" />
+            </div>
+            <div>
+              <p class="pv-note">实时 PR（按辐照归一）</p>
+              <pv-e-chart :option="prOption" :height="200" />
+            </div>
+            <div>
+              <p class="pv-note">新增告警（按类型）</p>
+              <pv-e-chart :option="alarmOption" :height="200" />
+            </div>
+            <div>
+              <p class="pv-note">气象日汇总：可飞小时 / 日辐照</p>
+              <el-table :data="historyDays" size="small" class="history-table">
+                <el-table-column prop="date" label="日期" width="90" />
+                <el-table-column label="发电 MWh" width="95" align="right">
+                  <template #default="{ row }">{{ row.generationMwh }}</template>
+                </el-table-column>
+                <el-table-column label="可飞 h" width="80" align="right">
+                  <template #default="{ row }">{{ row.flyableHours }}</template>
+                </el-table-column>
+                <el-table-column label="辐照" width="90" align="right">
+                  <template #default="{ row }">{{ row.ghiKwhM2 }}</template>
+                </el-table-column>
+                <el-table-column label="沙尘 h" width="80" align="right">
+                  <template #default="{ row }">{{ row.dustHours || '—' }}</template>
+                </el-table-column>
+                <el-table-column label="告警" width="70" align="right">
+                  <template #default="{ row }">{{ row.alarms?.total || 0 }}</template>
+                </el-table-column>
+                <el-table-column label="关单" width="70" align="right">
+                  <template #default="{ row }">{{ row.ordersClosed }}</template>
+                </el-table-column>
+              </el-table>
+            </div>
+          </div>
+        </template>
+        <app-empty-state v-else text="暂无历史数据" icon="TrendCharts" />
+      </pv-panel-card>
+
       <!-- 本次模拟结果 -->
       <pv-panel-card class="pv-col-8" title="本次模拟结果 · 周期为规划目标" flush>
         <pv-e-chart v-if="station.workOrders.some(o=>!o.zone)" :option="recoveryOption" :height="220" class="pv-report-chart" />
@@ -83,6 +131,7 @@ import FieldRecord from '@/components/FieldRecord.vue'
 import useStationStore from '@/store/modules/station'
 import { fmt } from '@/utils/format'
 import { useChartTheme } from '@/utils/chartTheme'
+import { getDailyHistory } from '@/api/history'
 
 const station = useStationStore()
 const router = useRouter()
@@ -92,6 +141,23 @@ function changeTagType(change) {
   return CHANGE_TAG_TYPE[change] ?? ''
 }
 const k = computed(() => station.kpi)
+
+/* ---------- 近 30 天运行趋势 ---------- */
+const historyDays = ref([])
+const historySynthetic = ref(false)
+const historyNote = computed(() => (historySynthetic.value ? '含气象模型回填区间' : '实测口径'))
+
+async function loadHistory() {
+  try {
+    const res = await getDailyHistory(30)
+    historyDays.value = res.data?.days || []
+    historySynthetic.value = !!res.data?.synthetic
+  } catch {
+    historyDays.value = []
+  }
+}
+
+onMounted(loadHistory)
 
 const closed = computed(() => station.workOrders.filter(w => w.status === '已关闭'))
 const percent = computed(() => {
@@ -111,6 +177,108 @@ function printReport() {
 
 /* 各工单恢复电量柱状图：未关闭工单取 0 并在名称后标注（待验收） */
 const chartTheme = useChartTheme()
+
+/* 近 30 天趋势图 */
+const historyBase = () => {
+  const t = chartTheme.value
+  return {
+    grid: { left: 44, right: 44, top: 26, bottom: 26 },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: t.tooltipBg,
+      borderColor: t.axis,
+      textStyle: { color: t.text, fontSize: 12 }
+    },
+    xAxis: {
+      type: 'category',
+      data: historyDays.value.map(r => r.date.slice(5)),
+      axisLabel: { color: t.text, fontSize: 11, interval: 4 },
+      axisLine: { lineStyle: { color: t.axis } },
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      nameTextStyle: { color: t.text },
+      axisLabel: { color: t.text, fontSize: 11 },
+      splitLine: { lineStyle: { color: t.line } }
+    }
+  }
+}
+
+const genOption = computed(() => {
+  const t = chartTheme.value
+  const opt = historyBase()
+  opt.yAxis.name = 'MWh'
+  opt.yAxis[1] = {
+    type: 'value',
+    name: 'kWh/m²',
+    nameTextStyle: { color: t.text },
+    axisLabel: { color: t.text, fontSize: 11 },
+    splitLine: { show: false }
+  }
+  opt.series = [
+    {
+      name: '日发电量',
+      type: 'bar',
+      barMaxWidth: 14,
+      itemStyle: { color: t.series[0], borderRadius: [3, 3, 0, 0] },
+      data: historyDays.value.map(r => r.generationMwh)
+    },
+    {
+      name: '日辐照量',
+      type: 'line',
+      yAxisIndex: 1,
+      smooth: true,
+      showSymbol: false,
+      lineStyle: { color: '#f59e0b', width: 2 },
+      itemStyle: { color: '#f59e0b' },
+      data: historyDays.value.map(r => r.ghiKwhM2)
+    }
+  ]
+  opt.legend = { data: ['日发电量', '日辐照量'], textStyle: { color: t.text }, top: 0, right: 8, itemWidth: 14 }
+  return opt
+})
+
+const prOption = computed(() => {
+  const t = chartTheme.value
+  const opt = historyBase()
+  opt.yAxis.name = '%'
+  const rows = historyDays.value.filter(r => r.livePrAvg != null)
+  opt.xAxis.data = rows.map(r => r.date.slice(5))
+  opt.series = [{
+    name: '实时 PR 均值',
+    type: 'line',
+    smooth: true,
+    showSymbol: false,
+    lineStyle: { color: t.series[1], width: 2 },
+    itemStyle: { color: t.series[1] },
+    areaStyle: { color: 'rgba(37, 99, 235, 0.10)' },
+    data: rows.map(r => r.livePrAvg)
+  }]
+  return opt
+})
+
+const alarmOption = computed(() => {
+  const t = chartTheme.value
+  const opt = historyBase()
+  opt.yAxis.name = '条'
+  const kinds = [
+    ['fuse', '组串故障', t.series[0]],
+    ['dust', '积灰', t.series[1]],
+    ['weather', '气象', '#f59e0b']
+  ]
+  opt.series = kinds.map(([key, name, color]) => ({
+    name,
+    type: 'bar',
+    stack: 'alarms',
+    barMaxWidth: 14,
+    itemStyle: { color },
+    data: historyDays.value.map(r => r.alarms?.[key] || 0)
+  }))
+  opt.legend = { data: kinds.map(x => x[1]), textStyle: { color: t.text }, top: 0, right: 8, itemWidth: 14 }
+  return opt
+})
+
 const recoveryOption = computed(() => {
   const t = chartTheme.value
   const rows = station.workOrders.filter(o=>!o.zone)
@@ -160,6 +328,30 @@ const recoveryOption = computed(() => {
 
 .pv-report-chart {
   margin-bottom: var(--space-3);
+}
+
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+
+  .pv-note {
+    margin: 0 0 var(--space-1);
+    font-weight: 600;
+    color: var(--text-regular);
+  }
+}
+
+.history-table {
+  :deep(.el-table__row) {
+    height: 30px;
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .history-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .pv-cell-ellipsis {

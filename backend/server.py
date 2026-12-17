@@ -21,6 +21,9 @@ import json
 import math
 import decision
 import operations
+import weather as weather_mod
+import history as history_mod
+import remote_sensing as remote_sensing_mod
 import os
 import random
 import socket
@@ -170,10 +173,22 @@ def integration_catalog():
             "lastSync": ts(),
             "lastStatus": "成功",
         },
+        {
+            "id": "weather",
+            "name": "气象服务 / ECMWF",
+            "system": "Open-Meteo EC IFS API · HTTPS",
+            "direction": "入站",
+            "status": "模拟气象站（可在参数设置切换 EC）",
+            "endpoint": "https://api.open-meteo.com/v1/forecast（ECMWF IFS 经 Open-Meteo 转发）",
+            "objects": "辐照、气温、湿度、风、降水、能见度、气压与 120h 预报",
+            "lastSync": "—",
+            "lastStatus": "未调用",
+        },
     ]
     mappings = [
         {"source": "strings.current/voltage", "target": "PCS/StringCurrent、StringVoltage", "protocol": "Modbus TCP / 厂家云", "frequency": "5 s"},
         {"source": "weather.irradiance", "target": "辐照仪总辐射、环境温度", "protocol": "Modbus / IEC 104", "frequency": "1 min"},
+        {"source": "weather.series", "target": "气象实况与 ECMWF IFS 预报", "protocol": "HTTPS JSON（Open-Meteo 兼容）", "frequency": "60 min"},
         {"source": "alarms.title/location", "target": "PMS 缺陷现象、KKS 位置编码", "protocol": "REST API", "frequency": "事件触发"},
         {"source": "defects.id/confidence/ivCurve", "target": "AI 缺陷主数据、诊断附件、特征曲线", "protocol": "REST / 对象存储", "frequency": "缺陷生成时"},
         {"source": "workOrders.code/status/assignee", "target": "EAM 工单号、状态码、处理人、验收结论", "protocol": "REST + Webhook", "frequency": "状态变更时"},
@@ -194,8 +209,8 @@ def integration_catalog():
         }
     ]
     gis = {
-        "mode": "offline-schematic",
-        "coordinateSystem": "演示用方阵局部坐标；真实项目转换为 CGCS2000/WGS84",
+        "mode": "enu-projected",
+        "coordinateSystem": "前端按 site.json 米制 ENU 坐标等比投影并换算 WGS84 经纬度（公开参考区 109°E/40°N）；真实项目替换为 CGCS2000 测绘数据",
         "layers": ["地形地貌", "方阵边界", "巡检航线", "机巢/机器人", "缺陷热力", "道路与软基区", "电子围栏"],
         "navigation": {
             "distanceM": 1260,
@@ -289,6 +304,7 @@ class Database:
 
 DB = Database(DB_PATH)
 admin.init(DB)
+history_mod.init(DB)
 
 
 # =========================
@@ -390,6 +406,17 @@ def seed_state():
                 "temperature": 45.8,
                 "windSpeed": 3.2,
                 "condition": "晴 / 沙尘过后",
+                "humidity": 14,
+                "gustMs": 4.6,
+                "windDirDeg": 315,
+                "windDirText": "西北风",
+                "pressureHPa": 845.6,
+                "visibilityKm": 28.0,
+                "precipRateMmH": 0.0,
+                "moduleTempC": 30.0,
+                "code": 1,
+                "source": "sim",
+                "status": "ok",
                 "ts": ts(),
             },
         },
@@ -492,6 +519,8 @@ def load_state():
     fixed=asset_book.reconcile(state,TARGET_STRING,migrate=not DB.get_meta("assetSchema"))
     if fixed:
         DB.audit("asset_repair",json.dumps(fixed))
+    # 旧库兼容：补齐气象新增字段（缺省取当前实况，保证判据一致）
+    state["station"]["weather"] = weather_mod.backfill(state["station"].get("weather"))
     return state
 
 
@@ -582,16 +611,33 @@ def integration_event(connector_id: str, action: str, summary: str, *,
     return log
 
 
+def _connector_sync_status(connector_id: str):
+    """连通性检查的展示状态；weather 通道按 EC 实际获取情况汇报。"""
+    if connector_id == "robot":
+        return "未配置"
+    if connector_id == "weather":
+        if not weather_mod.ec_status()["mode"] == "ec":
+            return "成功"
+        return {"ok": "成功", "cache": "成功", "stale": "过期", "error": "失败",
+                "never": "未配置"}.get(weather_mod.ec_status()["status"], "失败")
+    return "成功"
+
+
 def sync_connector(connector_id: str):
     if connector_id == "all":
         results = []
         for c in STATE.get("connectors", []):
-            status = "未配置" if c["id"] == "robot" else "成功"
+            status = _connector_sync_status(c["id"])
+            if c["id"] == "weather":
+                summary = _weather_sync_summary(status)
+                weather_mod.kick_ec()  # 后台线程刷新，绝不持 LOCK 下载
+            else:
+                summary = "适配器配置与鉴权信息检查完成（模拟）。" if status == "成功" else "现场 RCS 地址/凭据未配置，保留待接入状态。"
             results.append(integration_event(
                 c["id"],
                 "连通性检查",
-                "适配器配置与鉴权信息检查完成（模拟）。" if status == "成功" else "现场 RCS 地址/凭据未配置，保留待接入状态。",
-                direction="双向",
+                summary,
+                direction="双向" if c["id"] != "weather" else "入站",
                 status=status,
             ))
         add_event("集成中心执行全部通道连通性检查。", "integration")
@@ -600,17 +646,37 @@ def sync_connector(connector_id: str):
     connector = find(STATE.get("connectors", []), connector_id)
     if not connector:
         raise ValueError("集成通道不存在")
-    status = "未配置" if connector_id == "robot" else "成功"
+    status = _connector_sync_status(connector_id)
+    if connector_id == "weather":
+        summary = _weather_sync_summary(status)
+        weather_mod.kick_ec()
+        direction = "入站"
+    else:
+        summary = "手动触发元数据/最新业务状态同步（模拟）。" if status == "成功" else "该通道尚未配置真实 endpoint 或凭据。"
+        direction = "双向"
     log = integration_event(
         connector_id,
         "手动同步",
-        "手动触发元数据/最新业务状态同步（模拟）。" if status == "成功" else "该通道尚未配置真实 endpoint 或凭据。",
-        direction="双向",
+        summary,
+        direction=direction,
         status=status,
     )
     add_event(f"手动同步集成通道：{connector['name']}。", "integration")
     save_state()
     return log
+
+
+def _weather_sync_summary(status: str):
+    if not weather_mod.ec_status()["mode"] == "ec":
+        return "当前为模拟气象站模式，实况与预报由内置模型生成；可在参数设置切换 EC。"
+    st = weather_mod.ec_status()
+    fetched = st.get("fetchedAt") or "—"
+    return {
+        "成功": f"EC 预报数据可用，最近获取 {fetched}；已触发后台刷新。",
+        "过期": f"EC 数据已超过 12 小时未更新（{fetched}），页面将显式回退模拟预报。",
+        "失败": f"EC 获取失败：{st.get('error') or '连接异常'}；已显式回退模拟预报。",
+        "未配置": "EC 尚未成功获取过数据，稍后自动重试。",
+    }.get(status, f"EC 状态异常（{st.get('status')}）。")
 
 
 def set_connector_outage(connector_id: str, enabled: bool):
@@ -814,26 +880,34 @@ def refresh_current_evidence(stage=None):
 def recalc_electrical(stage=None):
     w = STATE["station"]["weather"]
     g_factor = clamp(w["irradiance"] / 850.0, 0.25, 1.15)
-    dust_arrays = set(STATE["scenario"].get("dirty",STATE["dustAreas"])) if STATE["scenario"]["dust"] else set()
+    norm = weather_mod.normalize(w["irradiance"], w.get("moduleTempC"))
+    nf = norm["factor"] if norm["ok"] else None
+    module_temp = w.get("moduleTempC")
+    if not isinstance(module_temp, (int, float)) or not math.isfinite(module_temp):
+        module_temp = weather_mod.observe()["moduleTempC"]
+    dust_arrays = set(STATE["scenario"].get("dirty", STATE["dustAreas"])) if STATE["scenario"]["dust"] else set()
     for s in STATE["strings"]:
         base = s["baseCurrent"] * g_factor
         if STATE["scenario"]["fuse"] and s["id"] == TARGET_STRING:
-            s["current"] = round(0.28 + RNG.random() * 0.18, 2)
+            # 故障串电流随辐照缩放（恒为辐照修正基准的 3%—6%），低辐照下判据仍稳定
+            s["current"] = round(base * (0.03 + RNG.random() * 0.03), 2)
             s["voltage"] = round(604 + RNG.random() * 8, 1)
             s["status"] = "fault"
-            s["temperature"] = round(58 + RNG.random() * 5, 1)
+            s["temperature"] = round(module_temp + 14 + RNG.random() * 4, 1)
         elif s["arrayId"] in dust_arrays:
             s["current"] = round(base * (0.66 + RNG.random() * 0.05), 2)
             s["voltage"] = round(608 + RNG.random() * 10, 1)
             s["status"] = "warning"
-            s["temperature"] = round(51 + RNG.random() * 4, 1)
+            s["temperature"] = round(module_temp + 3 + RNG.random() * 2, 1)
         else:
             noise = 1 + (RNG.random() - 0.5) * 0.025
             s["current"] = round(base * noise, 2)
             s["voltage"] = round(612 + RNG.random() * 14, 1)
             s["status"] = "normal"
-            s["temperature"] = round(43 + RNG.random() * 5, 1)
+            s["temperature"] = round(module_temp + RNG.uniform(-2, 2), 1)
         s["power"] = round(s["current"] * s["voltage"] / 1000, 2)
+        # 归一化电流（STC 口径）：低辐照或夜间为 None
+        s["normCurrent"] = round(s["current"] * nf, 2) if nf and s["status"] != "fault" else None
 
     refresh_current_evidence(stage)
     # 方阵状态
@@ -845,6 +919,20 @@ def recalc_electrical(stage=None):
             a["status"] = "warning"
         else:
             a["status"] = "normal"
+
+    # 方阵归一化电流比（相对正常对照串中位数，已消除天气影响；辐照不足时为 None）
+    for a in STATE["arrays"]:
+        a["normRatio"] = None
+    if nf:
+        ref_vals = [x["normCurrent"] / x["baseCurrent"] for x in STATE["strings"]
+                    if x["status"] == "normal" and x["baseCurrent"] > 0 and x["normCurrent"]]
+        ref = median(ref_vals) if len(ref_vals) >= 2 else None
+        if ref and ref > 0:
+            for a in STATE["arrays"]:
+                vals = [x["normCurrent"] / x["baseCurrent"] for x in STATE["strings"]
+                        if x["arrayId"] == a["id"] and x["baseCurrent"] > 0 and x["normCurrent"]]
+                if vals:
+                    a["normRatio"] = round(median(vals) / ref, 3)
 
     target = target_string()
     STATE["history"] = (STATE.get("history", []) + [{"ts":ts(),"current":target["current"]}])[-60:]
@@ -965,11 +1053,12 @@ def reset_state():
             with sqlite3.connect(str(DB_PATH)+".before-reset") as backup:
                 DB.conn.backup(backup)
             backup.close()
-        # 账号、公告、参数属于平台配置，演示重置时保留
-        DB.conn.execute("DELETE FROM meta WHERE k!='feed' AND k NOT LIKE 'platform:%'")
+        # 账号、公告、参数与日级历史属于平台/统计数据，演示重置时保留
+        DB.conn.execute("DELETE FROM meta WHERE k!='feed' AND k NOT LIKE 'platform:%' AND k!='dailyHistory'")
         mappings=[{k:x[k] for k in asset_book.FIELDS} for x in STATE["strings"]]
         PREVIEWS.clear()
         STATE = seed_state()
+        weather_mod.reset()
         asset_book.apply_rows(STATE["strings"],mappings)
         integration_seed = seed_integrations()
         STATE["connectors"] = integration_seed["connectors"]
@@ -1091,8 +1180,12 @@ def create_mission(payload: dict, internal=False):
         "result": "",
         "workOrderId": work_order_id,
     }
+    # 气象暂缓：任务照常创建但冻结进度，条件恢复自动继续（不打断演示闭环）
+    weather_hold = weather_mod.hold_reason(mtype)
+    if weather_hold:
+        mission["weatherHold"] = weather_hold
     STATE["missions"].insert(0, mission)
-    add_event(f"创建任务：{mission['id']}，目标 {target}。", "mission")
+    add_event(f"创建任务：{mission['id']}，目标 {target}。" + ("（气象暂缓）" if weather_hold else ""), "mission")
     integration_event(
         "drone-cloud",
         "机巢任务下发",
@@ -1163,10 +1256,15 @@ def create_defect_from_mission(mission: dict):
             if wo.get("kind")=="fuse":
                 observed=target["current"]
                 wo["recoveryMetrics"].update(currentAfter=observed,temperatureAfter=target["temperature"])
-                passed=observed>0.8*target["baseCurrent"] and target["temperature"]<50
+                # 按辐照归一化：修复后比值与天气无关；温度判据相对当时组件温度，避免冬夏失效
+                g_now=weather_mod.generation_factor(STATE["station"]["weather"])
+                passed=(observed>0.8*target["baseCurrent"]*g_now
+                        and target["temperature"]<weather_mod.temp_limit(STATE["station"]["weather"].get("moduleTempC")))
             elif wo.get("kind")=="dust":
                 scope=[wo["zone"]] if wo.get("zone") else STATE["dustAreas"]
-                observed=min(x["current"]/x["baseCurrent"] for x in STATE["strings"] if x["arrayId"] in scope)
+                g_now=weather_mod.generation_factor(STATE["station"]["weather"])
+                observed=min(x["current"]/(x["baseCurrent"]*g_now) for x in STATE["strings"]
+                             if x["arrayId"] in scope and x["baseCurrent"]>0)
                 wo["recoveryMetrics"]["normalizedCurrentAfter"]=round(observed,3)
                 for area,after in wash_ratios().items():
                     sample=wo["recoveryMetrics"].get("washSample",{}).get(area)
@@ -1223,6 +1321,13 @@ def create_defect_from_mission(mission: dict):
     if result["verdict"] != scenario:
         mission["result"] = result["title"]+" · "+result["reason"]
         return
+    if scenario=="dust":
+        g=weather_mod.generation_factor(STATE["station"]["weather"])
+        scope=STATE["scenario"].get("dirty", STATE["dustAreas"])
+        if not all(x["current"]<.8*x["baseCurrent"]*g for x in STATE["strings"]
+                   if x["arrayId"] in scope and x["baseCurrent"]>0):
+            mission["result"]="积灰证据不足，等待人工复核"
+            return
     mission["result"] = result["title"]+" · "+result["reason"]
     archive_diagnosis(scenario,alarm,result)
 
@@ -1297,6 +1402,13 @@ def advance_missions():
         if m.get("planId") and any(other.get("planId")==m["planId"] and other["drone"]==m["drone"]
                 and other["routeIndex"]<m["routeIndex"] and other["status"]!="completed" for other in STATE["missions"]):
             continue
+        if m.get("weatherHold"):
+            hold = weather_mod.hold_reason(m["type"])
+            if hold:
+                continue  # 气象条件仍不满足，冻结进度
+            m.pop("weatherHold", None)
+            add_event(f"气象条件恢复，任务 {m['id']} 继续执行。", "mission")
+            changed = True
         if m["status"] in ("排队中", "飞行中", "执行中"):
             if m["drone"] in busy: continue
             busy.add(m["drone"])
@@ -1638,6 +1750,86 @@ def report_data():
     }
 
 
+def apply_weather():
+    """把气象模块实况写入 STATE（station.weather 与实时 PR），并同步气象预警告警。"""
+    cur = weather_mod.current()
+    w = STATE["station"]["weather"]
+    op = weather_mod.operational()
+    alerts = weather_mod.alerts()
+    w.update(
+        irradiance=cur.get("irradiance", 0),
+        temperature=cur.get("temperature"),
+        windSpeed=cur.get("windSpeed"),
+        condition=cur.get("condition", "—"),
+        humidity=cur.get("humidity"),
+        gustMs=cur.get("gustMs"),
+        windDirDeg=cur.get("windDirDeg"),
+        windDirText=cur.get("windDirText"),
+        pressureHPa=cur.get("pressureHPa"),
+        visibilityKm=cur.get("visibilityKm"),
+        precipRateMmH=cur.get("precipRateMmH"),
+        moduleTempC=cur.get("moduleTempC"),
+        code=cur.get("code"),
+        source=cur.get("source", "sim"),
+        status=cur.get("status", "ok"),
+        note=cur.get("note", ""),
+        normalize=weather_mod.normalize(cur.get("irradiance"), cur.get("moduleTempC")),
+        # 移动端等轻量消费者直接读 /api/state 即可获得作业窗口与预警，不必再拉 /api/weather/series
+        operational={"flight": op["flight"], "cleaning": op["cleaning"], "note": op["note"]},
+        alerts=[{k: a[k] for k in ("key", "name", "color", "level", "title", "detail")} for a in alerts],
+        ts=ts(),
+    )
+    # 实时 PR：按辐照归一的组串电流比（辐照不足时为 None）
+    norm = w.get("normalize") or {}
+    if norm.get("ok") and STATE["strings"]:
+        g = weather_mod.generation_factor(w)
+        ratios = [x["current"] / (x["baseCurrent"] * g) for x in STATE["strings"]
+                  if isinstance(x.get("baseCurrent"), (int, float)) and x["baseCurrent"] > 0
+                  and isinstance(x.get("current"), (int, float))]
+        med = median(ratios) if ratios else None
+        STATE["kpi"]["livePr"] = round(82.6 * med, 1) if med and 0 < med <= 1.5 else None
+    else:
+        STATE["kpi"]["livePr"] = None
+    sync_weather_alarms()
+
+
+def sync_weather_alarms():
+    """气象预警 → 告警列表：按类型幂等（等级变化原地升级，解除自动关闭）。"""
+    live = {a["key"]: a for a in weather_mod.alerts()}
+    open_map = {}
+    for a in STATE["alarms"]:
+        if a.get("kind") == "weather" and a.get("status") != "已关闭":
+            open_map[a.get("alertKind")] = a
+    for key, al in live.items():
+        exist = open_map.get(key)
+        if exist:
+            if exist.get("level") != al["level"]:
+                exist.update(level=al["level"], title=al["title"], detail=al["detail"], ts=ts())
+                add_event(f"气象预警等级变化：{al['title']}。{al['detail']}", "alarm")
+            else:
+                exist["detail"] = al["detail"]
+        else:
+            alarm = {
+                "id": uid("ALM"),
+                "ts": ts(),
+                "level": al["level"],
+                "source": "气象预警",
+                "kind": "weather",
+                "alertKind": key,
+                "title": al["title"],
+                "location": "全站",
+                "status": "活动",
+                "detail": al["detail"],
+            }
+            STATE["alarms"].insert(0, alarm)
+            add_event(f"气象预警：{al['title']}。{al['detail']}", "alarm")
+    for key, a in open_map.items():
+        if key not in live:
+            a["status"] = "已关闭"
+            a["closedAt"] = ts()
+            add_event(f"气象预警解除：{a['title']}。", "system")
+
+
 def simulation_loop():
     tick = 0
     while True:
@@ -1645,17 +1837,23 @@ def simulation_loop():
         try:
             with LOCK:
                 tick += 1
-                w = STATE["station"]["weather"]
-                w["irradiance"] = round(clamp(w["irradiance"] + RNG.uniform(-2, 2), 815, 865), 1)
-                w["temperature"] = round(clamp(w["temperature"] + RNG.uniform(-0.08, 0.08), 43, 49), 1)
-                w["windSpeed"] = round(clamp(w["windSpeed"] + RNG.uniform(-0.08, 0.08), 1.8, 5.5), 1)
-                w["ts"] = ts()
+                weather_mod.tick()
+                for ev in weather_mod.pop_events():
+                    add_event(ev.get("text", ""), ev.get("type", "system"))
+                    # 沙尘结束 → 可选自动注入积灰场景（无人值守路演链路）
+                    if ev.get("action") == "dust" and admin.setting("weather.autoDust"):
+                        try:
+                            trigger_scenario("dust")
+                        except ValueError:
+                            pass
+                apply_weather()
                 if tick % 3 == 0:
                     recalc_electrical()
-                    # 简化发电量累计：120MW × 辐照系数 × 3秒
-                    STATE["kpi"]["todayGenerationMwh"] += 120 * (w["irradiance"] / 1000) * (3 / 3600)
                 advance_missions()
                 if tick % 15 == 0:
+                    # 日级历史采样：发电量、实时 PR、气象日汇总与跨天结算（今日/月发电量零点归零）
+                    w = STATE["station"]["weather"]
+                    history_mod.tick(STATE, STATE["kpi"], w)
                     save_state()
         except Exception as exc:  # 演示服务不能因模拟线程异常退出
             DB.audit("simulation_error", repr(exc))
@@ -1687,6 +1885,7 @@ WEB_MIME = {
     ".mjs": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
     ".json": "application/json; charset=utf-8", ".map": "application/json; charset=utf-8",
     ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".glb": "model/gltf-binary", ".gltf": "model/gltf+json",
     ".gif": "image/gif", ".webp": "image/webp", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
     ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf",
 }
@@ -1852,6 +2051,25 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/photo/"):
                 with LOCK: photo=DB.get_meta("photo:"+path.split("/")[-1])
                 return self._json({"code":0,"data":photo})
+            if path == "/api/remote/ndvi":
+                with LOCK:
+                    data = remote_sensing_mod.load_cache()
+                return self._json({"code": 0, "data": data})
+            if path.startswith("/api/remote/overview.png"):
+                target = remote_sensing_mod.OVERVIEW_FILE
+                if not target.is_file():
+                    return self._json({"code": 404, "message": "概览图未生成，请运行遥感工具"}, 404)
+                self._file(target, "image/png", "no-cache")
+                return
+            if path == "/api/history/daily":
+                query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                with LOCK:
+                    data = history_mod.query(query.get("days", 30))
+                return self._json({"code": 0, "data": data})
+            if path == "/api/weather/series":
+                with LOCK:
+                    data = weather_mod.series()
+                return self._json({"code": 0, "data": data})
             if path == "/api/state":
                 with LOCK:
                     body=json.dumps({"code":0,"data":STATE},ensure_ascii=False).encode()
@@ -2069,6 +2287,20 @@ class Handler(BaseHTTPRequestHandler):
                     self.audit("trigger", f"{payload.get('scenario', 'fuse')} duplicate={duplicated}")
                     self._json({"code": 0, "data": data, "idempotent": duplicated})
                     return
+                if path == "/api/sim/weather":
+                    action = payload.get("action", "inject")
+                    if action == "inject":
+                        data = weather_mod.inject(payload.get("kind", ""), payload.get("hours", 2))
+                    elif action == "clear":
+                        data = weather_mod.clear()
+                    else:
+                        raise ValueError("未知气象操作")
+                    apply_weather()
+                    recalc_electrical()
+                    save_state()
+                    self.audit("weather_inject", f"{action} {payload.get('kind', '')}")
+                    self._json({"code": 0, "data": data})
+                    return
                 if path == "/api/sim/reset":
                     data = reset_state()
                     self.audit("reset", "demo state")
@@ -2193,9 +2425,12 @@ def find_port(host: str = "127.0.0.1", start=8000, end=8030):
 
 
 if __name__ == "__main__":
+    apply_weather()
     recalc_electrical()
     save_state()
     threading.Thread(target=simulation_loop, daemon=True).start()
+    threading.Thread(target=weather_mod.ec_loop, daemon=True).start()
+    admin.add_config_listener(weather_mod.on_config_change)
     print("台账检查通过", STATE["assetBook"]["count"],"路",target_string()["deviceCode"],asset_book.NOTICE)
     host = os.environ.get("PVOM_HOST", "127.0.0.1")
     if host!="127.0.0.1" and not ADMIN:

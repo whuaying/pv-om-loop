@@ -232,7 +232,9 @@ const proofText = computed(() => {
   const head = loading.value
     ? '正在加载预报'
     : ctx.value?.forecast
-      ? `天气回放 · ${ctx.value.forecast.source} · ${ctx.value.asOf}`
+      ? ctx.value.forecast.source === 'forecast'
+        ? `天气预报 · ECMWF ${ctx.value.forecast.model || 'IFS'} · 获取 ${ctx.value.forecast.fetchedAt}`
+        : `天气回放 · 模拟预报 · ${ctx.value.asOf}`
       : '预报不可用'
   const manual = params.rainDay ? `　第 ${params.rainDay} 天手动模拟 ${params.rain} mm。` : ''
   const partial = r.weather.some(w => ['未知', '部分覆盖'].includes(w.source))

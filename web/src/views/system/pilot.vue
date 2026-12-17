@@ -3,6 +3,7 @@
     <pv-page-header title="数据接入与诊断回放" description="隔离分析 · 导入数据不会直接触发派单或设备操作">
       <template #actions>
         <el-button v-hasPermi="['pilot:replay']" type="primary" @click="run('sample')">加载示例</el-button>
+        <el-button v-hasPermi="['pilot:replay']" @click="run('sample-low')">低辐照示例</el-button>
         <el-upload
           v-hasPermi="['pilot:replay']"
           class="pilot-upload"
@@ -20,7 +21,8 @@
     <!-- 诊断结果回放：本地状态，不进入全站 store，也不会触发派单 -->
     <pv-panel-card :title="data ? `${source} · ${data.asset} · ${data.count} 个采样点` : '第一步 · 加载示例、导入数据或读取网关'">
       <p class="pv-note">
-        低于同组中位数 20% 提示断路。同组和目标电流均低于清洁参考的 80% 提示积灰。连续三点才输出判断，缺测或间隔超过一分钟重新累计。阈值仅供演示。
+        低于同组中位数 20% 提示断路。同组和目标电流均低于清洁参考的 80% 提示积灰。连续三点才输出判断，缺测或间隔超过一分钟重新累计。
+        样本携带辐照与组件温度时按标准测试条件归一化（低辐照 200 W/m² 以下不做比较，标注“辐照不足”），低辐照示例演示晨昏时段仍能正确判别断路。阈值仅供演示。
       </p>
 
       <template v-if="data">
@@ -38,6 +40,12 @@
           </el-table-column>
           <el-table-column label="同组中位数 A" width="120" align="right">
             <template #default="{ row }">{{ row.baseline ?? '—' }}</template>
+          </el-table-column>
+          <el-table-column label="辐照 W/m²" width="100" align="right">
+            <template #default="{ row }">{{ row.irradiance ?? '—' }}</template>
+          </el-table-column>
+          <el-table-column label="归一化 A" width="100" align="right">
+            <template #default="{ row }">{{ row.normCurrent ?? '—' }}</template>
           </el-table-column>
           <el-table-column prop="label" label="规则" min-width="110" />
           <el-table-column prop="run" label="连续点数" width="90" align="center" />
@@ -88,12 +96,14 @@ async function run(kind, file) {
       d = res.data
     } else if (kind === 'sample') {
       d = await replayTelemetry(pilotSample())
+    } else if (kind === 'sample-low') {
+      d = await replayTelemetry(pilotSample({ lowSun: true }))
     } else {
       d = await replayTelemetry(JSON.parse(await file.text()))
     }
     if (!d) throw new Error('暂未收到外部遥测')
     data.value = d
-    source.value = kind === 'feed' ? '网关上报' : kind === 'sample' ? '合成演示' : '本地导入'
+    source.value = kind === 'feed' ? '网关上报' : kind === 'sample' ? '合成演示' : kind === 'sample-low' ? '低辐照演示' : '本地导入'
     index.value = d.results.length - 1
   } catch (err) {
     ElMessage.error(errorMessage(err))
