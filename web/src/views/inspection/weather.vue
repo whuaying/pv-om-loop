@@ -53,6 +53,8 @@
           </div>
           <ul class="pv-kv">
             <li><span>辐照度</span><b>{{ fmtNum(cur?.irradiance, 0) }} W/m²</b></li>
+            <li><span>法向直射 DNI</span><b>{{ fmtNum(cur?.dni, 0) }} W/m²</b></li>
+            <li><span>散射 DHI</span><b>{{ fmtNum(cur?.dhi, 0) }} W/m²</b></li>
             <li><span>组件温度</span><b>{{ fmtNum(cur?.moduleTempC, 1) }} ℃</b></li>
             <li><span>阵风</span><b>{{ fmtNum(cur?.gustMs, 1) }} m/s（{{ windLevel(cur?.windSpeed) }}）</b></li>
             <li><span>湿度</span><b>{{ fmtNum(cur?.humidity, 0) }} %</b></li>
@@ -213,6 +215,15 @@
       <!-- 曲线：过去 24h + 未来 120h -->
       <pv-panel-card class="pv-col-6" title="辐照度" tag="过去 24h + 未来 120h · W/m²" flush>
         <pv-e-chart :option="ghiOption" :height="230" />
+        <div v-if="powerBaseline?.current" class="wx-power">
+          <span>NASA POWER 历史基线（{{ powerBaseline.period?.start }}–{{ powerBaseline.period?.end }} · {{ powerBaseline.current.monthName }}）</span>
+          <span>日均 GHI <b>{{ fmtNum(powerBaseline.current.ghiKwhM2Day, 2) }}</b> kWh/m²</span>
+          <span>晴空 <b>{{ fmtNum(powerBaseline.current.clearSkyKwhM2Day, 2) }}</b> kWh/m²</span>
+          <span>均温 <b>{{ fmtNum(powerBaseline.current.tempC, 1) }}</b> ℃</span>
+          <span>风速 <b>{{ fmtNum(powerBaseline.current.windMs, 1) }}</b> m/s</span>
+          <span class="wx-power-src">{{ powerStatusText(powerBaseline) }}</span>
+        </div>
+        <p v-if="powerBaseline?.note && powerBaseline.source !== 'nasa-power'" class="pv-note wx-power-note">{{ powerBaseline.note }}</p>
       </pv-panel-card>
       <pv-panel-card class="pv-col-6" title="温度" tag="环境 / 组件温度 · ℃" flush>
         <pv-e-chart :option="tempOption" :height="230" />
@@ -301,7 +312,7 @@
 import { ArrowDown } from '@element-plus/icons-vue'
 import useStationStore from '@/store/modules/station'
 import useUserStore from '@/store/modules/user'
-import { getWeatherSeries, getAirQuality, getCnServices, getCdseHealth, injectWeather, clearWeatherProcess } from '@/api/weather'
+import { getWeatherSeries, getAirQuality, getPowerBaseline, getCnServices, getCdseHealth, injectWeather, clearWeatherProcess } from '@/api/weather'
 import { errorMessage } from '@/utils/request'
 import { PROCESS_KINDS, windLevel, alertTag, sourceLine, dailyRows } from '@/utils/weather'
 import { useChartTheme } from '@/utils/chartTheme'
@@ -313,6 +324,7 @@ const userStore = useUserStore()
 const series = ref(null)
 const airQuality = ref(null)
 const airLoading = ref(false)
+const powerBaseline = ref(null)
 const cnServices = ref(null)
 const cnLoading = ref(false)
 const cdse = ref(null)
@@ -342,6 +354,23 @@ async function loadAir(refresh = false) {
     if (refresh) airQuality.value = null
   } finally {
     airLoading.value = false
+  }
+}
+
+function powerStatusText(p) {
+  if (!p) return ''
+  if (p.source === 'disabled') return '已禁用'
+  if (p.status === 'fallback') return '上次缓存 · 非实时'
+  if (p.source === 'nasa-power') return p.cache ? '在线基线 · 缓存' : '在线基线'
+  return '离线快照（非实时）'
+}
+
+async function loadPower() {
+  try {
+    const res = await getPowerBaseline()
+    powerBaseline.value = res.data
+  } catch {
+    // 历史基线不可用时不阻断主气象页
   }
 }
 
@@ -458,6 +487,7 @@ async function onClear() {
 onMounted(() => {
   load()
   loadAir()
+  loadPower()
   loadCn()
   loadCdse()
   timer = setInterval(load, 60000)
@@ -469,6 +499,7 @@ onUnmounted(() => {
 onActivated(() => {
   load()
   loadAir()
+  loadPower()
   loadCn()
   loadCdse()
 })
@@ -682,6 +713,12 @@ const rainOption = computed(() => {
   }
 }
 
+.wx-now .pv-kv {
+  /* 全局 .pv-kv 是「键 值」两列栅格，这里每行是一个 li，改为单列避免标签被压成竖排 */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
 .pv-kv li {
   display: flex;
   justify-content: space-between;
@@ -796,6 +833,30 @@ const rainOption = computed(() => {
     color: var(--text-primary);
     font-weight: 600;
   }
+}
+
+.wx-power {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--border-lighter);
+  font-size: var(--pv-small);
+  color: var(--text-secondary);
+
+  b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .wx-power-src {
+    color: var(--text-secondary);
+  }
+}
+
+.wx-power-note {
+  margin: var(--space-1) 0 0;
 }
 
 .wx-air {

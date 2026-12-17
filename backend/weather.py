@@ -7,8 +7,9 @@
   回放时刻（离线测试与夜间路演）。支持注入沙尘暴、大风、降水、高温、寒潮过程，
   过程前后 30 分钟线性过渡。
 - EC 预报：独立守护线程经 Open-Meteo 拉取 ECMWF IFS 逐时数据（免费、免密钥、
-  JSON），绝不持有主站 LOCK 下载；成功结果写入 data/weather-ec.json（临时文件 +
-  原子替换）。失败或数据超过 12 小时未更新时显式回退模拟预报并标注原因，禁止
+  JSON），绝不持有主站 LOCK 下载；除水平面总辐照（GHI）外同时拉取法向直射
+  （DNI）、散射（DHI）与直射水平分量；成功结果写入 data/weather-ec.json（临时
+  文件 + 原子替换）。失败或数据超过 12 小时未更新时显式回退模拟预报并标注原因，禁止
   静默回退为晴天。
 - 预警：沙尘暴 / 大风 / 强降水 / 高温 / 寒潮（蓝黄橙红），当前与未来 3 小时取
   最严等级；等级变化由主站原地升级并记事件，条件解除自动关闭。
@@ -79,7 +80,7 @@ EC_DEFAULT_URL = "https://api.open-meteo.com/v1/forecast"
 EC_DEFAULT_MODEL = "ecmwf_ifs"
 HOURLY_VARS = ("temperature_2m,relative_humidity_2m,precipitation,weather_code,surface_pressure,"
                "visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,"
-               "shortwave_radiation")
+               "shortwave_radiation,direct_normal_irradiance,diffuse_radiation,direct_radiation")
 _LEVEL_MAP = {"蓝": "提示", "黄": "重要", "橙": "紧急", "红": "紧急"}
 _BFT = [(0.3, "0 级"), (1.6, "1 级"), (3.4, "2 级"), (5.5, "3 级"), (8.0, "4 级"), (10.8, "5 级"),
         (13.9, "6 级"), (17.2, "7 级"), (20.8, "8 级"), (24.5, "9 级"), (28.5, "10 级"),
@@ -209,6 +210,10 @@ def baseline(t, lat=None, lon=None):
         day = max(0.0, math.sin(math.pi * clamp((solar_hour - 6.2) / 11.8, 0.0, 1.0)))
     else:
         ghi, day = 0.0, 0.0
+    # 模拟源近似拆分：直射法向 DNI 与散射 DHI（仅用于演示曲线，EC 模式取 Open-Meteo 分量）
+    diffuse_frac = 0.20 + 0.14 * clamp((1.04 - cloud) / 0.14, 0.0, 1.0)
+    dhi = ghi * diffuse_frac if ghi > 0 else 0.0
+    dni = clamp((ghi - dhi) / max(0.12, sin_elev), 0.0, 1100.0) if ghi > 0 else 0.0
     temp = tmean + tamp * math.sin(math.pi * (solar_hour - 9.0) / 12.0)
     temp += (_smooth_noise(t, f"temp{lat}{lon}", 60) - 0.5) * 1.6
     wind = (2.4 + 0.9 * max(0.0, math.sin(math.pi * (solar_hour - 8.0) / 12.0))
@@ -223,6 +228,8 @@ def baseline(t, lat=None, lon=None):
         code = 0 if cloud < 0.97 else 1
     return {
         "irradiance": max(0.0, ghi),
+        "dni": max(0.0, dni),
+        "dhi": max(0.0, dhi),
         "temperature": temp,
         "moduleTempC": temp + ghi * 0.028 - max(0.0, wind - 2.0) * 0.35,
         "windSpeed": max(0.0, wind),
@@ -295,6 +302,8 @@ def observe(t=None):
     for p, w in _active_processes(t):
         _apply_process(obs, p["kind"], w)
     obs["irradiance"] = round(max(0.0, obs["irradiance"]), 1)
+    obs["dni"] = round(max(0.0, obs.get("dni") or 0.0), 1)
+    obs["dhi"] = round(max(0.0, obs.get("dhi") or 0.0), 1)
     obs["temperature"] = round(obs["temperature"], 1)
     obs["moduleTempC"] = round(obs["moduleTempC"], 1)
     obs["windSpeed"] = round(max(0.0, obs["windSpeed"]), 1)
@@ -534,6 +543,8 @@ def _ec_live(t):
 
     temp = val("temperature_2m")
     ghi = val("shortwave_radiation", interp=False)
+    dni = val("direct_normal_irradiance")
+    dhi = val("diffuse_radiation")
     wind = val("wind_speed_10m")
     gust = val("wind_gusts_10m")
     vis_m = val("visibility")
@@ -541,6 +552,8 @@ def _ec_live(t):
     rain = val('precipitation', interp=False)
     obs = {
         "irradiance": round(max(0.0, ghi or 0.0), 1),
+        "dni": round(max(0.0, dni), 1) if dni is not None else None,
+        "dhi": round(max(0.0, dhi), 1) if dhi is not None else None,
         "temperature": round(temp, 1) if temp is not None else None,
         "moduleTempC": round(temp + (ghi or 0.0) * 0.028 - max(0.0, (wind or 0.0) - 2.0) * 0.35, 1) if temp is not None else None,
         "windSpeed": round(wind, 1) if wind is not None else None,
@@ -988,7 +1001,7 @@ def backfill(w):
         return observe()
     obs = observe()
     for key in ("humidity", "gustMs", "windDirDeg", "windDirText", "pressureHPa",
-                "visibilityKm", "precipRateMmH", "moduleTempC"):
+                "visibilityKm", "precipRateMmH", "moduleTempC", "dni", "dhi"):
         w.setdefault(key, obs.get(key))
     w.setdefault("source", "sim")
     w.setdefault("status", "ok")
@@ -1002,6 +1015,7 @@ def _point(t, obs):
             "windMs": obs.get("windSpeed"), "gustMs": obs.get("gustMs"),
             "windDir": obs.get("windDirText"), "precipMm": obs.get("precipRateMmH"),
             "visKm": obs.get("visibilityKm"), "ghi": obs.get("irradiance"),
+            "dni": obs.get("dni"), "dhi": obs.get("dhi"),
             "moduleTempC": obs.get("moduleTempC"), "code": obs.get("code"),
             "condition": obs.get("condition")}
 

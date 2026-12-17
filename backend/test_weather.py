@@ -514,5 +514,45 @@ class SiteCoordinateTest(unittest.TestCase):
         self.assertIn("未测绘", st["reference"])
 
 
+class IrradianceComponentTest(unittest.TestCase):
+    """辐照分量：Open-Meteo 请求包含 DNI/DHI/直射水平分量，模拟源与 EC 源均输出 dni/dhi。"""
+
+    def test_sim_components_consistent(self):
+        obs = wx.observe()
+        self.assertGreater(obs["dhi"], 0)
+        self.assertGreater(obs["dni"], 0)
+        self.assertLess(obs["dhi"], obs["irradiance"])
+        night = wx.observe(wx.parse_utc("2026-12-16T16:30:00Z"))
+        self.assertEqual(night["dni"], 0.0)
+        self.assertEqual(night["dhi"], 0.0)
+
+    def test_open_meteo_request_includes_components(self):
+        url, _ = wx._ec_url()
+        for key in ("shortwave_radiation", "direct_normal_irradiance", "diffuse_radiation", "direct_radiation"):
+            self.assertIn(key, url)
+
+    def test_ec_live_exposes_dni_dhi(self):
+        data = json.loads(json.dumps(FIXTURE))
+        n = len(data["hourly"]["time"])
+        data["hourly"]["direct_normal_irradiance"] = [500.0] * n
+        data["hourly"]["diffuse_radiation"] = [80.0] * n
+        data["hourly"]["direct_radiation"] = [420.0] * n
+        old = wx.STATE["ec"]
+        wx.STATE["ec"] = {"status": "ok", "error": "", "fetchedAt": wx.fmt_z(wx.parse_utc("2026-07-15T06:00:00Z")), "data": data}
+        try:
+            t = wx.parse_utc("2026-07-15T06:10:00Z")
+            live = wx._ec_live(t)
+            self.assertAlmostEqual(live["dni"], 500.0, places=1)
+            self.assertAlmostEqual(live["dhi"], 80.0, places=1)
+            point = wx._point(t, live)
+            self.assertIn("dni", point)
+            self.assertIn("dhi", point)
+            series_point = wx.series()["hourly"][0]
+            self.assertIn("dni", series_point)
+            self.assertIn("dhi", series_point)
+        finally:
+            wx.STATE["ec"] = old
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

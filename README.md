@@ -19,10 +19,12 @@ Windows x64 用户请完整解压，双击 **启动V4.9.bat**。使用包内运�
 |---|---|---|
 | 站点真实坐标可配置 | `backend/weather.py`、`backend/admin.py`（`weather.lat/lon/coordSource`） | 默认 `40.656908°N, 107.677878°E` 为 007 公开遥感估算场界中心（**未测绘校准**，`verified=false`），可在参数设置修改；气象序列与页面标注来源 |
 | 空气质量 / 沙尘辅助 | `backend/air_quality.py`、`GET /api/air-quality` | Open-Meteo Air Quality（CAMS，CC BY 4.0），免 Key；含 PM10 / PM2.5 / 沙尘 / 欧洲 AQI 与风险分级，约 11 km 区域模式，仅辅助不替代站内传感器/IV 证据；无网络回退内置样例并标注非实时。`PVOM_AQ_MODE=auto|sample|off`，`PVOM_AQ_URL` 可换企业网关 |
+| 辐照分量（DNI/DHI） | `backend/weather.py`、`GET /api/weather/series` | Open-Meteo ECMWF IFS 同一请求追加 `direct_normal_irradiance`、`diffuse_radiation`、`direct_radiation`（免 Key，CC BY 4.0）；当前实况与逐时序列输出 `dni` / `dhi`；模拟源按云量近似拆分，仅演示。不调用和风收费的太阳辐射、台风、海洋接口 |
+| NASA POWER 历史基线 | `backend/power_baseline.py`、`GET /api/power-baseline` | NASA POWER 2015–2024 月度气候态（免 Key）：GHI、晴空 GHI、气温、风速、降水；缓存 30 天，失败回退内置离线快照并标注；仅作历史基线对照，非站内实测。`PVOM_POWER_MODE` 取 `auto` / `sample` / `off`，`PVOM_POWER_URL` 可换企业网关；该域名 IPv6 易挂起，适配器固定 IPv4 |
 | 电价与碳因子官方资料表 | `backend/reference_data.py`、`GET /api/reference-data`、`POST /api/reference-data/review`（管理员） | 记录来源 URL、生效期、文件 SHA-256、适用电压等级、人工复核状态与边界。碳因子 0.5777 kgCO₂e/kWh（生态环境部 2024 年全国电力平均，已核验正文并登记页面哈希）；内蒙古电力 2026-12 代理购电价格表已按察右中旗、察哈尔右翼前旗政府官网转载公告图人工核读，录入单一制/两部制共 10 档电度电价、分时电价、容需量电价、1.5 倍表与代理购电价格明细并登记公告图 SHA-256（集团官网原始 PDF 直链下载仍受限，`originalSourceSha256` 暂缺），通过加减关系复算校验；仅作购电侧目录参考，**不得直接作为光伏上网电价或清洗结算电价**。清洗决策页提供电压等级、用电分类、峰平谷与 1.5 倍表选择，需人工点击“填入有效电价”，不静默覆盖测算假设。总览 KPI 不写死碳减排量；仅在录入带凭证的核验电量后计算 `carbonAvoidedEstimateT` 电网平均替代排放估算，`carbonReductionT` 仍保持 `null`，不冒充核证减排量 |
 | 国内需 Key 服务（可选） | `backend/cn_services.py`、`GET /api/cn-services` | 和风天气（实况）、天地图（地址反查）、高德天气（城市实况）；环境变量 `PVOM_QWEATHER_KEY` / `PVOM_TIANDITU_KEY` / `PVOM_AMAP_KEY`（可配 `*_BASE` 与企业网关），和风需在控制台“设置”取专属 API Host 填入 `PVOM_QWEATHER_BASE`；天地图后端逆地理需使用**服务端 Key**，浏览器端 Key 只能用于前端浏览器 SDK；`PVOM_AMAP_ADCODE` 默认 150600；未配置 Key 时不联网，直接回退内置样例并标注“非实时”；`PVOM_CN_MODE=auto|sample|off`。仅在页面显式“刷新”且已配置 Key 时才尝试在线；空气质量与国内服务摘要均返回最近更新、缓存、过期和错误状态 |
 | Copernicus Data Space（可选） | `backend/cdse.py`、`GET /api/cdse/health` | 零第三方依赖的 OAuth `client_credentials` 适配器，提供短时 Bearer 令牌缓存、CDSE STAC Sentinel-2 L2A 检索与健康摘要；OAuth 令牌与 STAC 检索已在线核验，S3 凭据保留给后续对象存储下载链路。环境变量 `PVOM_CDSE_OAUTH_CLIENT_ID` / `PVOM_CDSE_OAUTH_SECRET` / `PVOM_CDSE_S3_ACCESS_KEY` / `PVOM_CDSE_S3_SECRET_KEY`，写入被 Git 忽略的 `.env.local`；未配置、断网或坏报文时不阻塞现有 Element84/AWS 公开 COG 链路。S3 对象下载鉴权、配额限速仍需下载链路联调后固化 |
-| 验证 | — | 后端 `python -B -m unittest discover -s backend` **136 项通过（1 skipped）**；前端 `cd web; npm test` **42 项通过**；`npm run check` 与 `npm run build` 成功（`web/dist` 已更新）；巡检仿真包 **84 项通过**；`py_compile` 与 `git diff --check` 通过 |
+| 验证 | — | 后端 `python -B -m unittest discover -s backend` **155 项通过**；前端 `cd web; npm test` **49 项通过**；`npm run check` 与 `npm run build` 成功（`web/dist` 已更新）；巡检仿真包 **84 项通过**；`py_compile` 与 `git diff --check` 通过 |
 
 **数据边界：** 空气质量与国内 Key 服务均为辅助参考；电价未复核、碳减排量未核证前不进入经营结论；站点坐标为公开遥感估算，不能用于现场导航或施工放样。
 
@@ -243,6 +245,7 @@ python backend\server.py
 | POST | `/api/sim/weather` | 注入 / 清除气象过程（沙尘暴、大风、降水、高温、寒潮） |
 | GET | `/api/weather/series`、`/api/history/daily`、`/api/remote/ndvi` | 气象序列、历史日汇总与离线遥感 NDVI 数据 |
 | GET | `/api/air-quality` | 空气质量/沙尘辅助（Open-Meteo Air Quality，`?refresh=1` 强制刷新；失败回退样例并标注） |
+| GET | `/api/power-baseline` | NASA POWER 2015–2024 月度气候态历史基线（`?refresh=1` 强制联网；失败回退离线快照并标注） |
 | GET | `/api/reference-data` | 电价与碳因子官方资料表（来源、生效期、哈希、复核状态、适用边界） |
 | POST | `/api/reference-data/review` | 人工复核/更正资料条目（仅 admin/local；未录入电价不得复核通过；碳电量基线必须附凭证） |
 | GET | `/api/cn-services` | 国内可选 Key 服务汇总（和风天气/天地图/高德天气；`?refresh=1` 且已配置 Key 时才联网） |
