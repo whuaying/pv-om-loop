@@ -234,6 +234,12 @@ class Database:
                     action TEXT NOT NULL,
                     detail TEXT
                 );
+                CREATE TABLE IF NOT EXISTS planner_environments(
+                    id TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_ts TEXT
+                );
+                CREATE TABLE IF NOT EXISTS planner_results(
+                    id TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_ts TEXT
+                );
                 """
             )
 
@@ -260,6 +266,18 @@ class Database:
                 "INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
                 (key, json.dumps(value, ensure_ascii=False)),
             )
+
+    def put_document(self, table: str, doc_id: str, payload: dict):
+        """写入 JSON 文档表（planner_environments / planner_results），表名仅由内部常量传入。"""
+        with self.conn:
+            self.conn.execute(
+                f"INSERT INTO {table}(id, payload, updated_ts) VALUES(?,?,?) "
+                "ON CONFLICT(id) DO UPDATE SET payload=excluded.payload, updated_ts=excluded.updated_ts",
+                (str(doc_id), json.dumps(payload, ensure_ascii=False, allow_nan=False), ts()),
+            )
+
+    def count_documents(self, table: str) -> int:
+        return int(self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
 
     def audit(self, action: str, detail: str = ""):
         with self.conn:
@@ -1656,7 +1674,7 @@ admin.sync_env_accounts(ROLES)
 
 # 新前端（web/ 构建产物）挂在 /，旧版原生前端（frontend/）保留在 /legacy/ 及其根路径静态文件
 WEB_DIST = BASE_DIR / "web" / "dist"
-# V4.6：独立仿真包（pv_inspection_sim）产出的离线三维工作台，以只读静态入口暴露，不复制 30 MB 产物进 web/dist
+# V4.6：独立仿真包（pv_inspection_sim）产出的离线三维工作台，以只读静态入口暴露，不复制工作台（8/4 MB，内嵌 gzip GLB + WebP）进 web/dist
 SIM_CONSOLE_FILES = {
     "/sim/real-station": BASE_DIR / "deliverables" / "007_kubuqi_real_station_layout" / "m3_real_station_console_3d_dual.html",
     "/sim/baseline": BASE_DIR / "deliverables" / "005_kubuqi_pv_inspection_round2" / "m3_console_3d_dual.html",
@@ -1672,6 +1690,18 @@ WEB_MIME = {
     ".gif": "image/gif", ".webp": "image/webp", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
     ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf",
 }
+
+# V4.7：规划 API（pv_inspection_sim/integration/api.py 契约）挂到主站 /api/planner/*，环境与结果落主站 SQLite
+PLANNER = None
+
+
+def planner_service():
+    """惰性加载规划桥接；仿真包仅依赖标准库，不会破坏主站零第三方依赖约束。"""
+    global PLANNER
+    if PLANNER is None:
+        import planner_store
+        PLANNER = planner_store.PersistentPlannerAPI(DB)
+    return PLANNER
 
 
 def web_asset(path: str):
@@ -1769,6 +1799,14 @@ class Handler(BaseHTTPRequestHandler):
                 if path in admin.PUBLIC_GET:
                     self.resolve()
                 elif not self.allowed(path): return
+            if path == "/api/planner" or path.startswith("/api/planner/"):
+                try:
+                    with LOCK:
+                        status, data = planner_service().dispatch("GET", self.path)
+                except Exception as exc:
+                    DB.audit("planner_error", repr(exc))
+                    return self._json({"error": "planner_unavailable", "detail": str(exc)}, 503)
+                return self._json(data, status)
             if path=="/api/auth/info":
                 return self._json({"code":0,"data":admin.info(self.session,bool(ADMIN))})
             if path=="/api/auth/captcha":
@@ -1893,6 +1931,22 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if path not in admin.PUBLIC_POST:
                     admin.audit("request","",{**self.identity,"method":"POST","path":path})
+                if path == "/api/planner" or path.startswith("/api/planner/"):
+                    try:
+                        service = planner_service()
+                    except Exception as exc:
+                        DB.audit("planner_error", repr(exc))
+                        return self._json({"error": "planner_unavailable", "detail": str(exc)}, 503)
+                    status, data = service.dispatch("POST", path, payload)
+                    if status < 400 and isinstance(data, dict):
+                        clean = path.rstrip("/")
+                        if clean == "/api/planner/environment" and status == 201:
+                            self.audit("planner_environment", f"{data.get('environment_id','')} scenario={data.get('scenario_id','')}")
+                        elif clean == "/api/planner/plan":
+                            self.audit("planner_plan", f"{data.get('plan_id','')} status={data.get('plan_status','')} v{data.get('plan_version','')}")
+                        elif clean == "/api/planner/replan":
+                            self.audit("planner_replan", f"{data.get('plan_id','')} v{data.get('plan_version','')}")
+                    return self._json(data, status)
                 if path=="/api/auth/login":
                     return self._json({"code":0,"data":admin.login(payload,self.client_address[0])})
                 if path=="/api/auth/logout":

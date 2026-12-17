@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import base64
 import copy
+import gzip
+import io
 import json
 from pathlib import Path
 
@@ -22,22 +24,37 @@ from .closure import replan_closed_loop, run_closed_loop
 from .replay import replay_data
 
 _VENDOR_THREE = Path(__file__).resolve().parent / "vendor" / "three_bundle.min.js"
+_IMAGE_WEBP_QUALITY = 80
 
 
 def _data_uri(path):
+    """Embed raster images as WebP (if Pillow is available and it saves bytes) to keep offline HTML small."""
     data = Path(path).read_bytes()
     suffix = Path(path).suffix.lower()
+    if suffix in (".png", ".jpg", ".jpeg", ".webp"):
+        try:
+            from PIL import Image
+            with Image.open(io.BytesIO(data)) as image:
+                buffer = io.BytesIO()
+                image.save(buffer, format="WEBP", quality=_IMAGE_WEBP_QUALITY, method=4)
+                encoded = buffer.getvalue()
+            if encoded and len(encoded) < len(data):
+                return "data:image/webp;base64," + base64.b64encode(encoded).decode("ascii")
+        except Exception:
+            pass
     mime = "image/jpeg" if suffix in (".jpg", ".jpeg") else "image/png"
     return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
 
 
-def _glb_base64(path):
+def _glb_gzip_base64(path):
+    """gzip the GLB before base64 so the single-file console shrinks ~4x with no loss."""
     if not path:
         return ""
     p = Path(path)
     if not p.is_file():
         return ""
-    return base64.b64encode(p.read_bytes()).decode("ascii")
+    packed = gzip.compress(p.read_bytes(), compresslevel=9, mtime=0)
+    return base64.b64encode(packed).decode("ascii")
 
 
 def _three_js_source():
@@ -318,7 +335,7 @@ _HTML = r"""<!doctype html>
 <div class="modal" id="cfgModal" role="dialog" aria-modal="true" aria-labelledby="cfgTitle"><div class="modalbox" style="max-width:900px"><div class="modalhead"><div><b id="cfgTitle">外化规则与经济参数配置（同类场站零代码迁移）</b><div class="muted">修改 JSON 即可切换告警阈值、第 0 关清洗门槛、主/支路速度、拼单半径与 CAPEX/OPEX 单价表</div></div><button aria-label="关闭配置视窗" class="modalclose" id="cfgClose">×</button></div><pre id="cfgContent" class="cfgpre"></pre></div></div>
 <script>__THREE_JS__</script>
 <script>
-const CASES=__CASES__, IMG=new Image(), PREVIEW=__PREVIEW__, OBLIQUE=__OBLIQUE__, SAT=__SAT__, GLB_B64=__GLB_B64__;
+const CASES=__CASES__, IMG=new Image(), PREVIEW=__PREVIEW__, OBLIQUE=__OBLIQUE__, SAT=__SAT__, GLB_GZ_B64=__GLB_GZ_B64__;
 let D=CASES.baseline;
 function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 IMG.src=SAT;
@@ -558,19 +575,28 @@ function initThreeEngine(){
     rebuildDynamic3DFleet();
 
     window.__threeState.webgl=true;
-    if(GLB_B64 && window.THREE_GLTFLoader){
-      const binStr=atob(GLB_B64);
-      const bytes=new Uint8Array(binStr.length);
-      for(let i=0;i<binStr.length;i++) bytes[i]=binStr.charCodeAt(i);
-      new window.THREE_GLTFLoader().parse(bytes.buffer, '', gltf=>{
-        scene3d.add(gltf.scene);
-        let mc=0; gltf.scene.traverse(obj=>{ if(obj.isMesh){ mc++; obj.frustumCulled=true; } });
-        window.__threeState.glbLoaded=true; window.__threeState.meshCount=mc;
-        window.__threeState.ready=true; window.__scene3dReady=true;
-        draw(current);
-      }, ()=>{
-        buildFallback3DPlant(THREE); window.__threeState.ready=true; window.__scene3dReady=true; draw(current);
-      });
+    if(GLB_GZ_B64 && window.THREE_GLTFLoader && window.DecompressionStream){
+      (async()=>{
+        try{
+          const binStr=atob(GLB_GZ_B64);
+          const packed=new Uint8Array(binStr.length);
+          for(let i=0;i<binStr.length;i++) packed[i]=binStr.charCodeAt(i);
+          const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
+          const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+          new window.THREE_GLTFLoader().parse(bytes.buffer, '', gltf=>{
+            scene3d.add(gltf.scene);
+            let mc=0; gltf.scene.traverse(obj=>{ if(obj.isMesh){ mc++; obj.frustumCulled=true; } });
+            window.__threeState.glbLoaded=true; window.__threeState.meshCount=mc;
+            window.__threeState.ready=true; window.__scene3dReady=true;
+            draw(current);
+          }, ()=>{
+            buildFallback3DPlant(THREE); window.__threeState.ready=true; window.__scene3dReady=true; draw(current);
+          });
+        }catch(err){
+          console.warn('GLB gzip decode fallback:', err);
+          buildFallback3DPlant(THREE); window.__threeState.ready=true; window.__scene3dReady=true; draw(current);
+        }
+      })();
     }else{
       buildFallback3DPlant(THREE); window.__threeState.ready=true; window.__scene3dReady=true;
     }
@@ -1187,9 +1213,10 @@ def render_inspection_console(scenario, plan, satellite_image, blender_preview,
     if include_anomaly_demos and scenario.get("roads") and scenario.get("vehicles"):
         cases.update(_build_anomaly_cases(scenario, plan))
 
-    cases_payload = json.dumps(cases, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
+    cases_payload = json.dumps(cases, ensure_ascii=False, allow_nan=False,
+                               separators=(",", ":")).replace("<", "\\u003c")
     three_js = _three_js_source().replace("</script>", "<\\/script>")
-    glb_b64 = _glb_base64(glb_path)
+    glb_gz_b64 = _glb_gzip_base64(glb_path)
 
     result = (
         _HTML.replace("__THREE_JS__", three_js)
@@ -1197,7 +1224,7 @@ def render_inspection_console(scenario, plan, satellite_image, blender_preview,
         .replace("__SAT__", json.dumps(_data_uri(satellite_image)))
         .replace("__PREVIEW__", json.dumps(_data_uri(blender_preview)))
         .replace("__OBLIQUE__", json.dumps(_data_uri(blender_oblique_preview)))
-        .replace("__GLB_B64__", json.dumps(glb_b64))
+        .replace("__GLB_GZ_B64__", json.dumps(glb_gz_b64))
     )
     return result
 

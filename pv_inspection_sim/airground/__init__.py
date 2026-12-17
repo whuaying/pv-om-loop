@@ -28,7 +28,14 @@ __all__ = [
     "replay_data",
     "render_replay_html",
     "write_replay",
+    "build_kubuqi_airground",
 ]
 
-from .kubuqi_site import build_kubuqi_airground
-__all__.append("build_kubuqi_airground")
+
+def __getattr__(name):
+    # kubuqi_site pulls rasterio/shapely; keep it lazy so the stdlib-only planner API can be
+    # imported by the zero-dependency main backend without installing GIS dependencies.
+    if name == "build_kubuqi_airground":
+        from .kubuqi_site import build_kubuqi_airground
+        return build_kubuqi_airground
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

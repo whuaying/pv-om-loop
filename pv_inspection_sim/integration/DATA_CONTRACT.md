@@ -37,6 +37,11 @@ Metrics 必须区分计划估计和执行仿真统计，至少包含有效覆盖
 
 每次重规划递增 `plan_version`，保留已完成任务，返回未完成任务的重新分配/不可行原因。当前算法假设事件发生在架次边界且飞机已回基地。
 
-## REST 提案与本地 Mock
+## REST 提案与实现现状（V4.7）
 
-本模块标准库 Mock 支持：`GET /api/planner/health`；`POST/GET /api/planner/environment`；`POST /api/planner/plan`；`GET /api/planner/result/{id}`；`POST /api/planner/replan`；`POST /api/planner/optimize-fleet`。Mock 仅本机内存存储，不用于生产；现有 V3.2 `/api/missions`、`/api/gis/geojson` 的实际源码兼容性尚未核验，本轮未接触团队仓库，集成需团队确认 Adapter 与字段映射。
+`pv_inspection_sim/integration/api.py` 以标准库提供契约实现：`GET /api/planner/health`；`POST/GET /api/planner/environment`；`POST /api/planner/plan`；`GET /api/planner/result/{id}`；`POST /api/planner/replan`；`POST /api/planner/optimize-fleet`。
+
+- **主站联调（已实现）**：主站 `backend/server.py` 通过 `backend/planner_store.py` 将同一实现挂载于主站 `/api/planner/*`（默认 `http://127.0.0.1:8000`）。环境与规划结果存入主站 SQLite 的 `planner_environments` / `planner_results` 表，服务重启后可回读；沿用主站登录与角色权限（`viewer` 只读、`operator` 及以上可写），并写入主站审计日志（`planner_environment` / `planner_plan` / `planner_replan`）。主站 `GET /api/planner/health` 返回 `storage: "sqlite"`、表内数量与 `boundary: "simulation_only"`；额外提供 `GET /api/planner/results` 结果摘要列表。响应体为契约原始 JSON（不套主站 `{code,data}`），错误为 `{"error": "..."}`。
+- **独立 Mock**：`python -B -m pv_inspection_sim serve-api`（默认 8765 端口，无鉴权，仅限本机）仍使用内存存储，供离线实验使用，不应暴露到非受信网络。
+- **联调示例**：`examples/environment_request.json` 与 `examples/plan_request.json` 为 100 m × 80 m 的图像参考合成环境（`image_reference_synthetic`，`unverified_boundary`），可执行 `python -B pv_inspection_sim/integration/demo_client.py --base-url http://127.0.0.1:8000 --output-dir outputs/planner-client` 跑通登记环境 → 规划 → 重规划 → 机队对比全链路。
+- **尚未联动**：主站不会自动把规划 mission 写入 `/api/missions` 或生成工单；`adapter.py` 的 `map_assets` / `plan_to_mission_requests` 仍为显式映射 helper，规划环境中的 `IMG-*` / `PV-CAND-*` 资产 ID 与主站 6 个演示方阵之间没有自动绑定，需要团队按现场资产编码确认映射。

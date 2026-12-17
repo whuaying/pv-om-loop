@@ -1,4 +1,4 @@
-"""Call the independent local planner mock using checked-in JSON examples."""
+"""Call the planner API (main station /api/planner/* or standalone mock) using checked-in JSON examples."""
 from __future__ import annotations
 
 import argparse

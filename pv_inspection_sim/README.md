@@ -11,7 +11,7 @@
 | `core.py` / `__main__.py` | 地形感知多 UAV 规划、CLI（`generate/plan/simulate/airground/airground-kubuqi/blender-scene/serve-api` 等） |
 | `environment/` | 遥感分割、边界栅格化、候选方阵提取（需 `opencv-python`） |
 | `airground/` | 移动机巢 + 电参量筛选 + VTOL 粗扫闭环、证据分级、重规划、离线工作台导出（`console.py`）、真实电站布局（`real_station.py`） |
-| `integration/` | v1.0 数据契约（`DATA_CONTRACT.md`）、校验、适配器与本地内存 REST Mock |
+| `integration/` | v1.0 数据契约（`DATA_CONTRACT.md`）、校验、适配器、内存 REST Mock 与联调示例（`examples/`） |
 | `blender/` | Blender 离线建模与 PBR 贴图脚本（仅重建 3D 场景时需要 Blender 5.x） |
 | `configs/` | 六方阵基线配置、077 真实电站配置、换场站覆盖示例 |
 | `data/` | 公开遥感栅格与边界输入（`raw/`、`processed/`） |
@@ -58,11 +58,17 @@ node audit_real_station.cjs ../../deliverables/007_kubuqi_real_station_layout <�
 
 ## 与主站的关系
 
-- 主站服务（`start-demo.bat`）启动后，以下只读静态入口可直接打开离线工作台，无需把 30 MB 产物复制进 `web/dist`：
+- 主站服务（`start-demo.bat`）启动后，以下只读静态入口可直接打开离线工作台，无需把 8 MB / 4 MB 产物复制进 `web/dist`：
   - `http://127.0.0.1:8000/sim/real-station` → 007 真实电站 3D 双光工作台
   - `http://127.0.0.1:8000/sim/baseline` → 005 六方阵 3D 双光工作台
 - 主站 GIS 页顶部提供“真实电站 3D 双光工作台（仿真）↗”入口。
-- 两边数据尚未打通：主站业务库仍是 6 方阵 / 120 MW 演示模型；本子包的规划 API 是独立内存 Mock（`serve-api`，默认 8765 端口，无鉴权，仅限本机），字段映射与正式联调见 `integration/DATA_CONTRACT.md`。
+- 3D 工作台生成器 `airground/console.py` 内嵌图片使用 WebP、GLB 经 gzip 压缩并在浏览器端用 `DecompressionStream` 解压，单文件离线 HTML 体积约为原来的 1/4。
+- **规划 API 已接入主站业务库**：主站 `http://127.0.0.1:8000/api/planner/*` 沿用主站鉴权与审计，并把环境/结果存入主站 SQLite（`planner_environments` / `planner_results`）。独立 `serve-api`（8765 端口，无鉴权，仅限本机）保留为内存 Mock 供离线实验。主站演示台账（6 方阵 / 120 MW）与 007 遥感估算布局仍不自动互通，字段映射见 `integration/DATA_CONTRACT.md`。
+- 使用内置示例验证主站联调：
+
+  ```powershell
+  python -B pv_inspection_sim/integration/demo_client.py --base-url http://127.0.0.1:8000 --output-dir outputs/planner-client
+  ```
 
 ## 边界
 

@@ -1,4 +1,4 @@
-# 库布其光伏巡检 V4.6 · 双子系统合并与验收加固
+# 库布其光伏巡检 V4.7 · 双子系统联调与仓库瘦身
 
 ## 工程档案与模型边界
 
@@ -22,7 +22,21 @@
 - **120 MW / 6 方阵**：主站业务演示模型，不代表现场。
 - **12.445 km² / 11 方阵**：007 基于 Sentinel-2 10 m 影像 + Copernicus DEM 30 m 自动提取的真实电站估算布局，边界未经官方测绘确认，仅用于方阵级三维重构与空地协同仿真。
 - 007 热红外视图全程为 `SIMULATED THERMAL` 模拟着色；电参量、热斑温度为确定性仿真；CAPEX/OPEX 为可配置工程示意单价，非企业报价。
-- 规划 API（`pv_inspection_sim/integration/api.py`）仍为独立内存 Mock，尚未与主站业务库正式联调。
+- 规划 API 已接入主站业务库：主站 `/api/planner/*` 使用 SQLite 持久化、主站鉴权与审计；`pv_inspection_sim/integration/api.py` 的 8765 内存 Mock 仅保留作离线仿真用途，详见下节。
+
+## V4.7 · 规划 API 主站联调与 3D 工作台瘦身
+
+- **规划 API 接入主站业务库**：`/api/planner/*` 已挂载到主站（默认 `http://127.0.0.1:8000`），环境与规划结果写入主站 SQLite 的 `planner_environments` / `planner_results` 表，服务重启后仍可查询；沿用主站角色权限（`viewer` 只读，`operator` 及以上可写）与审计日志（`planner_environment` / `planner_plan` / `planner_replan`）。`GET /api/planner/results` 提供结果摘要列表；独立内存 Mock（`python -B -m pv_inspection_sim serve-api`，8765 端口）仍保留用于离线仿真。
+- **联调示例**：`pv_inspection_sim/integration/examples/` 内置 100 m × 80 m 图像参考合成环境。主站启动后可执行：
+
+  ```powershell
+  python -B pv_inspection_sim/integration/demo_client.py --base-url http://127.0.0.1:8000 --output-dir outputs/planner-client
+  ```
+
+  依次跑通 health → environment → plan → result → replan → optimize-fleet 全链路并输出 JSON。
+- **3D 工作台体积**：生成器 `pv_inspection_sim/airground/console.py` 与两份交付 HTML 改为内嵌图片 WebP、GLB gzip 后浏览器端用原生 `DecompressionStream` 解压、JSON 紧凑打包。007 工作台 30.00 MB → 8.22 MB，005 工作台 19.05 MB → 4.38 MB，仍为单文件离线可打开；修改后 007 浏览器审计 20/20 通过，005 基线冒烟通过。
+- **联调边界**：主站不会自动把规划结果写入 `/api/missions` 任务单，`integration/adapter.py` 仍为显式资产映射 helper；规划环境中的 `IMG-*` / `PV-CAND-*` 资产与主站 6 个演示方阵没有自动绑定。
+- **历史提示**：本次优化只改变当前版本文件；旧提交中的 30 MB / 19 MB HTML 仍留在 Git 历史中，全新克隆仍会下载历史对象。如需彻底清理需在团队协调后重写历史并强推，本次未执行。
 
 第三方许可与数据署名见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)、[DATA_SOURCES.md](DATA_SOURCES.md)。
 
@@ -37,7 +51,7 @@
 验收命令（均使用临时数据库，不影响 `data/demo.db`）：
 
 ```powershell
-python -B -m unittest discover -s backend   # 37 项后端测试
+python -B -m unittest discover -s backend   # 44 项后端测试
 cd web; npm test                            # 21 项前端逻辑测试
 python -B -m unittest discover -s pv_inspection_sim -t .   # 84 项仿真包测试（需先安装 pv_inspection_sim/requirements.txt）
 python -B backend\check_v43.py              # 清洗、工单、覆盖与策略浏览器验收
@@ -195,7 +209,11 @@ python backend\server.py
 | GET | `/api/state` | 获取全站状态 |
 | GET | `/api/report` | 获取报告数据 |
 | POST | `/api/sim/trigger` | 注入 `fuse` 或 `dust` 场景 |
-| POST | `/api/sim/reset` | 重置数据库和演示状态 |
+| POST | `/api/sim/reset` | 重置数据库和演示状态（不删除规划 API 的持久化表） |
+| GET | `/api/planner/health`、`/api/planner/schema`、`/api/planner/results` | 规划 API 健康检查（`storage: "sqlite"`）、v1.0 契约与结果摘要列表 |
+| GET / POST | `/api/planner/environment`、`GET /api/planner/environment/{id}` | 登记/读取规划环境（写入 `planner_environments`） |
+| POST | `/api/planner/plan`、`/api/planner/replan`、`/api/planner/optimize-fleet` | 规划、重规划（版本递增）与机队对比 |
+| GET | `/api/planner/result/{plan_id}` | 读取规划结果（写入 `planner_results`，重启后仍可查询） |
 | POST | `/api/missions` | 创建无人机/机器人任务 |
 | POST | `/api/defects/{id}/confirm` | 确认缺陷并生成工单 |
 | POST | `/api/work-orders` | 手动创建工单 |
@@ -215,7 +233,7 @@ python backend\server.py
 | GET / POST | `/api/auth/info`、`/api/auth/login`、`/api/auth/logout`、`/api/auth/password` | 登录态、登录、退出、修改本人密码 |
 | GET / POST | `/api/system/users`、`/roles`、`/logs`、`/notices`、`/configs` | 平台管理：用户、角色矩阵、操作日志、通知公告、参数 |
 
-平台管理接口的字段见 [web/README.md](web/README.md)。
+平台管理接口的字段见 [web/README.md](web/README.md)。`/api/planner/*` 沿用 v1.0 契约原始 JSON 响应（不套主站 `{code,data}`），错误为 `{"error": "..."}`；`viewer` 可读、`operator` 及以上可写。
 
 工单动作：
 
@@ -231,6 +249,7 @@ dispatch → accept → arrive → process → complete → close
 
 - 数据库：`data/demo.db`，SQLite。
 - 首次启动自动写入 6 个方阵、72 路组串、机巢、KPI 和初始事件。
+- 规划 API 的输入环境与规划结果分别持久化到 `planner_environments`、`planner_results` 表；`/api/sim/reset` 仅重置演示状态，不清空这两张表。
 - 服务重启后保留最近一次操作状态；需要反复路演时建议演示前重置。
 - `reset-demo.bat` 会自动探测 `8000—8029` 端口上的运行服务；仅重置与默认数据库或 PVOM_DB 匹配的免登录实例，未匹配时保留数据库。
 
@@ -244,7 +263,7 @@ python backend\smoke_test.py http://127.0.0.1:8000
 
 该脚本会自动执行“重置 → 异常注入 → 巡检 → AI 缺陷 → 工单流转 → 复飞 → 关闭 → 报告校验”。
 
-后端单元测试共 37 项（状态机、网关、平台鉴权、融合去重、里程原点、清洗约束、工程容量档案、静态托管与新工作台入口），使用临时数据库，不影响演示数据：
+后端单元测试共 44 项（状态机、网关、平台鉴权、融合去重、里程原点、清洗约束、工程容量档案、静态托管、新工作台入口，以及规划 API 主站联调：SQLite 持久化/重启回读、契约错误、角色矩阵、无 GIS 依赖导入与 `demo_client.py` 全链路），使用临时数据库，不影响演示数据：
 
 ```powershell
 python -B -m unittest discover -s backend
@@ -314,6 +333,8 @@ pv-om-demo/
 ├─ backend/
 │  ├─ server.py          # 零依赖 Web 服务、SQLite、模拟引擎、状态机、网关与权限，同源托管 web/dist 与 /legacy/
 │  ├─ admin.py           # 会话登录、用户、角色矩阵、操作日志、通知公告、参数设置
+│  ├─ planner_store.py   # V4.7 规划 API 桥接：挂载 /api/planner/*，SQLite 持久化环境与结果
+│  ├─ test_planner_bridge.py # 规划 API 主站联调、持久化与权限回归测试
 │  ├─ pilot.py           # 遥测导入、诊断规则与历史回放
 │  ├─ smoke_test.py      # API 闭环自检
 │  ├─ check_web.py       # 新版前端托管冒烟（静态资源 / SPA 回退 / 登录模式 / 接口闭环）
@@ -341,10 +362,10 @@ pv-om-demo/
 │  ├─ lab.js             # 调度测算与排程沙盘
 │  ├─ pilot.js           # 数据接入与诊断回放
 │  └─ sw.js              # 弱网缓存
-├─ pv_inspection_sim/     # 独立仿真包：地形规划、遥感分割、空地协同、真实电站布局、v1.0 契约与内存 Mock
+├─ pv_inspection_sim/     # 独立仿真包：地形规划、遥感分割、空地协同、真实电站布局、v1.0 契约（已接入主站 SQLite）
 ├─ deliverables/          # 005 六方阵与 007 真实电站交付物（报告、离线 3D 双光工作台 HTML、截图、测试汇总）
 ├─ audit/browser/         # 离线工作台 Playwright 审计脚本（浏览器路径自动探测）
-├─ .github/workflows/     # CI：后端 37 + 前端 21 + 仿真 84 项测试与生产构建
+├─ .github/workflows/     # CI：后端 44 + 前端 21 + 仿真 84 项测试与生产构建
 ├─ verify-all.ps1         # 本地一键复核脚本
 ├─ THIRD_PARTY_NOTICES.md # 第三方组件许可
 ├─ DATA_SOURCES.md        # 数据来源、署名与边界

@@ -54,7 +54,7 @@ class AuditTests(unittest.TestCase):
         self.assertIn('function esc(value)', page)
         self.assertIn("${esc(e.target_asset_id", page)
         self.assertIn('拖动主时间轴同步视角', page)
-        self.assertIn('data:image/png;base64,', page)
+        self.assertRegex(page, r"data:image/(webp|png);base64,")
         self.assertNotIn('__DATA__', page)
         self.assertNotIn('__OBLIQUE__', page)
 
