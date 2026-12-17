@@ -1,15 +1,18 @@
 <template>
   <div class="app-container pv-page">
     <pv-page-header
+      more-permission="sim:trigger"
       title="GIS 数字孪生与移动导航"
-      :description="`工程位置：${station.station.project?.location || station.station.location}。当前方阵坐标、道路、机巢和软基层均为演示布局，待导入工程测绘数据后校准。`"
+      :description="`工程位置：${station.station.project?.location || station.station.location || '待确认'}。当前方阵坐标、道路、机巢和软基层均为演示布局，待导入工程测绘数据后校准。`"
     >
       <template #actions>
         <el-button tag="a" href="/sim/real-station" target="_blank" rel="noopener" title="基于公开遥感估算布局的离线三维双光仿真工作台，热红外为模拟着色">真实电站 3D 双光工作台（仿真）↗</el-button>
-        <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">注入故障并上图</el-button>
         <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', selectedAreas.join('-') || (isDust ? 'A05-A06' : station.targetArray))">
           派发复核航线
         </el-button>
+      </template>
+      <template #more>
+        <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">注入故障并上图</el-button>
       </template>
     </pv-page-header>
 
@@ -17,6 +20,20 @@
       <!-- 场区 GIS 态势：与旧版 gisMap 相同的示意图层与坐标 -->
       <pv-panel-card class="pv-col-8 gis-map-card" :class="{ 'pv-map-expanded': station.bigMap }" title="场区 GIS 态势" tag="GeoJSON/SVG 示意 · 支持 WMS/3D Tiles 替换">
         <template #extra>
+          <el-popover trigger="click" width="min(310px,90vw)" placement="bottom-end" title="图层控制">
+            <template #reference><el-button size="small"><PvGlyph name="pv-gis"/>　图层控制</el-button></template>
+          <div class="layer-list">
+            <b class="layer-group-title">业务数据</b>
+            <el-checkbox v-model="station.gisLayers.heat" label="模拟缺陷热力" />
+            <el-checkbox v-model="station.gisLayers.compare" label="多期档案变化角标" />
+            <b class="layer-group-title is-demo">演示示意（非测绘数据）</b>
+            <el-checkbox v-model="station.gisLayers.terrain" label="地形/沙地纹理示意" />
+            <el-checkbox v-model="station.gisLayers.roads" label="道路与线缆示意" />
+            <el-checkbox v-model="station.gisLayers.route" label="模拟巡检/导航航线" />
+            <el-checkbox v-model="station.gisLayers.devices" label="机巢/机器人位置示意" />
+            <el-checkbox v-model="station.gisLayers.fence" label="软基/围栏风险示意" />
+          </div>
+          </el-popover>
           <el-button size="small" @click="station.bigMap = !station.bigMap">{{ station.bigMap ? '退出全屏' : '放大地图' }}</el-button>
         </template>
 
@@ -65,7 +82,7 @@
             </template>
 
             <!-- 方阵：5×3 小板格，断路目标板行 3 列 2 标红；点击跳转方阵监控 -->
-            <g v-for="a in projected" :key="a.id" style="cursor: pointer" @click="selectArea(a.id)">
+            <g v-for="a in projected" :key="a.id" class="map-target" role="button" tabindex="0" :aria-label="a.code+' 方阵，'+statusName(a.status)" :aria-pressed="selectedAreas.includes(a.id)" @keydown.enter.prevent="selectArea(a.id)" @keydown.space.prevent="selectArea(a.id)" @click="selectArea(a.id)">
               <rect class="zone-shadow" :x="a.x + 3" :y="a.y + 5" :width="a.w" :height="a.h" rx="10" />
               <rect class="zone" :class="['zone-' + a.status, { 'zone-selected': selectedAreas.includes(a.id) }]" :x="a.x" :y="a.y" :width="a.w" :height="a.h" rx="10" />
               <text class="zone-code" :x="a.x + 12" :y="a.y + 22">{{ a.code }}</text>
@@ -74,7 +91,7 @@
                 <rect
                   v-for="c in 3"
                   :key="a.id + '-r' + r + '-c' + c"
-                  class="cell"
+                  class="cell" :data-state="a.status"
                   :class="{ 'cell-hot': a.id === map.targetId && a.status === 'fault' && r === 3 && c === 2 }"
                   :x="a.x + 14 + (c - 1) * ((a.w - 28) / 3)"
                   :y="a.y + Math.min(52, a.h * 0.42) + (r - 1) * Math.max(7, (a.h - Math.min(52, a.h * 0.42) - 12) / 5)"
@@ -116,8 +133,8 @@
               <ellipse v-for="(e, i) in map.dustAreas" :key="'dust-' + i" fill="url(#pvDust)" :cx="e.cx" :cy="e.cy" rx="92" ry="58" />
             </template>
             <template v-else-if="station.gisLayers.heat && (map.faultString || map.defect)">
-              <circle fill="url(#pvHeat)" :cx="map.tx + 72" :cy="map.ty + 78" r="58" />
-              <circle class="pv-gis-pulse pulse-dot" :cx="map.tx + 72" :cy="map.ty + 78" r="10" />
+              <circle fill="url(#pvHeat)" :cx="map.tx" :cy="map.ty" r="58" />
+              <circle class="pv-gis-pulse pulse-dot" :cx="map.tx" :cy="map.ty" r="10" />
             </template>
             <g v-if="station.gisLayers.heat && map.defect">
               <rect class="heat-label-bg" :x="map.labelX" :y="map.labelY - 17" :width="map.labelW" height="24" rx="7" />
@@ -125,15 +142,17 @@
             </g>
 
             <template v-if="station.gisLayers.route">
-              <path class="nav-drone-line" :d="`M690,365 Q${(map.dx + map.tx) / 2},${Math.min(map.dy, map.ty) - 58} ${map.tx + 72},${map.ty + 78}`" />
-              <circle class="nav-drone-dot" :cx="map.dx" :cy="map.dy" r="6" />
+              <path class="nav-drone-line" :d="`M690,365 Q${(690 + map.tx) / 2 - 28},${Math.min(365, map.ty) - 36} ${map.tx},${map.ty}`" />
+              <circle class="nav-drone-dot" :cx="map.dx" :cy="map.dy" r="6" v-if="map.inFlight" />
             </template>
 
             <!-- 机巢/机器人/升压站/班组 -->
             <template v-if="station.gisLayers.devices">
               <g>
-                <rect class="dev-nest" x="650" y="330" width="76" height="46" rx="10" />
-                <text class="dev-nest-text" x="664" y="358">机巢02</text>
+                <circle cx="690" cy="365" r="5" fill="var(--pv-ok)" />
+                <line x1="690" x2="690" y1="365" y2="407" stroke="var(--pv-ok)"/>
+                <rect class="dev-nest" x="652" y="404" width="76" height="30" rx="7" />
+                <text class="dev-nest-text" x="666" y="424">机巢02</text>
               </g>
               <g>
                 <rect class="dev-sub" x="322" y="392" width="112" height="34" rx="8" />
@@ -175,7 +194,7 @@
       <div class="pv-col-4 pv-stack">
         <pv-panel-card title="异常与作业范围">
           <el-checkbox-group v-model="selectedAreas" class="area-select" @change="onAreasChange"><el-checkbox v-for="a in projected" :key="a.id" :value="a.id">{{a.id}}</el-checkbox></el-checkbox-group>
-          <el-button size="small" type="primary" @click="station.createMission('inspect',selectedAreas.join('-')||station.targetArray)">按选定范围生成巡检任务</el-button>
+          <el-button v-hasPermi="['mission:create']" size="small" type="primary" @click="station.createMission('inspect',selectedAreas.join('-')||station.targetArray)">按选定范围生成巡检任务</el-button>
           <p class="pv-note">已选 {{selectedAreas.length}} 个方阵；地图高亮与当前作业范围联动。</p>
         </pv-panel-card>
         <pv-panel-card v-if="selectedArea" title="方阵详情" :tag="selectedArea.id">
@@ -205,18 +224,7 @@
           <p class="pv-note nav-boundary">真实工程道路、机巢和方阵经纬度待测绘接入；此路线仅用于交互演示，不可用于现场导航。</p>
         </pv-panel-card>
 
-        <pv-panel-card title="图层控制">
-          <div class="layer-list">
-            <b class="layer-group-title">业务数据</b>
-            <el-checkbox v-model="station.gisLayers.heat" label="模拟缺陷热力" />
-            <el-checkbox v-model="station.gisLayers.compare" label="多期档案变化角标" />
-            <b class="layer-group-title is-demo">演示示意（非测绘数据）</b>
-            <el-checkbox v-model="station.gisLayers.terrain" label="地形/沙地纹理示意" />
-            <el-checkbox v-model="station.gisLayers.roads" label="道路与线缆示意" />
-            <el-checkbox v-model="station.gisLayers.route" label="模拟巡检/导航航线" />
-            <el-checkbox v-model="station.gisLayers.devices" label="机巢/机器人位置示意" />
-            <el-checkbox v-model="station.gisLayers.fence" label="软基/围栏风险示意" />
-          </div>
+        <pv-panel-card title="空间数据导入">
           <el-upload
             v-hasPermi="['gis:import']"
             class="geo-upload"
@@ -410,15 +418,17 @@ const map = computed(() => {
   const p = activeMission ? Math.min(1, activeMission.progress / 100) : 1
   const sx = 690
   const sy = 365
-  const tx = target.x + target.w / 2
-  const ty = target.y + target.h / 2
-  const dx = sx + (tx - sx) * p
-  const dy = sy + (ty - sy) * p
+  // 热力与航线的示意终点对齐本图第 3 行第 2 列板格。仅影响画布，不参与派发与导航。
+  const gridTop = Math.min(52, target.h * 0.42)
+  const tx = target.x + target.w / 2 - 3
+  const ty = target.y + gridTop + 2 * Math.max(7, (target.h - gridTop - 12) / 5) + 3.5
+  const dx = (1-p)**2*sx + 2*(1-p)*p*((sx+tx)/2-28) + p**2*tx
+  const dy = (1-p)**2*sy + 2*(1-p)*p*(Math.min(sy,ty)-36) + p**2*ty
   const heatLabel = isDust ? (station.scenario.dirty ?? station.dustAreas).join(' / ')+' 积灰' : station.target?.moduleLocation || '未映射'
   const labelTextWidth = [...heatLabel].reduce((width, ch) => width + (ch.charCodeAt(0) > 255 ? 11 : 6.4), 0)
   const labelW = Math.min(360, labelTextWidth * 1.32 + 20)
-  const labelX = Math.max(10, Math.min(820 - labelW - 10, tx + 72 - labelW / 2))
-  const labelY = Math.max(34, ty - 8)
+  const labelX = Math.max(10, Math.min(820 - labelW - 10, tx - labelW / 2))
+  const labelY = Math.max(23, target.y - 9)
   const routePoints = `110,425 ${station.road === 1 ? '28,408 28,55 532,55' : '288,370 532,370'} 532,${ty} ${tx},${ty}`
   const dustAreas = isDust
     ? (station.scenario.dirty ?? station.dustAreas)
@@ -426,7 +436,7 @@ const map = computed(() => {
         .filter(Boolean)
         .map(a => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2 }))
     : []
-  return { defect, faultString, warningString, isDust, targetId, tx, ty, dx, dy, heatLabel, labelW, labelX, labelY, routePoints, dustAreas, overlay: overlay.value }
+  return { defect, faultString, warningString, isDust, targetId, tx, ty, dx, dy, inFlight: !!activeMission, heatLabel, labelW, labelX, labelY, routePoints, dustAreas, overlay: overlay.value }
 })
 
 const isDust = computed(() => map.value?.isDust || false)
@@ -466,6 +476,8 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
   gap: var(--space-2) var(--space-3);
   margin-top: var(--space-2);
 
+  .legend-group-title::before { display:none }
+  .normal::before { background:var(--pv-info) }
   .nest::before { background: var(--pv-ok); }
 
   /* 软基风险用条纹示意禁入 */
@@ -576,21 +588,24 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
     stroke-dasharray: 5 8;
   }
 
+  .map-target { cursor:pointer }
+  .map-target .zone { transition:stroke-width .16s, fill-opacity .16s }
+  .map-target:hover .zone, .map-target:focus-visible .zone { stroke-width:3; fill-opacity:1 }
   .zone-normal {
     fill: var(--pv-info-bg);
-    fill-opacity: 0.55;
+    fill-opacity: 0.88;
     stroke: var(--pv-info);
     stroke-opacity: 0.45;
   }  .zone-warning {
     fill: var(--pv-warn-bg);
-    fill-opacity: 0.5;
+    fill-opacity: 0.9;
     stroke: var(--pv-warn);
     stroke-opacity: 0.6;
   }
 
   .zone-fault {
     fill: var(--pv-danger-bg);
-    fill-opacity: 0.5;
+    fill-opacity: 0.9;
     stroke: var(--pv-danger);
     stroke-opacity: 0.7;
   }
@@ -610,7 +625,8 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
   .cell {
     fill: var(--pv-info);
-    fill-opacity: 0.16;
+    fill-opacity: 0.54;
+    &[data-state="warning"] { fill:var(--pv-warn); fill-opacity:.63 }
   }
 
   .cell-hot {
@@ -813,5 +829,17 @@ onDeactivated(() => window.removeEventListener('keydown', onKeydown))
 
 .geo-note {
   margin-top: var(--space-3);
+}
+.gis-map-card:not(.pv-map-expanded) { align-self:start }
+.gis-map-card :deep(.pv-card-extra .el-button) { margin:0 }
+.gis-map-card :deep(.pv-card-head h3 .el-tag) { font-size:11px }
+.gis-map-card .pv-gis-svg { background:linear-gradient(155deg,var(--bg-surface-2),color-mix(in srgb,var(--pv-warn-bg) 45%,var(--bg-surface))) }
+.gis-map-card .coord-note { padding:11px 14px; margin-bottom:0; border-radius:var(--radius-md); background:var(--bg-surface-2) }
+.area-select :deep(.el-checkbox) { margin:0 }
+@media(max-width:650px) {
+  .gis-map-card:not(.pv-map-expanded) .pv-gis-svg { min-width:0 }
+  .gis-map-card .pv-gis-svg .zone-meta { font-size:19px }
+  .gis-map-card .pv-gis-svg .zone-code { font-size:20px }
+  .gis-map-card:is(.pv-map-expanded) .pv-gis-svg { min-width:620px; height:auto }
 }
 </style>

@@ -1,142 +1,172 @@
 <template>
   <div class="app-container pv-page pv-overview">
-    <!-- 基地欢迎条 -->
-    <section class="welcome-card">
-      <div class="welcome-text">
-        <h2 class="welcome-title">
-          {{ station.baseName || '光伏基地运行总览' }}
-          <span class="welcome-badge">模拟运行</span>
-        </h2>
-        <p class="welcome-desc">
-          工程总装机 {{ project.totalCapacityMw }} MW　·　{{ project.location }}
-        </p>
+    <div class="site-summary">
+    <section class="site-banner">
+      <Sunlight/>
+      <div class="site-heading">
+        <h2>光伏基地运行总览</h2>
+        <button class="project-open" type="button" @click="projectOpen = true">工程档案 <PvGlyph name="right"/></button>
       </div>
-      <div class="welcome-actions">
-        <el-dropdown v-hasPermi="['sim:trigger']" trigger="click" class="welcome-btn" @command="onTool">
-          <el-button plain>演示工具<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
+      <p class="site-address"><PvGlyph name="pin"/>{{ project.location }}</p>
+      <div class="site-facts">
+        <span>工程总装机 <b>{{ project.totalCapacityMw }}</b> MW</span>
+        <span>光伏演示子系统 <b>{{ kpi.capacityMw ?? '—' }}</b> MW</span>
+        <small>模拟数据 · 容量分项未核实</small>
+      </div>
+      <el-dropdown trigger="click" class="sim-tools" @command="onTool" placement="bottom-end">
+        <button class="quick-open" :class="{ 'tools-open':userStore.can('sim:trigger') }" type="button"><PvGlyph name="dashboard"/>快捷操作<PvGlyph name="down"/></button>
         <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="fuse">注入组串故障</el-dropdown-item>
-              <el-dropdown-item command="dust">注入沙尘积灰</el-dropdown-item>
-              <el-dropdown-item v-if="userStore.can('sim:reset')" command="tour" divided>启动自动闭环演示</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-        <el-button type="primary" plain @click="router.push('/analysis/decision')">巡检决策 →</el-button>
-        <el-button type="primary" @click="goOrders">{{ openOrders.length ? `处理待办 ${openOrders.length} 单` : '工单中心' }}　→</el-button>
-      </div>
+          <el-dropdown-menu>
+            <el-dropdown-item v-for="item in actions" :key="item.path" :command="item.path">
+              <PvGlyph :name="item.icon" style="margin-right:10px"/>{{ item.label }}
+            </el-dropdown-item>
+            <template v-if="userStore.can('sim:trigger')">
+            <el-dropdown-item command="fuse" divided>注入组串故障</el-dropdown-item>
+            <el-dropdown-item command="dust">注入沙尘积灰</el-dropdown-item>
+            <el-dropdown-item v-if="userStore.can('sim:reset')" command="tour" divided>启动自动闭环演示</el-dropdown-item>
+            <el-dropdown-item command="console">演示控制台</el-dropdown-item>
+            </template>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
+    </section>
+    <el-drawer v-model="projectOpen" title="工程档案" size="min(440px,100%)" append-to-body>
+      <h3>{{ project.projectName }}</h3>
+      <p class="pv-note">{{ project.location }}</p>
+      <p>工程总装机 {{ project.totalCapacityMw }} MW</p>
+      <el-divider/>
+      <el-tag type="warning">运行沙盘 / 模拟数据</el-tag>
+      <p>光伏演示子系统 {{ kpi.capacityMw }} MW · 容量分项未核实</p>
+      <p>{{ arrays.length }} 个示范方阵 / {{ strings.length }} 路示范组串</p>
+      <p class="pv-note">{{ assetBook?.notice }}。首页场景为 AI 生成示意图。</p>
+      <el-button type="primary" @click="openBook">核对设备台账</el-button>
+    </el-drawer>
+
+    <section class="stat-grid" aria-label="运行指标">
+      <pv-kpi-card label="今日发电" :value="fmt(kpi.todayGenerationMwh)" unit="MWh" :sub="`当前性能比 ${fmt(kpi.pr)}%`" :trail="station.kpiTrail.todayGenerationMwh">
+        <template #icon><i class="stat-icon"><PvGlyph name="power"/></i></template>
+      </pv-kpi-card>
+      <pv-kpi-card label="估算日损失" :value="fmt(kpi.estimatedLossKwh)" unit="kWh" :sub="`预计日恢复 ${fmt(kpi.recoveredKwh)} kWh`" to="/analysis/report" :trail="station.kpiTrail.estimatedLossKwh">
+        <template #icon><i class="stat-icon" :class="{warm:kpi.estimatedLossKwh > 0}"><PvGlyph name="loss"/></i></template>
+      </pv-kpi-card>
+      <pv-kpi-card label="活动告警" :value="activeAlarms.length" unit="条" :sub="alarmSummary" :tone="urgent ? 'danger' : activeAlarms.length ? 'warning' : ''" to="/inspection/monitor">
+        <template #icon><i class="stat-icon" :class="{hot:urgent,warm:!urgent && activeAlarms.length}"><PvGlyph name="bell"/></i></template>
+      </pv-kpi-card>
+      <pv-kpi-card label="待处置工单" :value="openOrders.length" unit="单" :sub="`现场处理中 ${processingCount} 单`" to="/diagnosis/orders">
+        <template #icon><i class="stat-icon blue"><PvGlyph name="form"/></i></template>
+      </pv-kpi-card>
     </section>
 
-    <!-- 台账口径提示 -->
-    <div class="project-model-strip">
-      <div class="project-fact"><span class="project-fact-label">工程档案</span><b>{{ project.projectName }}</b><span>{{ project.totalCapacityMw }} MW · {{ project.location }}</span></div>
-      <div class="project-model"><el-tag type="warning" effect="plain">运行沙盘 / 模拟数据</el-tag><span>光伏演示子系统 {{ kpi.capacityMw }} MW · 容量分项未核实 · {{ arrays.length }} 个示范方阵 / {{ strings.length }} 路示范组串</span><el-button link type="primary" @click="router.push('/system/assets')">核对设备台账 ↗</el-button></div>
     </div>
 
-    <section class="priority-focus" :class="primaryAlarm ? 'has-alarm' : openOrders.length ? 'has-orders' : 'is-clear'" aria-live="polite">
-      <div class="priority-focus-icon" aria-hidden="true">{{ primaryAlarm ? (primaryAlarm.level === '紧急' ? '!' : '△') : openOrders.length ? '↗' : '✓' }}</div>
-      <div class="priority-focus-copy">
-        <strong>{{ primaryAlarm ? `${primaryAlarm.level} · ${primaryAlarm.title}` : openOrders.length ? '有待处理工单' : '当前无待处置告警' }}</strong>
-        <span>{{ primaryAlarm ? `${primaryAlarm.location} · ${orderOf(primaryAlarm.id)?.status || primaryAlarm.status}` : openOrders.length ? `${openOrders.length} 单待办，处理中 ${processingCount} 单` : '方阵运行状态正常；监测数据按页面标注的模拟口径显示。' }}</span>
-      </div>
-      <el-button v-if="primaryAlarm" :type="primaryAlarm.level === '紧急' ? 'danger' : 'warning'" @click="station.followAlarm(primaryAlarm.id)">
-        {{ orderOf(primaryAlarm.id) ? '查看处置进度' : defectOf(primaryAlarm.id) ? '查看诊断' : '查看巡检任务' }} →
-      </el-button>
-      <el-button v-else-if="openOrders.length" type="primary" @click="goOrders">处理工单 →</el-button>
-      <span v-else class="focus-clear-label">运行正常</span>
-    </section>
-
-    <!-- 核心指标 -->
-    <section class="stat-grid">
-      <pv-kpi-card label="活动告警" :value="activeAlarms.length" unit="条" :sub="alarmSummary" :tone="urgent ? 'danger' : ''" to="/inspection/monitor" />
-      <pv-kpi-card label="待处置工单" :value="openOrders.length" unit="单" :sub="`现场处理中 ${processingCount} 单`" to="/diagnosis/orders" />
-      <pv-kpi-card label="估算日损失" :value="fmt(kpi.estimatedLossKwh)" unit="kWh" :sub="`预计日恢复 ${fmt(kpi.recoveredKwh)} kWh`" tone="warning" to="/analysis/report" :trail="station.kpiTrail.estimatedLossKwh" />
-      <pv-kpi-card label="今日发电" :value="fmt(kpi.todayGenerationMwh)" unit="MWh" :sub="`当前性能比 ${fmt(kpi.pr)}%`" tone="success" :trail="station.kpiTrail.todayGenerationMwh" />
-    </section>
-
-    <div class="pv-grid">
-      <!-- 方阵运行状态 -->
-      <pv-panel-card class="pv-col-7" title="方阵运行状态" flush>
-        <template #extra>
-          <span class="pv-legend">
-            <span>正常 {{ countOf('normal') }}</span>
-            <span class="warning"><i class="status-pattern warning-pattern" aria-hidden="true" />预警 {{ countOf('warning') }}</span>
-            <span class="fault"><i class="status-pattern fault-pattern" aria-hidden="true" />故障 {{ countOf('fault') }}</span>
-          </span>
-        </template>
-        <div class="pv-zones">
-          <button v-for="a in arrays" :key="a.id" type="button" class="pv-zone" :class="a.status" @click="station.openZone(a.id)">
-            <b>{{ a.code }}</b>
-            <span class="pv-zone-meta">{{ a.stringCount }} 串 · {{ statusName(a.status) }}</span>
-            <span class="pv-zone-cells">
-              <i v-for="s in station.stringsOf(a.id)" :key="s.id" :class="s.status" :style="cellStyle(s)" :title="`${s.id} ${s.current}A · ${statusName(s.status)} · 偏离基准 ${deviationPct(s)}%`" :aria-label="`${s.id}，${statusName(s.status)}，${s.current}安培，偏离基准${deviationPct(s)}%`" />
+    <div class="overview-grid">
+      <section class="pv-card array-panel">
+        <div class="view-tabs" role="group" aria-label="方阵视图">
+          <button type="button" :aria-pressed="!trend" @click="trend=false">方阵运行状态</button>
+          <button type="button" :aria-pressed="trend" @click="trend=true">电流趋势</button>
+          <div v-if="!trend" class="view-extra">
+          <span class="legend"><span>正常 {{ countOf('normal') }}</span><span class="warning">预警 {{ countOf('warning') }}</span><span class="fault">故障 {{ countOf('fault') }}</span></span>
+          </div>
+          <div v-else class="view-extra">
+          <button type="button" v-if="target" class="inline-link" @click="station.openZone(target.arrayId)">查看监测<PvGlyph name="right"/></button>
+          </div>
+        </div>
+        <template v-if="!trend">
+        <div class="array-board">
+          <button v-for="a in arrays" :key="a.id" type="button" class="array-block" :class="a.status" @click="station.openZone(a.id)"
+            :aria-label="`${a.code} 方阵，${statusName(a.status)}，${a.stringCount} 路组串，查看组串监测`">
+            <span class="zone-heading">
+              <b>{{ a.code }}</b><span>{{ a.stringCount }} 串</span><em>{{ statusName(a.status) }}</em>
+            </span>
+            <span class="module-grid">
+              <i v-for="s in station.stringsOf(a.id)" :key="s.id" :class="s.status" :style="cellStyle(s)"
+                :title="`${s.id} · ${s.current} A · ${statusName(s.status)} · 偏离基准 ${deviationPct(s)}%`" />
             </span>
           </button>
         </div>
-        <div class="board-foot">
-          <span>{{ faultText }}　·　{{ runningMissions.length }} 项任务执行中</span>
-          <el-button link type="primary" @click="router.push('/inspection/gis')">GIS 定位 ↗</el-button>
+        <footer class="array-foot">
+          <span>{{ arrays.length }} 个方阵 <i/> {{ strings.length }} 路组串</span>
+          <span class="string-fault" v-if="countOf('fault')">故障 {{ faultText }}</span>
+          <router-link to="/inspection/gis"><PvGlyph name="pv-gis"/> GIS 定位 <PvGlyph name="right"/></router-link>
+        </footer>
+        </template>
+        <div v-else class="trend-panel" aria-label="目标组串电流趋势">
+          <span class="pv-note" :title="target?.deviceCode">目标组串电流趋势 · {{ target?.id }} · 近 3 分钟</span>
+          <pv-e-chart :option="trendOption" :height="238"/>
         </div>
-      </pv-panel-card>
-
-      <!-- 优先处理 -->
-      <pv-panel-card class="pv-col-5" title="其他活动告警" tag="优先级排序" flush>
-        <template v-if="otherAlarms.length">
-          <div v-for="a in otherAlarms" :key="a.id" class="pv-alert">
-            <div class="pv-alert-top">
-              <el-tag :type="a.level === '紧急' ? 'danger' : 'warning'" size="small">{{ a.level }} · {{ orderOf(a.id)?.status || a.status }}</el-tag>
-              <time>{{ a.ts }}</time>
+      </section>
+      <section class="pv-card alerts-panel">
+        <div class="view-tabs" role="group" aria-label="消息视图">
+          <button v-for="(label, id) in {alerts:'告警与待办', events:'最近动态', notices:'通知公告'}" :key="id" type="button" :aria-pressed="feed === id" @click="feed=id">
+            {{ label }}<i v-if="id==='alerts' && feed!==id && activeAlarms.length" class="alert-dot"/>
+          </button>
+        </div>
+        <template v-if="feed==='alerts'">
+        <div class="alerts-list">
+          <article v-for="a in activeAlarms" :key="a.id" class="alarm-row" :class="{critical:a.level === '紧急'}">
+            <div class="alarm-line">
+              <strong><PvGlyph :name="a.level === '紧急' ? 'alert' : 'pv-clean'"/>{{ a.level }}</strong>
+              <span>{{ orderOf(a.id)?.status || a.status }}</span>
+              <el-popover v-if="a.scenario === 'fuse' && a.detail" trigger="click" title="断路判据" width="min(340px,86vw)" :content="a.detail">
+                <template #reference><button class="evidence-link" type="button">断路判据</button></template>
+              </el-popover>
+              <time :title="a.ts">{{ friendlyTime(a.ts) }}</time>
             </div>
-            <b>{{ a.title }}</b>
-            <p>{{ a.location }}</p>
-            <div v-if="a.scenario === 'fuse' && a.detail" class="pv-proof">{{ a.detail }}</div>
-            <div v-if="orderOf(a.id)" class="pv-alert-meta pv-note">工单 {{ orderOf(a.id).code }} · 创建于 {{ orderOf(a.id).ts }}</div>
-            <el-button size="small" @click="station.followAlarm(a.id)">{{ orderOf(a.id) ? '查看处理进度' : defectOf(a.id) ? '查看诊断' : '查看巡检任务' }}　→</el-button>
+            <p>{{ a.title }}</p>
+            <div class="alarm-line">
+              <span class="place">{{ a.location }}</span>
+              <button type="button" class="inline-link" @click="station.followAlarm(a.id)">
+                {{ orderOf(a.id) ? '查看处置进度' : defectOf(a.id) ? '查看诊断' : '查看巡检任务' }} <PvGlyph name="arrow"/>
+              </button>
+            </div>
+            <div v-if="orderOf(a.id)" class="pv-note">工单 {{ orderOf(a.id).code }} · 创建于 {{ orderOf(a.id).ts }}</div>
+
+          </article>
+          <div v-if="!activeAlarms.length" class="no-alarm">
+            <PvGlyph :name="openOrders.length ? 'form':'safe'"/>
+            <strong>{{ openOrders.length ? '有待处理工单' : '当前无待处置告警' }}</strong>
+            <span>{{ openOrders.length ? `${openOrders.length} 单待办，处理中 ${processingCount} 单` : '方阵运行状态正常 · 模拟数据' }}</span>
+            <el-button v-if="openOrders.length" type="primary" @click="goOrders">处理工单</el-button>
           </div>
-        </template>
-        <app-empty-state v-else :text="primaryAlarm ? '其余告警已在顶部突出显示' : '当前无活动告警'" icon="Bell" />
-      </pv-panel-card>
-
-      <!-- 目标组串电流趋势 -->
-      <pv-panel-card class="pv-col-8 pv-hide-show" title="目标组串电流趋势" :tag="target ? `${target.deviceCode} · 近 3 分钟` : ''" flush>
-        <div class="trend-wrap">
-          <pv-e-chart :option="trendOption" :height="260" />
         </div>
-      </pv-panel-card>
-
-      <!-- 通知公告 -->
-      <pv-panel-card class="pv-col-4 pv-hide-show" title="通知公告" flush>
-        <template #extra>
-          <el-button v-if="userStore.can('system:manage')" link type="primary" size="small" @click="router.push('/platform/notice')">查看全部</el-button>
+        <div class="alerts-actions">
+        <router-link class="mission-link" to="/inspection/missions">
+          <PvGlyph name="pv-drone"/><span>执行中的巡检任务</span><b>{{ runningMissions.length }} 项</b><PvGlyph name="right"/>
+        </router-link>
+          <button type="button" class="inline-link" @click="goOrders">{{ openOrders.length ? `处理待办 ${openOrders.length} 单` : '工单中心' }}<PvGlyph name="right"/></button>
+        </div>
         </template>
+        <div v-else-if="feed==='events'" class="feed-pane">
+          <span class="pv-note">模拟台账</span>
+        <ul class="event-feed">
+          <li v-for="(e, i) in recentEvents" :key="e.ts + i" class="pv-feed-item">
+            <time :title="e.ts">{{ friendlyTime(e.ts) }}</time>
+            <el-tag size="small" effect="light" :type="e.type === 'alarm' ? 'danger' : e.type === 'order' ? 'warning' : e.type === 'defect' ? 'success' : 'info'">{{ eventTypeName(e.type) }}</el-tag>
+            <span class="feed-text">{{ e.text }}</span>
+          </li>
+        </ul>
+        <app-empty-state v-if="!recentEvents.length" text="暂无动态" />
+        </div>
+        <div v-else class="feed-pane">
+          <el-button v-if="userStore.can('system:manage')" link type="primary" size="small" @click="router.push('/platform/notice')">查看全部</el-button>
         <ul v-if="notice.latest.length" class="notice-feed">
           <li v-for="item in notice.latest" :key="item.id" class="pv-feed-item">
-            <el-tag :type="item.type === '公告' ? 'success' : 'warning'" size="small" effect="light">{{ item.type }}</el-tag>
+            <el-tag :type="item.type === '公告' ? 'success' : 'warning'" size="small">{{ item.type }}</el-tag>
             <span class="feed-title" :title="item.title">{{ item.title }}</span>
             <time>{{ (item.updatedAt || item.createdAt || '').slice(5, 16) }}</time>
           </li>
         </ul>
         <app-empty-state v-else text="暂无通知公告" icon="Bell" />
-      </pv-panel-card>
-
-      <!-- 最近动态 -->
-      <pv-panel-card class="pv-col-12 pv-hide-show" title="最近动态" :tag="`模拟台账 · 工程总容量 ${project.totalCapacityMw} MW`" flush>
-        <ul class="event-feed">
-          <li v-for="(e, i) in recentEvents" :key="e.ts + i" class="pv-feed-item">
-            <time>{{ e.ts }}</time>
-            <el-tag size="small" effect="plain" :type="e.type === 'alarm' ? 'danger' : e.type === 'order' ? 'warning' : e.type === 'defect' ? 'success' : 'info'">
-              {{ eventTypeName(e.type) }}
-            </el-tag>
-            <span class="feed-text">{{ e.text }}</span>
-          </li>
-        </ul>
-      </pv-panel-card>
+        </div>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup name="Index">
-import { ArrowDown } from '@element-plus/icons-vue'
+import Sunlight from '@/components/Pv/Sunlight.vue'
+const trend = ref(false)
+const feed = ref('alerts')
 import useStationStore from '@/store/modules/station'
 import useTourStore from '@/store/modules/tour'
 import useUserStore from '@/store/modules/user'
@@ -161,8 +191,23 @@ const arrays = computed(() => station.arrays)
 const strings = computed(() => station.strings)
 const assetBook = computed(() => station.assetBook)
 const activeAlarms = computed(() => station.activeAlarms)
-const primaryAlarm = computed(() => activeAlarms.value[0] || null)
-const otherAlarms = computed(() => activeAlarms.value.slice(primaryAlarm.value ? 1 : 0))
+const projectOpen = ref(false)
+const actions = [
+  { icon:'pv-route', label:'巡检决策', path:'/analysis/decision' },
+  { icon:'pv-clean', label:'清洗决策', path:'/analysis/cleaning' },
+  { icon:'pv-ai', label:'AI 诊断', path:'/diagnosis/ai' },
+  { icon:'form', label:'工单中心', path:'/diagnosis/orders' },
+  { icon:'documentation', label:'分析报告', path:'/analysis/report' },
+  { icon:'tree-table', label:'设备台账', path:'/system/assets' }
+]
+function openBook() {
+  projectOpen.value = false
+  router.push('/system/assets')
+}
+function friendlyTime(ts) {
+  if (!ts) return '—'
+  return ts.slice(0,10) === station.history.at(-1)?.ts?.slice(0,10) ? ts.slice(11,19) : ts.slice(5,16)
+}
 const openOrders = computed(() => station.openOrders)
 const runningMissions = computed(() => station.runningMissions)
 const target = computed(() => station.target)
@@ -217,7 +262,10 @@ function goOrders() {
 }
 
 function onTool(command) {
+  if (command === '/diagnosis/orders') return goOrders()
+  if (actions.some(item => item.path === command)) return router.push(command)
   if (command === 'tour') tour.start()
+  else if (command === 'console') router.push('/system/console')
   else station.trigger(command)
 }
 
@@ -230,7 +278,7 @@ const trendOption = computed(() => {
   const color = fault ? STATUS_COLORS.danger[0] : t.series[0]
   const medianValue = station.currentEvidence?.median
   return {
-    grid: { left: 44, right: 20, top: 22, bottom: 30 },
+    grid: { left: 44, right: 24, top: 28, bottom: 22 },
     tooltip: {
       trigger: 'axis',
       backgroundColor: t.tooltipBg,
@@ -242,17 +290,18 @@ const trendOption = computed(() => {
       type: 'category',
       boundaryGap: false,
       data: history.map(h => h.ts.slice(11)),
-      axisLabel: { color: t.text, interval: 11, fontSize: 12 },
+      axisLabel: { color: t.text, hideOverlap:true, fontSize: 12 },
       axisLine: { lineStyle: { color: t.axis } },
       axisTick: { show: false }
     },
     yAxis: {
       type: 'value',
       name: '电流 A',
+      nameGap: 11, splitNumber: 4,
       nameTextStyle: { color: t.text },
       max: v => Math.max(10, Math.ceil(v.max + 1)),
       axisLabel: { color: t.text, fontSize: 12 },
-      splitLine: { lineStyle: { color: t.line } }
+      splitLine: { lineStyle: { color: t.line, type: 'dashed' } }
     },
     series: [
       {
@@ -268,8 +317,8 @@ const trendOption = computed(() => {
             type: 'linear',
             x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: fault ? 'rgba(239, 68, 68, 0.28)' : 'rgba(37, 99, 235, 0.22)' },
-              { offset: 1, color: 'rgba(37, 99, 235, 0)' }
+              { offset: 0, color: fault ? 'rgba(239, 68, 68, 0.28)' : 'rgba(11, 144, 135, 0.22)' },
+              { offset: 1, color: 'rgba(11, 144, 135, 0)' }
             ]
           }
         },
@@ -289,190 +338,226 @@ const trendOption = computed(() => {
 </script>
 
 <style lang="scss" scoped>
-.welcome-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  color: #fff;
-  background:
-    radial-gradient(circle at 88% 0%, rgba(34, 211, 238, 0.28), transparent 42%),
-    linear-gradient(118deg, #1d4ed8 0%, #2563eb 52%, #0e7490 100%);
-
-  .welcome-text {
-    min-width: 0;
-  }
-
-  .welcome-title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    font-size: var(--text-xl);
-    font-weight: 600;
-    letter-spacing: 0.01em;
-  }
-
-  .welcome-badge {
-    padding: 0 7px;
-    border-radius: var(--radius-sm);
-    background: rgba(255, 255, 255, 0.2);
-    font-size: var(--text-xs);
-    font-weight: 500;
-  }
-
-  .welcome-desc {
-    margin: var(--space-1) 0 0;
-    font-size: var(--pv-small);
-    color: rgba(255, 255, 255, 0.86);
-  }
-
-  .welcome-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  :deep(.welcome-btn .el-button) {
-    --el-button-bg-color: rgba(255, 255, 255, 0.14);
-    --el-button-border-color: rgba(255, 255, 255, 0.42);
-    --el-button-text-color: #fff;
-    --el-button-hover-bg-color: rgba(255, 255, 255, 0.24);
-    --el-button-hover-border-color: rgba(255, 255, 255, 0.62);
-    --el-button-hover-text-color: #fff;
-  }
+.pv-overview {
+  --gap:clamp(16px,1.65vw,32px); --pad:clamp(22px,2.15vw,40px);
+  --normal:#168c83; --warning:#de9225; --danger:#da4257;
+  --cell:#40798b; --edge:#2f6173; --glass:#ffffff43;
 }
-
-.priority-focus {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 78px;
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-base);
-  border-left: 5px solid var(--pv-ok);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-xs);
-
-  &.has-alarm { border-left-color: var(--pv-danger); background: var(--pv-danger-bg); }
-  &.has-orders { border-left-color: var(--pv-warn); background: var(--pv-warn-bg); }
-  &.is-clear { border-left-color: var(--pv-ok); }
+:global(html.dark .pv-overview) { --normal:#45c7ae; --warning:#f9b647; --danger:#ff7b83; --cell:#5895a8; --edge:#377386 }
+.site-summary, .pv-overview .pv-card {
+  background:var(--bg-surface); border:1px solid var(--border-light);
+  box-shadow:0 4px 18px rgba(29,66,84,.025); border-radius:18px;
 }
-
-.priority-focus-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  color: var(--pv-ok);
-  font-size: 20px;
-  font-weight: 800;
-
-  .has-alarm & { color: var(--pv-danger); }
-  .has-orders & { color: var(--pv-warn); }
+.site-summary { margin-bottom:var(--gap); overflow:hidden }
+.site-banner {
+  position:relative; isolation:isolate; display:flex; align-items:flex-start; justify-content:center; flex-direction:column;
+  min-height:clamp(172px,23vh,272px); padding:26px var(--pad); color:#122f3e;
+  background:linear-gradient(95deg, #eef7f9 0%, #eef7f9f7 17%, #edf6f8eb 33%, #e4f1f5cb 43%, #e6f2ff0d 65%),
+    url('@/assets/images/kubuqi.webp') center 45% / cover;
+  & > *:not(.sunlight,.sim-tools) { position:relative }
+  button { font-family:inherit; color:inherit; cursor:pointer; border:0; display:inline-flex; align-items:center; gap:4px; transition:background .18s }
 }
-
-.priority-focus-copy {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-
-  strong { color: var(--text-primary); font-size: var(--pv-size); overflow-wrap: anywhere; }
-  span { color: var(--text-secondary); font-size: var(--pv-small); overflow-wrap: anywhere; }
+:global(html.dark .pv-overview .site-banner) {
+  color:#f7ffff; background:linear-gradient(95deg,#103244 3%,#103244f0 23%,#103244d9 35%,#10324442 76%),url('@/assets/images/kubuqi.webp') center 45% / cover;
 }
-
-.focus-clear-label { color: var(--pv-ok); font-weight: 700; }
-
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+.site-heading, .site-address, .site-facts { display:flex; align-items:center; flex-wrap:wrap }
+.site-heading {
+  gap:18px;
+  h2 { font-size:calc(var(--pv-large) + 14px); font-weight:650; letter-spacing:.035em; margin:0; line-height:1.4 }
 }
-
-.board-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  min-height: 48px;
-  font-size: var(--pv-small);
-  font-weight: 500;
-  color: var(--text-secondary);
+.project-open { font-size:var(--pv-small); padding:6px 8px; border-radius:7px; background:transparent; opacity:.84; &:hover {background:#8aabba33;opacity:1} }
+.site-address { font-size:var(--pv-small); margin:10px 0 25px; gap:6px; opacity:.82 }
+.site-facts { gap:6px 18px; font-size:var(--pv-small);
+  b { font:600 calc(var(--pv-large) + 1px)/1.3 'Segoe UI',var(--font-sans); margin-left:6px }
+  span + span { padding-left:18px; border-left:1px solid #87a7ae77 }
+  small { font-size:12px; opacity:.86 }
 }
-
-.pv-alert {
-  padding: var(--space-3) 0;
-
-  &:first-of-type {
-    padding-top: var(--space-2);
+.sim-tools {
+  position:absolute; right:24px; bottom:22px;
+  .quick-open { background:#ffffffec; backdrop-filter:blur(12px); color:#153c46; border:1px solid #ffffffab; box-shadow:0 3px 16px #0c1f2c19; border-radius:10px; height:38px; gap:8px; font-size:14px; padding:0 14px }
+  .quick-open:hover { background:white }
+}
+.stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding-block:clamp(17px,2.65vh,30px) }
+.stat-grid :deep(.pv-kpi) {
+  padding:3px var(--pad); border:0; border-radius:0; box-shadow:none;
+  & + .pv-kpi { border-left:1px solid var(--border-light) }
+  .pv-kpi-value { font-size:calc(var(--pv-number) + 6px); letter-spacing:-.035em; line-height:1.25; margin:7px 0 4px }
+  .pv-kpi-sub { line-height:1.45 }
+  .pv-kpi-trail polyline { stroke:var(--pv-info) }
+  .pv-kpi-trail { bottom:26px; right:var(--pad); opacity:.72 }
+  .pv-kpi-trail + .pv-kpi-sub { padding:0 }
+  .pv-kpi-label > svg { margin-left:0; opacity:.6 }
+  &.is-clickable:hover { transform:none; box-shadow:none }
+  &.is-clickable:hover .pv-kpi-label { color:var(--el-color-primary) }
+  &:focus-visible { outline-offset:-3px }
+}
+.stat-icon {
+  color:var(--pv-info); font-size:15px; display:flex;
+  &.warm { color:var(--pv-warn) }
+  &.hot { color:var(--pv-danger) }
+}
+.overview-grid { display:grid; grid-template-columns:minmax(0,1.54fr) minmax(405px,1fr); gap:var(--gap) }
+.pv-overview .overview-grid > .pv-card { margin:0; min-width:0; display:flex; flex-direction:column; padding:0 var(--pad) 21px }
+.view-tabs {
+  display:flex; align-items:center; flex-wrap:wrap; gap:0 24px; border-bottom:1px solid var(--border-lighter);
+  > button {
+    font:500 var(--pv-size) var(--font-sans); background:none; cursor:pointer; border:0; color:var(--text-secondary);
+    display:flex; align-items:center; min-height:68px; position:relative; padding:0;
+    &:hover { color:var(--el-color-primary) }
+    &[aria-pressed=true] { color:var(--text-primary); font-weight:650; font-size:var(--pv-large) }
+    &[aria-pressed=true]:after { content:''; position:absolute; left:0; bottom:-1px; width:100%; height:3px; border-radius:2px; background:var(--el-color-primary) }
   }
 }
-
-.trend-wrap {
-  padding: var(--space-1) 0 var(--space-2);
+.view-extra { margin-left:auto }
+.alert-dot { width:6px; height:6px; border-radius:50%; background:var(--pv-danger); margin-left:6px }
+.trend-panel,.feed-pane { padding-top:18px }
+.feed-pane { max-height:310px; overflow:auto }
+.legend, .legend span, .zone-heading, .array-foot, .array-foot a, .inline-link, .mission-link, .alarm-line, .alarm-line strong { display:flex; align-items:center }
+.legend { gap:14px; font-size:var(--pv-small); color:var(--text-secondary) }
+.legend span::before, .zone-heading em::before {
+  content:''; width:7px; height:7px; background:var(--state,var(--normal)); border-radius:50%; margin-right:6px; display:inline-block; vertical-align:1px;
 }
-
-.notice-feed,
-.event-feed {
-  margin: 0;
-  padding: var(--space-1) 0 0;
-  list-style: none;
+.warning { --state:var(--warning) }
+.fault { --state:var(--danger) }
+.array-board {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); flex:1;
+  gap:12px clamp(14px,1.25vw,28px); padding-block:clamp(14px,2vh,23px); margin-inline:-9px;
 }
-
-.feed-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--pv-size);
-  color: var(--text-regular);
+.array-block {
+  min-width:0; text-align:left; padding:9px 10px 13px; color:var(--text-primary); border:0; border-radius:10px;
+  background:none; font:inherit; cursor:pointer; transition:background .2s, transform .2s;
+  &:hover { background:var(--bg-surface-2); transform:translateY(-2px) }
 }
-
-.feed-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.zone-heading {
+  gap:6px; margin-bottom:11px; flex-wrap:wrap;
+  b { font-size:calc(var(--pv-large) - 1px); font-weight:650; line-height:1.3 }
+  span { color:var(--text-secondary); font-size:var(--text-xs) }
+  em { font-size:var(--text-xs); font-style:normal; margin-left:auto; color:var(--pv-ok) }
+  .fault & em { color:var(--pv-danger) }
+  .warning & em { color:var(--pv-warn) }
 }
-
-@media screen and (max-width: 1400px) {
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.module-grid {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px 3px; transform:skewX(-9deg); margin:0 4px;
+  i {
+    height:clamp(17px,2.35vh,26px); border-radius:2px; box-shadow:0 2px var(--edge);
+    background:linear-gradient(90deg,transparent 48%,var(--glass) 48% 52%,transparent 52%),
+      linear-gradient(transparent 48%,var(--glass) 48% 52%,transparent 52%),
+      linear-gradient(145deg,color-mix(in srgb,var(--cell) 78%,white),var(--cell));
   }
+  .warning, .fault {
+    --cell:color-mix(in srgb,var(--state) calc(55% + 45% * var(--cell-intensity,1)),var(--bg-surface));
+    --edge:color-mix(in srgb,var(--cell) 80%,#573721)
+  }
+  .fault { background:repeating-linear-gradient(135deg,var(--danger) 0 4px,#ad3144 4px 7px); outline:2px solid var(--pv-danger); outline-offset:1px }
 }
-
-@media screen and (max-width: 600px) {
-  .priority-focus {
-    grid-template-columns: 36px minmax(0, 1fr);
-    padding: var(--space-3);
-
-    :deep(.el-button), .focus-clear-label { grid-column: 2; justify-self: start; }
-  }
-
-  .priority-focus-icon { width: 32px; height: 32px; font-size: 17px; }
-
-  .stat-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-  }
-
-  .welcome-card {
-    padding: var(--space-3);
-
-    .welcome-title {
-      font-size: var(--text-lg);
-    }
-  }
+.array-foot { gap:8px; border-top:1px solid var(--border-lighter); padding-top:17px; color:var(--text-secondary); font-size:var(--pv-small); flex-wrap:wrap;
+  i { display:inline-block; height:11px; width:1px; margin:0 8px; background:var(--border-base); vertical-align:middle }
+  .string-fault { color:var(--pv-danger) }
+  a { margin-left:auto }
 }
+.array-foot a,.inline-link {
+  color:var(--el-color-primary); font-size:var(--pv-small); font-weight:500; gap:4px; padding:0; border:0; background:none; white-space:nowrap; cursor:pointer; font-family:inherit; line-height:1.6;
+  svg:last-child { width:14px; transition:transform .18s }
+  &:hover svg:last-child { transform:translateX(2px) }
+}
+.alerts-list { display:flex; flex-direction:column; flex:1; justify-content:center }
+.alarm-row {
+  --badge-bg:var(--pv-warn-bg); --badge:var(--pv-warn);
+  padding:16px 0;
+  &.critical { --badge-bg:var(--pv-danger-bg); --badge:var(--pv-danger) }
+  & + & { border-top:1px solid var(--border-lighter) }
+  p { margin:5px 0; font-size:var(--pv-size); font-weight:600; overflow-wrap:anywhere }
+  .evidence-link { font:inherit; font-size:var(--text-xs); color:var(--pv-info); background:none; padding:0 0 0 10px; border:none; border-left:1px solid var(--border-base); cursor:pointer }
+}
+.alarm-line {
+  gap:9px; font-size:var(--pv-small); color:var(--text-secondary); line-height:1.5;
+  strong { color:var(--badge); background:var(--badge-bg); padding:2px 7px; gap:4px; border-radius:5px; font-weight:600; font-size:var(--text-xs) }
+  .place { overflow-wrap:anywhere }
+  > :last-child { margin-left:auto }
+}
+.alerts-actions,.mission-link { display:flex; align-items:center; gap:9px; flex-wrap:wrap }
+.alerts-actions { justify-content:space-between; border-top:1px solid var(--border-lighter); padding-top:17px }
+.mission-link {
+  font-size:var(--pv-small); color:var(--text-regular);
+  svg:first-child { color:var(--pv-info) }
+  &:hover { color:var(--pv-info) }
+}
+.no-alarm {
+  display:flex; flex-direction:column; align-items:center; gap:7px; padding:16px 0 24px;
+  svg { width:60px; height:60px; padding:12px; color:var(--pv-ok); background:var(--pv-ok-bg); border-radius:50%; margin-bottom:6px; stroke-width:1.5 }
+  strong { font-size:var(--pv-size) }
+  span { font-size:var(--pv-small); color:var(--text-secondary) }
+}
+.event-feed, .notice-feed { margin:0; padding:0; list-style:none; overflow-wrap:anywhere }
+.feed-title { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+@media (min-width:1081px) and (max-height:810px) {
+  .site-banner { min-height:162px; padding-block:20px }
+  .site-address { margin-block:7px 18px }
+  .stat-grid { padding-block:15px }
+  .view-tabs > button { min-height:57px }
+  .array-board { gap:6px 14px; padding-block:12px }
+  .alarm-row { padding-block:12px }
+  .pv-overview .overview-grid > .pv-card { padding-bottom:16px }
+}
+@media(max-width:1250px) {
+  .pv-overview { --pad:20px }
+  .array-board { column-gap:4px }
+  .site-facts small { flex-basis:100% }
+  .view-tabs { column-gap:15px }
+}
+@media(max-width:1080px) {
+  .overview-grid { grid-template-columns:minmax(0,1fr) }
+  .alerts-panel { grid-row:1 }
+  .site-facts small { flex-basis:100% }
+  .zone-heading span { font-size:12px }
+  .stat-grid :deep(.pv-kpi-trail) { display:none }
+}
+@media(max-width:820px) {
+  .pv-overview { --gap:14px; --pad:17px }
+  .site-banner { min-height:175px; padding-block:18px; background-position:center,65% 45%; background-image:linear-gradient(100deg,#ecf6f9fc,#ecf6f9ed 50%,#ecf6f953 100%),url('@/assets/images/kubuqi.webp') }
+  .site-heading h2 { font-size:calc(var(--pv-large) + 3px) }
+  .site-heading { gap:6px }
+  .site-address { flex-wrap:nowrap; font-size:12px; max-width:100%; text-wrap:balance; margin-block:7px 10px }
+  .sim-tools { right:11px; bottom:11px;
+    .quick-open { font-size:12px; height:30px; padding-inline:8px; gap:4px }
+    svg:first-child { display:none }
+  }
+  .project-open { font-size:12px; padding:3px }
+  .site-facts { font-size:12px; column-gap:8px;
+    b { font-size:15px; margin-left:2px }
+    span + span { padding-left:8px }
+    small { margin-top:5px }
+  }
+  .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px; padding-block:18px }
+  .stat-grid :deep(.pv-kpi) { padding:0 14px;
+    &:nth-child(3) { border:0 }
+    .pv-kpi-value { font-size:calc(var(--pv-number) - 2px); margin-block:4px 2px }
+    .pv-kpi-sub { font-size:var(--text-xs) }
+    .pv-kpi-label > svg { display:none }
+  }
+  .stat-icon { font-size:13px }
+  .array-board { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+  .zone-heading { gap:4px; span {font-size:11px} }
+  .legend { font-size:12px; gap:8px }
+  .view-tabs { column-gap:16px }
+  .view-tabs > button { min-height:54px; font-size:13px }
+  .view-tabs > button[aria-pressed=true] { font-size:15px }
+  .alarm-line { flex-wrap:wrap }
+  .array-foot { font-size:12px }
+  .mission-link { gap:5px }
+}
+@media(max-width:540px) {
+  .array-panel .view-tabs { border:0 }
+  .view-extra { flex-basis:100%; border-top:1px solid var(--border-lighter); padding-top:16px }
+  .site-facts small { flex-basis:calc(100% - 78px) }
+  .site-address { font-size:11.8px }
+}
+@media(max-width:365px) {
+  .zone-heading span { display:none }
+  .site-banner { padding-bottom:50px }
+  .site-facts small { flex-basis:100% }
+  .site-facts span + span { border:0; padding:0 }
+  .view-tabs { column-gap:10px }
+}
+@media(prefers-reduced-motion:reduce) { .array-block:hover { transform:none } }
 </style>

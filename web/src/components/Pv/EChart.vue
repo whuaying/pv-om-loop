@@ -4,7 +4,7 @@
 
 <script setup name="PvEChart">
 import echarts from '@/utils/echarts'
-import { useWindowSize } from '@vueuse/core'
+import { useResizeObserver } from '@vueuse/core'
 import useSettingsStore from '@/store/modules/settings'
 
 const props = defineProps({
@@ -21,7 +21,7 @@ let chart = null
 function render() {
   if (!el.value) return
   if (!chart) chart = echarts.init(el.value)
-  chart.setOption(props.option || {}, { notMerge: true })
+  chart.setOption({ ...props.option, animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches && (props.option.animation ?? true), animationDuration: 320, animationDurationUpdate: 220 }, { notMerge: true })
 }
 
 function resize() {
@@ -46,8 +46,8 @@ onBeforeUnmount(() => {
 })
 
 // 容器尺寸变化（侧边栏折叠、窗口缩放、移动端旋转）时重绘
-const { width } = useWindowSize()
-watch(width, () => nextTick(resize))
+useResizeObserver(el, resize)
+onActivated(() => nextTick(resize))
 </script>
 
 <style scoped>

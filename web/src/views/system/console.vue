@@ -4,45 +4,55 @@
 
     <div class="pv-grid console-grid">
       <!-- 自动巡演 -->
-      <pv-panel-card class="pv-col-4" title="自动巡演">
-        <p class="pv-note">约 1—2 分钟完成主闭环，任务进度已做演示加速。重复点击注入或确认不会生成重复工单。</p>
+      <pv-panel-card class="pv-col-6 tour-panel" title="自动巡演" :tag="tour.running ? (tour.paused ? '已暂停' : '巡演进行中') : '约 1–2 分钟'">
+        <p class="pv-note">从故障注入到工单关闭，自动演示完整巡检流程。任务已加速，重复注入或确认不会生成重复工单。</p>
         <div v-if="tour.running" class="pv-proof tour-step">当前步骤：{{ tour.step }}</div>
         <div class="tour-actions">
-          <el-button v-hasPermi="['sim:reset']" type="success" :disabled="tour.running" @click="tour.start()">
-            {{ tour.running ? '巡演进行中' : '启动自动闭环演示' }}
+          <el-button v-if="!tour.running" v-hasPermi="['sim:reset']" type="primary" @click="tour.start()">
+            <PvGlyph name="guide" /> 启动自动闭环演示
           </el-button>
-          <el-button :disabled="!tour.running" @click="tour.togglePause()">{{ tour.paused ? '继续' : '暂停' }}</el-button>
-          <el-button :disabled="!tour.running" @click="tour.requestSkip()">跳过等待</el-button>
-          <el-button type="danger" plain :disabled="!tour.running" @click="stopTour">终止</el-button>
+          <template v-else>
+            <el-button type="primary" @click="tour.togglePause()">{{ tour.paused ? '继续' : '暂停' }}</el-button>
+            <el-button @click="tour.requestSkip()">跳过等待</el-button>
+            <el-button type="danger" plain @click="stopTour">终止</el-button>
+          </template>
+          <el-button v-hasPermi="['sim:reset']" text type="danger" @click="resetDemo">重置数据</el-button>
         </div>
-        <el-button v-hasPermi="['sim:reset']" class="reset-btn" type="danger" plain @click="resetDemo">重置数据</el-button>
       </pv-panel-card>
 
       <!-- 手动异常注入 -->
-      <pv-panel-card class="pv-col-4" title="手动异常注入">
+      <pv-panel-card class="pv-col-6" title="手动异常注入">
         <div class="inject-list">
-          <el-button v-hasPermi="['sim:trigger']" type="warning" @click="station.trigger('fuse')">组串熔断器/连接器故障</el-button>
-          <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('dust')">沙尘暴后大面积积灰</el-button>
-          <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', station.targetArray)">手动创建巡检任务</el-button>
+          <button v-hasPermi="['sim:trigger']" type="button" @click="station.trigger('fuse')">
+            <PvGlyph name="power" />组串熔断器/连接器故障<PvGlyph name="arrow" />
+          </button>
+          <button v-hasPermi="['sim:trigger']" type="button" @click="station.trigger('dust')">
+            <PvGlyph name="sun" />沙尘暴后大面积积灰<PvGlyph name="arrow" />
+          </button>
+          <button v-hasPermi="['mission:create']" type="button" @click="station.createMission('inspect', station.targetArray)">
+            <PvGlyph name="pv-drone" />手动创建巡检任务<PvGlyph name="arrow" />
+          </button>
         </div>
         <p class="pv-note inject-note">所有异常、影像、IV 曲线、人员和工单均为模拟数据；接口按真实设备接入设计。</p>
       </pv-panel-card>
 
       <!-- 演示脚本：点击跳到对应页面 -->
-      <pv-panel-card class="pv-col-4" title="演示脚本">
-        <div class="script-list">
-          <button v-for="(s, i) in steps" :key="i" type="button" class="pv-script-item" title="打开对应页面" @click="goStep(i)">
-            <span class="pv-script-idx">{{ i + 1 }}</span>
-            <span>{{ s }}</span>
-          </button>
-        </div>
-      </pv-panel-card>
-
-      <!-- 预留真实接入接口 -->
-      <pv-panel-card class="pv-col-12" title="预留真实接入接口">
-        <div class="api-tags">
-          <el-tag v-for="x in apiTargets" :key="x" type="info" effect="plain">{{ x }}</el-tag>
-        </div>
+      <pv-panel-card class="pv-col-12">
+        <details class="pv-fold">
+          <summary>演示脚本 <small>{{ steps.length }} 步</small></summary>
+          <div class="script-list">
+            <button v-for="(s, i) in steps" :key="i" type="button" class="pv-script-item" title="打开对应页面" @click="goStep(i)">
+              <span class="pv-script-idx">{{ i + 1 }}</span>
+              <span>{{ s }}</span>
+            </button>
+          </div>
+        </details>
+        <details class="pv-fold">
+          <summary>预留真实接入接口 <small>{{ apiTargets.length }} 项</small></summary>
+          <div class="api-tags">
+            <el-tag v-for="x in apiTargets" :key="x" type="info" effect="plain">{{ x }}</el-tag>
+          </div>
+        </details>
       </pv-panel-card>
     </div>
   </div>
@@ -107,14 +117,24 @@ const apiTargets = ['MQTT 遥测网关', 'Modbus 逆变器/汇流箱', 'IEC 104 
 </script>
 
 <style lang="scss" scoped>
+.tour-panel {
+  display: flex;
+  flex-direction: column;
+}
+
 .tour-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
 
   .el-button + .el-button {
     margin-left: 0;
+  }
+
+  .pv-glyph {
+    margin-right: var(--space-2);
   }
 }
 
@@ -122,18 +142,27 @@ const apiTargets = ['MQTT 遥测网关', 'Modbus 逆变器/汇流箱', 'IEC 104 
   margin-top: var(--space-3);
 }
 
-.reset-btn {
-  margin-top: var(--space-3);
-}
-
-.inject-list {
+.inject-list button {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px var(--space-2);
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--pv-size);
+  cursor: pointer;
 
-  .el-button + .el-button {
-    margin-left: 0;
+  .pv-glyph:first-child { color: var(--color-primary); }
+  .pv-glyph:last-child { color: var(--text-secondary); margin-left: auto; }
+  &:hover, &:focus-visible {
+    background: var(--bg-surface-2);
+    color: var(--color-primary);
+    .pv-glyph:last-child { color: inherit; }
   }
 }
 
@@ -142,14 +171,20 @@ const apiTargets = ['MQTT 遥测网关', 'Modbus 逆变器/汇流箱', 'IEC 104 
 }
 
 .script-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
+  padding-block: var(--space-2) var(--space-4);
+
+  .pv-script-idx { flex: none; }
+  .pv-script-item { overflow-wrap: anywhere; }
+  @media (max-width: 800px) { grid-template-columns: minmax(0, 1fr); }
 }
 
 .api-tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  padding-top: var(--space-2);
 }
 </style>

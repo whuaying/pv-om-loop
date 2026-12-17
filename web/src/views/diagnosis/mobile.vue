@@ -395,7 +395,7 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
   }
 
   .pv-mobile-actions-bar {
-    margin-inline: calc(var(--space-3) * -1);
+    position:fixed; bottom:0; margin:0; z-index:30;
     padding-inline: var(--space-3);
   }
 

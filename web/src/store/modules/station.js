@@ -133,6 +133,7 @@ const useStationStore = defineStore('station', {
   actions: {
     start() {
       if (this.timer) return
+      this.refresh(true)
       this.timer = setInterval(() => this.refresh(true), POLL_MS)
     },
     stop() {

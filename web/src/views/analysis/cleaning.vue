@@ -1,15 +1,17 @@
 <template>
   <div class="app-container pv-page pv-cleaning">
-    <pv-page-header title="积灰清洗决策" :description="`工程：${station.station.project?.projectName || station.station.baseName} · 工程总装机 ${station.station.project?.totalCapacityMw || '—'} MW。清洗测算使用 ${station.kpi.capacityMw} MW 光伏示范台账及模拟运行数据。`">
+    <pv-page-header title="积灰清洗决策" :description="`工程：${station.station.project?.projectName || station.station.baseName || '待确认'} · 工程总装机 ${station.station.project?.totalCapacityMw || '—'} MW。清洗测算使用 ${station.kpi.capacityMw ?? '—'} MW 光伏示范台账及模拟运行数据。`">
       <template #actions>
         <el-button @click="load">刷新预报</el-button>
-        <el-button @click="router.push('/analysis/value')">降本增效</el-button>
+      </template>
+      <template #more>
         <el-button v-hasPermi="['sim:trigger']" type="primary" @click="station.trigger('dust')">模拟积灰</el-button>
+        <el-button @click="router.push('/analysis/value')">降本增效</el-button>
       </template>
     </pv-page-header>
 
     <!-- 可编辑参数（仅本次会话保留） -->
-    <pv-panel-card>
+    <pv-panel-card class="clean-input" title="测算条件" tag="本次会话有效">
       <el-form label-position="top" class="pv-params" @submit.prevent>
         <el-form-item v-for="f in headFields" :key="f.key" :label="f.label">
           <el-input-number
@@ -22,8 +24,6 @@
             style="width: 100%"
           />
         </el-form-item>
-      </el-form>
-      <el-form label-position="top" class="pv-params method-picker" @submit.prevent>
         <el-form-item label="清洁方式"><el-select v-model="params.method"><el-option v-for="m in CLEANING_METHODS" :key="m.id" :label="m.label" :value="m.id"/></el-select></el-form-item>
       </el-form>
       <el-collapse class="pv-more">
@@ -79,17 +79,22 @@
 
     <div v-else-if="result" class="pv-stack result-stack">
       <!-- 建议结论 -->
-      <pv-panel-card :title="`${resultTitle}　${namesOf(result.best)}`">
+      <pv-panel-card class="clean-result" :title="resultTitle" :tag="namesOf(result.best)">
+        <template #extra><span class="pv-note">模拟估算 · 预测 {{ params.days }} 天</span></template>
         <div class="stat-grid">
-          <pv-kpi-card v-for="k in kpis" :key="k.label" :label="k.label" :value="k.value" :unit="k.unit" sub="模拟估算" />
+          <pv-kpi-card v-for="(k,i) in kpis" :key="k.label" :label="k.label" :value="k.value" :unit="k.unit" :tone="i===1 ? (result.best.net < 0 ? 'danger' : 'info') : ''">
+            <template #icon><PvGlyph :name="['pv-gis','money','power','pv-clean'][i]" /></template>
+          </pv-kpi-card>
         </div>
-        <div class="pv-proof">{{ proofText }}</div>
+        <div class="pv-proof" :class="{'limited-forecast': proofText.includes('可能高估')}">{{ proofText }}</div>
         <p class="pv-note">{{ resultNote }}</p>
         <p v-if="!result.full.feasible" class="pv-note">全部清洗超出本次资源或道路限制，仅作假设对照。每组同时使用一台设备。</p>
         <p class="pv-note">本轮已登记或预留 {{num(result.reservedWater)}} m³、{{result.reservedMinutes}} 分钟。复飞通过前可返工。分区工单只确认当日方案。</p>
         <p class="pv-note">天气敏感性 · {{ sensitivity }}。采用两种假设，不代表降雨概率。</p>
+        <div class="order-actions">
         <el-button v-hasPermi="['order:transition']" type="primary" :loading="saving" :disabled="!ctx?.site || !ctx.forecast || station.offline || result.best.day!==0 || loading" @click="submit">确认当日分区工单</el-button>
         <el-button @click="router.push('/diagnosis/orders')">查看工单</el-button>
+        </div>
       </pv-panel-card>
 
       <!-- 方阵收益排序 -->
@@ -238,7 +243,7 @@ const proofText = computed(() => {
   const partial = r.weather.some(w => ['未知', '部分覆盖'].includes(w.source))
     ? '预报未覆盖完整周期，未知时段未计自然去灰，可能高估清洗收益。'
     : '已按有效雨量修正。'
-  return head + manual + partial
+  return head + '　' + manual + partial
 })
 
 const resultNote = computed(() => {
@@ -332,7 +337,7 @@ onActivated(load)
   margin-top: var(--space-3);
 }
 
-@media screen and (max-width: 1400px) {
+@media screen and (max-width: 1100px) {
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -343,5 +348,19 @@ onActivated(load)
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
+}
+.clean-input :deep(.el-collapse) { border-bottom:none }
+.clean-input :deep(.el-collapse-item__header) { height:36px; padding-top:8px; border:none; color:var(--pv-info) }
+.clean-input :deep(.el-input-number__decrease), .clean-input :deep(.el-input-number__increase) { background:var(--bg-surface-2) }
+.clean-input :deep(.el-input-number .el-input__inner) { text-align:left; font-variant-numeric:tabular-nums; font-weight:600 }
+.clean-result :deep(.pv-kpi-label > .pv-glyph) { margin:0; color:var(--pv-info); width:17px }
+.clean-result :deep(.pv-kpi-value) { margin-top:6px }
+.clean-result .pv-note { margin:6px 0 }
+.clean-result .limited-forecast { background:var(--pv-warn-bg); color:var(--pv-warn); border-color:color-mix(in srgb,var(--pv-warn) 14%,transparent) }
+.order-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px }
+.order-actions .el-button { margin:0 }
+@media(max-width:600px) {
+  .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .stat-grid :deep(.pv-kpi-value) { font-size:calc(var(--pv-large) + 2px) }
 }
 </style>

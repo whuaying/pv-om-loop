@@ -3,9 +3,11 @@
     <pv-page-header title="运维分析报告" description="巡检效率、缺陷闭环、电量恢复与少人化指标">
       <template #actions>
         <div class="pv-no-print pv-report-actions">
-          <el-button @click="station.exportWorkOrdersCsv()">导出工单CSV</el-button>
           <el-button type="primary" @click="printReport">打印 / 导出PDF</el-button>
         </div>
+      </template>
+      <template #more>
+        <el-button @click="station.exportWorkOrdersCsv()">导出工单CSV</el-button>
       </template>
     </pv-page-header>
 

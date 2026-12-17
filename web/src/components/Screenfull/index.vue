@@ -1,6 +1,6 @@
 <template>
   <div>
-    <svg-icon :icon-class="isFullscreen ? 'exit-fullscreen' : 'fullscreen'" @click="toggle" />
+    <button type="button" :aria-label="isFullscreen ? '退出全屏' : '全屏'" @click="toggle"><PvGlyph name="fullscreen" />{{ isFullscreen ? "退出全屏" : "全屏显示" }}</button>
   </div>
 </template>
 

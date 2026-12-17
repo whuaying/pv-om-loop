@@ -1,12 +1,14 @@
 <template>
-  <div class="app-container pv-page">
-    <pv-page-header :title="`组串级发电监测 · ${arrayId}`" :description="`${target?.deviceCode || ''} · ${assetBook?.notice || ''}`">
+  <div class="app-container pv-page pv-monitor">
+    <pv-page-header more-permission="sim:trigger" :title="`组串级发电监测 · ${arrayId}`" :description="`${target?.deviceCode || ''} · ${assetBook?.notice || ''}`">
       <template #actions>
         <el-select v-model="arrayId" aria-label="选择方阵" class="pv-filter-select">
           <el-option v-for="a in station.arrays" :key="a.id" :label="a.id" :value="a.id" />
         </el-select>
+        <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', arrayId)"><PvGlyph name="pv-drone" />　派无人机复核</el-button>
+      </template>
+      <template #more>
         <el-button v-hasPermi="['sim:trigger']" @click="injectFuse">注入 {{ assetBook?.target || '组串' }} 故障</el-button>
-        <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', arrayId)">派无人机复核</el-button>
       </template>
     </pv-page-header>
 
@@ -24,16 +26,16 @@
       </section>
 
       <!-- 断路判据证据 -->
-      <div v-if="currentEvidence && currentEvidence.deviceCode === target.deviceCode" class="pv-proof">
+      <div v-if="currentEvidence && currentEvidence.deviceCode === target.deviceCode" class="pv-proof" :class="{'sample-fault':target.status === 'fault'}">
         实时采样 · {{ currentEvidence.detail }}
       </div>
 
       <div class="pv-grid">
         <pv-panel-card class="pv-col-7" :title="`${strings.length} 路组串实时电流`" tag="单位 A">
-          <pv-e-chart :option="barsOption" :height="300" />
+          <pv-e-chart :option="barsOption" :height="256" />
         </pv-panel-card>
         <pv-panel-card class="pv-col-5" :title="`${target.code} 电流趋势`">
-          <pv-e-chart v-if="target.id === assetBook?.target" :option="trendOption" :height="300" />
+          <pv-e-chart v-if="target.id === assetBook?.target" :option="trendOption" :height="256" />
           <app-empty-state v-else text="该组串暂无历史采样" />
         </pv-panel-card>
       </div>
@@ -127,7 +129,7 @@ const barsOption = computed(() => {
   const t = chartTheme.value
   const rows = strings.value
   return {
-    grid: { left: 48, right: 16, top: 34, bottom: 52 },
+    grid: { left: 48, right: 16, top: 34, bottom: 32 },
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
@@ -152,14 +154,14 @@ const barsOption = computed(() => {
       nameTextStyle: { color: t.text },
       max: v => Math.max(10, Math.ceil(v.max + 1)),
       axisLabel: { color: t.text, fontSize: 12 },
-      splitLine: { lineStyle: { color: t.line } }
+      splitLine: { lineStyle: { color: t.line, type: 'dashed' } }
     },
     series: [
       {
         name: '组串电流',
         type: 'bar',
-        barMaxWidth: 36,
-        data: rows.map(s => ({ value: s.current, itemStyle: { color: barColor(s), borderRadius: [4, 4, 0, 0] } }))
+        barMaxWidth: 28,
+        data: rows.map(s => ({ value: s.current, label:{ show:s.status==='fault', position:'top', color:barColor(s), fontWeight:600, formatter: () => fmt(s.current,2) }, itemStyle: { color: barColor(s), borderRadius: [4, 4, 0, 0] } }))
       }
     ]
   }
@@ -170,7 +172,7 @@ const trendOption = computed(() => {
   const history = station.history.slice(-60)
   const color = target.value?.status === 'fault' ? STATUS_COLORS.danger[0] : t.series[0]
   return {
-    grid: { left: 48, right: 20, top: 34, bottom: 34 },
+    grid: { left: 48, right: 20, top: 34, bottom: 32 },
     tooltip: {
       trigger: 'axis',
       backgroundColor: t.tooltipBg,
@@ -182,7 +184,7 @@ const trendOption = computed(() => {
       type: 'category',
       boundaryGap: false,
       data: history.map(h => h.ts.slice(11)),
-      axisLabel: { color: t.text, interval: 11, fontSize: 12 },
+      axisLabel: { color: t.text, hideOverlap: true, fontSize: 12 },
       axisLine: { lineStyle: { color: t.axis } },
       axisTick: { show: false }
     },
@@ -192,13 +194,13 @@ const trendOption = computed(() => {
       nameTextStyle: { color: t.text },
       max: v => Math.max(10, Math.ceil(v.max + 1)),
       axisLabel: { color: t.text, fontSize: 12 },
-      splitLine: { lineStyle: { color: t.line } }
+      splitLine: { lineStyle: { color: t.line, type: 'dashed' } }
     },
     series: [
       {
         name: target.value?.id || '目标组串',
         type: 'line',
-        smooth: true,
+        smooth: false,
         showSymbol: false,
         data: history.map(h => h.current),
         lineStyle: { color, width: 2.5 },
@@ -232,4 +234,10 @@ const trendOption = computed(() => {
 :deep(.el-table .is-warning td.el-table__cell) {
   background: var(--pv-warn-bg);
 }
+
+.sample-fault.pv-proof { background:var(--pv-danger-bg); border-color:color-mix(in srgb,var(--pv-danger) 16%,transparent) }
+.pv-monitor .pv-kpi-grid { grid-template-columns:repeat(6,minmax(0,1fr)) }
+.pv-monitor .pv-kpi-grid :deep(.pv-kpi) { padding:13px 14px }
+@media(max-width:1300px) { .pv-monitor .pv-kpi-grid { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:660px) { .pv-monitor .pv-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 </style>

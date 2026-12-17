@@ -1,7 +1,8 @@
 <template>
-  <div class="navbar">
-    <hamburger id="hamburger-container" :is-active="appStore.sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
-    <breadcrumb id="breadcrumb-container" class="breadcrumb-container" />
+  <div class="navbar" :class="{'is-touring':tour.running}">
+    <button id="hamburger-container" type="button" class="hamburger-container" aria-label="切换侧栏" :aria-expanded="appStore.sidebar.opened" @click="toggleSideBar"><PvGlyph name="menu" /></button>
+    <router-link v-if="isHome" to="/index" class="brand-name" :aria-label="productName"><span>{{ productName }}</span><span>光伏巡检</span></router-link>
+    <breadcrumb v-else id="breadcrumb-container" class="breadcrumb-container" />
 
     <!-- 自动巡演状态：运行中可暂停、跳过等待、终止 -->
     <div v-if="tour.running" class="tour-status" role="status">
@@ -12,6 +13,7 @@
       <el-button link size="small" @click="confirmStop">终止</el-button>
     </div>
 
+    <QuickFind v-if="!tour.running" />
     <!-- 连接状态：离线时显示快照时间，并可同步本机待办 -->
     <div class="conn-status" :class="{ 'is-offline': station.offline }">
       <span class="live-dot"></span>
@@ -23,38 +25,37 @@
     </div>
 
     <div class="right-menu">
-      <screenfull id="screenfull" class="right-menu-item hover-effect" />
-
-      <el-tooltip content="显示模式：标准 / 大字 / 路演" effect="dark" placement="bottom">
-        <el-dropdown trigger="click" class="right-menu-item hover-effect" @command="appStore.setDisplay">
-          <div class="display-trigger">
-            <svg-icon icon-class="size" />
-            <span class="display-label">{{ displayLabel }}</span>
+      <el-popover ref="displayPanel" trigger="click" :trigger-keys="[]" placement="bottom-end" :width="248"
+        role="dialog" title="显示设置" :show-arrow="false" :hide-after="0" :popper-style="{ padding:'18px' }"
+        @after-enter="displayOptions?.querySelector('button')?.focus({preventScroll:true})">
+        <template #reference>
+          <button class="right-menu-item hover-effect display-trigger" type="button" aria-label="显示设置" title="显示设置">
+            <PvGlyph name="slider"/>
+          </button>
+        </template>
+        <div ref="displayOptions" class="display-options" @keydown.esc="displayPanel?.hide()">
+          <div class="display-modes">
+            <button v-for="mode in DISPLAY_MODES" :key="mode.value" type="button" :aria-pressed="appStore.display === mode.value"
+              @click="appStore.setDisplay(mode.value)">{{ mode.label }}</button>
           </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item v-for="mode in DISPLAY_MODES" :key="mode.value" :command="mode.value" :disabled="appStore.display === mode.value">
-                {{ mode.label }}
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </el-tooltip>
-
-      <el-tooltip content="主题模式" effect="dark" placement="bottom">
-        <div class="right-menu-item hover-effect theme-switch-wrapper" @click="toggleTheme">
-          <svg-icon v-if="settingsStore.isDark" icon-class="sunny" />
-          <svg-icon v-else icon-class="moon" />
+          <button type="button" class="theme-switch-wrapper" @click="toggleTheme">
+            <PvGlyph :name="settingsStore.isDark ? 'sun' : 'moon'" />{{ settingsStore.isDark ? '浅色主题' : '深色主题' }}
+          </button>
+          <button v-if="settingsStore.tagsView" type="button" class="tags-toggle" :aria-pressed="tabsOpen" @click="emits('toggleTabs')">
+            <PvGlyph name="menu"/>{{ tabsOpen ? '收起页签栏' : '展开页签栏' }}
+          </button>
+          <screenfull id="screenfull" @click="displayPanel?.hide()"/>
         </div>
-      </el-tooltip>
+      </el-popover>
 
       <notice-bell id="header-notice" class="right-menu-item" />
 
-      <el-dropdown trigger="hover" class="avatar-container right-menu-item" @command="handleCommand">
+      <el-dropdown trigger="click" class="avatar-container right-menu-item" @command="handleCommand">
         <div class="avatar-wrapper">
-          <img :src="userStore.avatar" class="user-avatar" alt="" />
+          <span class="operator-avatar"><PvGlyph name="user" /></span>
           <span class="user-nickname">{{ userStore.name || userStore.username }}</span>
           <span v-if="userStore.roleName && userStore.roleName !== userStore.name" class="user-role">{{ userStore.roleName }}</span>
+          <PvGlyph class="avatar-caret" name="down" />
         </div>
         <template #dropdown>
           <el-dropdown-menu>
@@ -77,7 +78,7 @@
 <script setup>
 import { ElMessageBox } from 'element-plus'
 import Breadcrumb from '@/components/Breadcrumb'
-import Hamburger from '@/components/Hamburger'
+import QuickFind from './QuickFind'
 import Screenfull from '@/components/Screenfull'
 import NoticeBell from './NoticeBell'
 import useAppStore from '@/store/modules/app'
@@ -94,7 +95,13 @@ const settingsStore = useSettingsStore()
 const station = useStationStore()
 const tour = useTourStore()
 
-const displayLabel = computed(() => DISPLAY_MODES.find(m => m.value === appStore.display)?.label || '标准')
+defineProps({tabsOpen: Boolean})
+const productName = import.meta.env.VITE_APP_TITLE
+const route = useRoute()
+const isHome = computed(() => route.path === '/index')
+const displayPanel = ref()
+const displayOptions = ref()
+watch(() => route.path, () => displayPanel.value?.hide())
 // 离线待办条数：随状态刷新与队列变化更新
 const pendingCount = computed(() => {
   station.offline
@@ -140,7 +147,7 @@ function confirmStop() {
   }).then(() => tour.stop()).catch(() => {})
 }
 
-const emits = defineEmits(['setLayout'])
+const emits = defineEmits(['setLayout','toggleTabs'])
 
 async function toggleTheme(event) {
   const x = event?.clientX || window.innerWidth / 2
@@ -176,7 +183,7 @@ async function toggleTheme(event) {
         clipPath: !wasDark ? [...clipPath].reverse() : clipPath
       },
       {
-        duration: 650,
+        duration: 350,
         easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
         fill: 'forwards',
         pseudoElement: !wasDark ? '::view-transition-old(root)' : '::view-transition-new(root)'
@@ -288,7 +295,7 @@ async function toggleTheme(event) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-left: auto;
+    margin-left: 0;
     margin-right: var(--space-2);
     font-size: var(--text-sm);
     color: var(--text-secondary);
@@ -358,30 +365,6 @@ async function toggleTheme(event) {
         }
       }
 
-      .display-trigger {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        outline: none;
-
-        .display-label {
-          font-size: var(--text-sm);
-          line-height: 1;
-        }
-      }
-
-      &.theme-switch-wrapper {
-        display: flex;
-        align-items: center;
-
-        svg {
-          transition: transform var(--transition-base) var(--ease-in-out);
-
-          &:hover {
-            transform: rotate(15deg);
-          }
-        }
-      }
     }
 
     .avatar-container {
@@ -480,4 +463,32 @@ async function toggleTheme(event) {
     animation: none;
   }
 }
+.brand-name span + span { display:none }
+.brand-name { font-size:16px; letter-spacing:.02em; font-weight:650; white-space:nowrap; color:var(--text-primary) }
+.display-options {
+  margin-top:12px;
+  :deep(button) {
+    display:flex; align-items:center; width:100%; gap:12px; cursor:pointer; border:none; background:none;
+    height:40px; border-radius:8px; font:500 14px var(--font-sans); color:var(--text-regular); padding:0 10px;
+    &:hover { background:var(--bg-hover); color:var(--el-color-primary) }
+  }
+  .display-modes {
+    display:flex; background:var(--bg-muted); padding:4px; border-radius:10px; margin-bottom:9px;
+    button { flex:1; height:32px; font-size:13px; justify-content:center }
+    [aria-pressed=true] { background:var(--bg-surface); color:var(--el-color-primary); box-shadow:0 1px 5px #112c4112 }
+  }
+}
+@media(max-width:820px) {
+  .navbar.is-touring .brand-name { display:none }
+  .brand-name { font-size:13px; overflow:hidden; text-overflow:ellipsis }
+}
+@media(max-width:420px) {
+  .brand-name span:first-child { display:none }
+  .brand-name span + span { display:inline }
+}
+@media(max-width:345px) {
+  .brand-name { font-size:12px }
+  .navbar .conn-status .conn-text { display:none !important }
+}
+@media(max-width:415px) { .navbar:has(.conn-status .el-button) .brand-name { display:none } }
 </style>

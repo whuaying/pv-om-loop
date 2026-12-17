@@ -1,6 +1,6 @@
 // 新版前端离线外壳（与 backend/server.py 同源托管时生效，开发模式不注册）。
 // 页面：网络优先，断网回退到最近一次缓存；带哈希的构建资源：缓存优先；接口（/api/）永不缓存。
-const CACHE = 'pvom-web-v453'
+const CACHE = 'pvom-web-v453-local-ui2'
 const SPA_ENTRY = '/'
 const LEGACY_ENTRY = '/legacy/'
 

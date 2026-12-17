@@ -12,41 +12,41 @@
 
 :root {
   /* ---------- 品牌色 ---------- */
-  --brand-50: #eff6ff;
-  --brand-100: #dbeafe;
-  --brand-200: #bfdbfe;
-  --brand-300: #93c5fd;
-  --brand-500: #3b82f6;
-  --brand-600: #2563eb;
-  --brand-700: #1d4ed8;
-  --brand-800: #1e40af;
+  --brand-50: #e6f5f2;
+  --brand-100: #c9ebe6;
+  --brand-200: #a2ded7;
+  --brand-300: #7acfc7;
+  --brand-500: #19a49a;
+  --brand-600: #087e77;
+  --brand-700: #056b66;
+  --brand-800: #085c58;
 
   /* ---------- 中性色（Slate） ---------- */
   --neutral-25: #fcfdfe;
-  --neutral-50: #f8fafc;
-  --neutral-100: #f1f5f9;
+  --neutral-50: #f4f7f9;
+  --neutral-100: #eef3f6;
   --neutral-200: #e2e8f0;
-  --neutral-300: #cbd5e1;
+  --neutral-300: #ced9e2;
   --neutral-400: #94a3b8;
-  --neutral-500: #64748b;
-  --neutral-600: #475569;
-  --neutral-700: #334155;
+  --neutral-500: #5d7183;
+  --neutral-600: #4c5f71;
+  --neutral-700: #354c5f;
   --neutral-800: #1e293b;
-  --neutral-900: #0f172a;
+  --neutral-900: #142e40;
   --neutral-950: #0a0f1c;
 
   /* ---------- 语义色 ---------- */
-  --color-primary: var(--brand-600);
+  --color-primary: var(--el-color-primary);
   --color-primary-hover: var(--brand-700);
-  --color-success: #16a34a;
-  --color-warning: #f59e0b;
-  --color-danger: #dc2626;
+  --color-success: #169178;
+  --color-warning: #c97c1f;
+  --color-danger: #cf4049;
   --color-info: var(--neutral-500);
 
   /* ---------- 表面 / 文字 / 边框（亮色） ---------- */
   --bg-page: var(--neutral-50);
   --bg-surface: #ffffff;
-  --bg-surface-2: var(--neutral-50);
+  --bg-surface-2: #f7f9fb;
   --bg-hover: var(--neutral-100);
   --bg-muted: var(--neutral-100);
   --text-primary: var(--neutral-900);
@@ -54,19 +54,19 @@
   --text-secondary: var(--neutral-500);
   --text-disabled: var(--neutral-400);
   --border-base: var(--neutral-200);
-  --border-light: #e8eef5;
-  --border-lighter: #eef2f7;
+  --border-light: #e2e9ee;
+  --border-lighter: #eaf0f3;
 
   /* ---------- 侧边栏（深色，亮/暗模式共用） ---------- */
   --sidebar-bg: var(--neutral-900);
   --sidebar-bg-hover: rgba(255, 255, 255, 0.06);
-  --sidebar-bg-active: rgba(59, 130, 246, 0.16);
+  --sidebar-bg-active: rgba(20, 180, 164, 0.16);
   --sidebar-text: var(--neutral-400);
   --sidebar-text-hover: var(--neutral-200);
   --sidebar-text-active: #ffffff;
   --sidebar-border: rgba(255, 255, 255, 0.06);
   --sidebar-submenu-bg: rgba(0, 0, 0, 0.24);
-  --sidebar-width: 220px;
+  --sidebar-width: 88px;
   --sidebar-width-collapsed: 54px;
 
   /* ---------- 顶栏 ---------- */
@@ -175,7 +175,7 @@
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
   --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.06);
-  --shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  --shadow-focus: 0 0 0 3px rgba(8, 126, 119, 0.18);
 
   /* ---------- 动效 ---------- */
   --transition-fast: 0.15s;
@@ -206,7 +206,7 @@
   --el-color-danger-dark-2: #b91c1c;
   --el-color-error: var(--color-danger);
   --el-color-info: var(--color-info);
-  --el-color-info-dark-2: #475569;
+  --el-color-info-dark-2: #4c5f71;
 
   --el-bg-color: var(--bg-surface);
   --el-bg-color-page: var(--bg-page);
@@ -259,35 +259,35 @@ html.dark {
   color-scheme: dark;
 
   /* 品牌色在暗色下提亮一档以保证对比度 */
-  --color-primary: #3b82f6;
-  --color-primary-hover: #60a5fa;
+  --color-primary: #5ddacc;
+  --color-primary-hover: #8af0dd;
   --color-success: #4ade80;
   --color-warning: #fbbf24;
   --color-danger: #f87171;
   --color-info: #94a3b8;
 
-  --bg-page: #1a2438;
-  --bg-surface: #1f2c44;
-  --bg-surface-2: #273651;
-  --bg-hover: #2d3f5e;
-  --bg-muted: #273651;
-  --text-primary: #f1f5f9;
-  --text-regular: #cbd5e1;
+  --bg-page: #0d1d27;
+  --bg-surface: #152b38;
+  --bg-surface-2: #1c3544;
+  --bg-hover: #24404e;
+  --bg-muted: #1c3544;
+  --text-primary: #eef3f6;
+  --text-regular: #ced9e2;
   --text-secondary: #94a3b8;
-  --text-disabled: #64748b;
-  --border-base: #3e5071;
-  --border-light: #374765;
-  --border-lighter: #31405e;
+  --text-disabled: #5d7183;
+  --border-base: #385361;
+  --border-light: #294351;
+  --border-lighter: #243d49;
 
-  --header-bg: #1e2a40;
-  --header-border: #31405e;
+  --header-bg: #132935;
+  --header-border: #243d49;
 
   /* 侧边栏在暗色下比页面更深一档，保持层级 */
   --sidebar-bg: #141d2f;
   --sidebar-bg-hover: rgba(255, 255, 255, 0.06);
-  --sidebar-bg-active: rgba(59, 130, 246, 0.22);
+  --sidebar-bg-active: rgba(20, 180, 164, 0.22);
   --sidebar-text: #94a3b8;
-  --sidebar-text-hover: #cbd5e1;
+  --sidebar-text-hover: #ced9e2;
   --sidebar-text-active: #ffffff;
   --sidebar-border: rgba(255, 255, 255, 0.06);
   --sidebar-submenu-bg: rgba(0, 0, 0, 0.18);
@@ -296,7 +296,7 @@ html.dark {
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
-  --shadow-focus: 0 0 0 3px rgba(59, 130, 246, 0.35);
+  --shadow-focus: 0 0 0 3px rgba(20, 180, 164, 0.35);
 
   --navbar-bg: var(--header-bg);
   --navbar-hover: var(--bg-hover);
@@ -315,19 +315,19 @@ html.dark {
   --el-bg-color: var(--bg-surface);
   --el-bg-color-page: var(--bg-page);
   --el-bg-color-overlay: #273650;
-  --el-fill-color: #2d3f5e;
-  --el-fill-color-light: #273651;
+  --el-fill-color: #24404e;
+  --el-fill-color-light: #1c3544;
   --el-fill-color-lighter: #243249;
   --el-fill-color-extra-light: #202c42;
   --el-fill-color-blank: transparent;
-  --el-fill-color-dark: #374765;
-  --el-fill-color-darker: #3e5071;
+  --el-fill-color-dark: #294351;
+  --el-fill-color-darker: #385361;
 
   --el-text-color-primary: var(--text-primary);
   --el-text-color-regular: var(--text-regular);
   --el-text-color-secondary: var(--text-secondary);
-  --el-text-color-placeholder: #64748b;
-  --el-text-color-disabled: #475569;
+  --el-text-color-placeholder: #5d7183;
+  --el-text-color-disabled: #4c5f71;
 
   --el-border-color: var(--border-base);
   --el-border-color-light: var(--border-light);
@@ -344,7 +344,7 @@ html.dark {
   /* 通知公告详情抽屉（暗色） */
   --notice-title-color: var(--text-primary);
   --notice-meta-color: var(--text-secondary);
-  --notice-meta-icon-color: #64748b;
+  --notice-meta-icon-color: #5d7183;
   --notice-border-color: var(--border-base);
   --notice-body-bg: var(--el-bg-color-overlay);
   --notice-body-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.04);

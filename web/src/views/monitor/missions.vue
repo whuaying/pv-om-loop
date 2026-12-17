@@ -1,7 +1,7 @@
 <template>
   <div class="app-container pv-page">
-    <pv-page-header title="无人机 / 机器人任务中心" description="自动机巢、航线规划、巡检进度、复飞验证">
-      <template #actions>
+    <pv-page-header more-permission="mission:create" more-label="新建巡检" more-primary title="无人机 / 机器人任务中心" description="自动机巢、航线规划、巡检进度、复飞验证">
+      <template #more>
         <el-button v-hasPermi="['mission:create']" type="primary" @click="station.createMission('inspect', station.targetArray)">
           {{ station.targetArray }} 故障复核飞行
         </el-button>
@@ -20,6 +20,14 @@
           <div class="pv-note">{{ m.drone }} · {{ m.ts }}</div>
           <el-progress class="mission-progress" :percentage="Math.round(m.progress)" :stroke-width="8" :show-text="false" />
           <div class="pv-note">{{ m.result || '任务执行中，实时回传位置与采集状态...' }}</div>
+          <div v-if="m.workOrderId && station.workOrder(m.workOrderId)" class="related">
+            <span>{{ station.workOrder(m.workOrderId).code }} · {{ station.workOrder(m.workOrderId).status }}</span>
+            <el-button type="primary" plain size="small" @click="openWork(m.workOrderId)">返回关联工单 <PvGlyph name="right" /></el-button>
+          </div>
+          <div v-else-if="findings.get(m.id)" class="related">
+            <span>{{ findings.get(m.id).status }}</span>
+            <el-button type="primary" plain size="small" @click="openFinding(m.id)">查看本次诊断 <PvGlyph name="right" /></el-button>
+          </div>
         </div>
       </pv-panel-card>
 
@@ -42,7 +50,24 @@
 <script setup name="Missions">
 import useStationStore from '@/store/modules/station'
 
+import useAppStore from '@/store/modules/app'
 const station = useStationStore()
+const router = useRouter()
+const app = useAppStore()
+const findings = computed(() => new Map(station.defects.filter(d => d.sourceMissionId).map(d => [d.sourceMissionId, d])))
+
+function openFinding(id) {
+  const finding = findings.value.get(id)
+  if (!finding) return
+  station.selectDefect(finding.id)
+  router.push('/diagnosis/ai')
+}
+
+function openWork(id) {
+  station.orderFilter = ''
+  station.selectWO(id)
+  router.push(app.device === 'mobile' ? '/diagnosis/mobile' : '/diagnosis/orders')
+}
 
 // 自动机巢：有飞行中任务时显示目标与进度，否则待命
 const units = computed(() => [
@@ -89,5 +114,10 @@ const units = computed(() => [
   margin-top: var(--space-3);
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-lighter);
+}
+.related {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  padding:9px 12px; margin-top:var(--space-3); gap:var(--space-2); border-radius:var(--radius-md);
+  background:var(--bg-surface-2); color:var(--text-regular); font-size:var(--pv-small)
 }
 </style>

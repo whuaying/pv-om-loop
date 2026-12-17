@@ -2,10 +2,10 @@
   <div :class="classObj" class="app-wrapper" :style="{ '--current-color': theme, '--current-color-light': theme + '1a', '--current-color-dark-bg': theme + '33' }">
     <div v-if="device === 'mobile' && sidebar.opened" class="drawer-bg" @click="handleClickOutside" />
     <sidebar v-if="!sidebar.hide" class="sidebar-container" />
-    <div :class="{ hasTagsView: needTagsView, sidebarHide: sidebar.hide }" class="main-container">
+    <div :class="{ hasTagsView: needTagsView && tabsOpen, sidebarHide: sidebar.hide }" class="main-container">
       <div :class="{ 'fixed-header': fixedHeader }">
-        <navbar @setLayout="setLayout" />
-        <tags-view v-if="needTagsView" />
+        <navbar :tabs-open="tabsOpen" @toggle-tabs="tabsOpen = !tabsOpen" @setLayout="setLayout" />
+        <tags-view v-if="needTagsView" v-show="tabsOpen" />
       </div>
       <app-main />
       <settings ref="settingRef" />
@@ -27,6 +27,8 @@ const theme = computed(() => settingsStore.theme)
 const sidebar = computed(() => useAppStore().sidebar)
 const device = computed(() => useAppStore().device)
 const needTagsView = computed(() => settingsStore.tagsView)
+const tabsOpen = ref(false)
+watch(needTagsView, value => { tabsOpen.value = value })
 const fixedHeader = computed(() => settingsStore.fixedHeader)
 
 // 显示模式（标准/大字/路演）挂在根节点，业务样式据此缩放

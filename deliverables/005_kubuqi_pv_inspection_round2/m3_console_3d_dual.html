@@ -9,7 +9,174 @@
 @media(max-width:1100px){.control{display:flex;flex-wrap:wrap}.control input{flex:1;min-width:80px}}
 @media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}.right{grid-template-columns:1fr 1fr}.bottom{grid-template-columns:1fr}}
 @media(max-width:620px){.app{padding:8px}.top{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.right,.camgrid,.vehicle-list,#tasks{grid-template-columns:1fr}.maptag{display:none}}
-</style></head><body><div class="app">
+</style>
+<style id="pv-sim-style">
+/* Everything except the return switch is scoped to compact mode. */
+#sim-mode {font-size:12px;white-space:nowrap;padding:7px 12px}
+.sim-focus {
+  --bg:#0c141b;--panel:#13212c;--line:#263845;--muted:#9cb0bf;--text:#edf5f8;
+  --green:#61ddc1;--select:#1b403f;--surface:#101e28;
+}
+.sim-focus body {font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+.sim-focus button,.sim-focus .control select {
+  color:#b2c5d2;background:none;border:0;border-radius:7px;font-size:13px;
+  padding:7px 11px;cursor:pointer;white-space:nowrap;
+}
+.sim-focus button:disabled {opacity:.46;cursor:default}
+.sim-focus button:enabled:hover,.sim-focus .control select:hover {background:#203441;color:white}
+.sim-focus button.on,.sim-focus button.on:hover {background:var(--select);color:#7cead0}
+.sim-focus button.anom.on,.sim-focus button.anom.on:hover {background:#3c3223;color:#ffcf86}
+.sim-focus :is(button,select,input,.cam):focus-visible {outline:2px solid #74dccc;outline-offset:2px}
+.sim-focus .app {max-width:1760px;padding:0 clamp(16px,2.4vw,44px) 22px}
+.sim-focus .top {padding:20px 0;margin:0;gap:14px}
+.sim-focus .title {margin-right:auto;padding-left:54px;position:relative}
+.sim-focus .title svg {position:absolute;top:50%;left:0;transform:translateY(-50%);color:var(--green)}
+.sim-focus .title h1 {font-size:20px;letter-spacing:.02em;font-weight:600}
+.sim-focus .title small {display:none}
+.sim-focus .sim-sub {color:var(--muted);font-size:12px;margin-top:2px}
+.sim-focus .live {gap:8px;color:#b6c7d2;font-size:13px}
+.sim-focus .dot {width:7px;height:7px;background:var(--green);box-shadow:0 0 0 4px #183835}
+.sim-focus .badge {color:#eabc74;background:none;border:0;border-radius:0;border-left:1px solid var(--line);margin-left:6px;padding:0 2px 0 14px;font-size:12px}
+.sim-focus #sim-mode {background:var(--panel);color:#d5e6ed}
+.sim-focus #sim-mode:hover {background:var(--line)}
+.sim-focus .banner {margin:10px 0 0}
+.sim-focus .stats {gap:0;margin:20px 0 22px}
+.sim-focus .stat {padding:0 clamp(10px,2vw,38px);border:none;background:none;border-radius:0}
+.sim-focus .stat:first-child {padding-left:0}
+.sim-focus .stat+.stat {border-left:1px solid var(--line)}
+.sim-focus .stat label {font-size:13px}
+.sim-focus .stat strong {display:block;font-size:24px;line-height:1.25;margin-top:4px;font-weight:600}
+.sim-focus .main,.sim-focus .right {gap:clamp(16px,2vw,32px)}
+.sim-focus .box {background:none;border:none;padding:0;min-width:0}
+.sim-focus .boxhead {margin-bottom:12px;min-height:34px}
+.sim-focus .boxhead h2 {font-size:16px;font-weight:600}
+.sim-focus .muted,.sim-focus .note,.sim-focus .status {font-size:12px}
+.sim-focus .mapframe {border-radius:12px;background:#121d24;border:1px solid #22333e;aspect-ratio:1200/790}
+.sim-focus .maptag {border:none;background:#0c151dce;color:#ccdae3;padding:4px 8px;font-size:11px}
+.sim-focus .maplegend {margin-top:10px;gap:6px 14px;font-size:12px}
+.sim-focus .key {width:7px;height:7px;margin-right:5px}
+.sim-focus .viewtabs,.sim-focus .camtoolbar,.sim-focus .jump {gap:2px}
+.sim-focus :is(.viewtabs,.camtoolbar,.jump,.casebar) button {font-size:13px;padding:6px 10px}
+.sim-focus .viewtabs,.sim-focus .camtoolbar {background:var(--surface);border-radius:9px;padding:3px}
+.sim-focus .camtoolbar {width:fit-content;margin:0 0 12px}
+.sim-focus .camtoolbar .sep {margin:0 6px}
+.sim-focus .control {display:flex;align-items:center;gap:8px;margin-top:14px}
+.sim-focus .control select {background:var(--panel)}
+.sim-focus .control input {flex:1;width:auto;min-width:70px;margin-inline:6px}
+.sim-focus input[type="range"] {accent-color:var(--green)}
+.sim-focus .clock {font-size:13px;white-space:nowrap}
+.sim-focus .control button:is(#play,#pause) {background:var(--green);color:var(--bg);font-weight:600;min-width:74px}
+.sim-focus .control button:is(#play,#pause):hover {background:#90edd8}
+.sim-focus .control.is-playing #play,.sim-focus .control:not(.is-playing) #pause {display:none}
+.sim-focus .monitor {gap:16px}
+.sim-focus .camgrid {gap:10px}
+.sim-focus .camgrid.empty {
+  min-height:clamp(154px,21vh,240px);border-radius:12px;background:var(--surface);
+  color:var(--muted);font-size:13px;
+}
+.sim-focus .camgrid.empty #empty::before {
+  content:"";display:block;width:48px;height:48px;margin:0 auto 10px;
+  background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%2373a9ab' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 21l-7-7m21 7 7-7M17 27l-7 7m21-7 7 7M15 12a6 6 0 1 0-6 6m24-6a6 6 0 1 1 6 6M15 36a6 6 0 1 1-6-6m24 6a6 6 0 1 0 6-6'/%3E%3Crect x='16' y='18' width='16' height='12' rx='5'/%3E%3Ccircle cx='24' cy='24' r='2.5'/%3E%3C/svg%3E");
+}
+.sim-focus .cam {border-radius:10px;background:var(--surface);border-color:var(--line)}
+.sim-focus .cam:hover {border-color:var(--green)}
+.sim-focus .camhead,.sim-focus .camfoot {padding:7px 9px}
+.sim-focus #camNote {line-height:1.65;margin-top:10px}
+.sim-focus .jump {margin-top:8px;align-items:center}
+.sim-focus .jump::before {content:"快速定位";font-size:12px;color:var(--muted);margin-right:6px}
+.sim-focus .jump button {color:#86decd}
+.sim-focus #ground {line-height:1.75;border:0;padding:0;margin-top:6px;color:#b4c8d6}
+.sim-focus .fleet {padding-top:10px;border-top:1px solid var(--line);border-radius:0}
+.sim-focus .fleet .boxhead {margin-bottom:2px}
+.sim-focus .unit {padding-block:7px;border:0}
+.sim-focus .unit:nth-child(n+3) {border-top:1px solid #1b2b36}
+.sim-focus .casebar {gap:2px;margin-top:18px;padding:12px 0;border-top:1px solid var(--line)}
+.sim-focus .casebar::before {content:"演练场景";font-size:14px;margin-right:16px;font-weight:600}
+.sim-focus #cfgBtn {margin-left:auto}
+.sim-focus .sim-more {display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid var(--line);padding-top:10px}
+.sim-focus .sim-more button {display:inline-flex;align-items:center;gap:9px}
+.sim-focus .sim-more button::after {content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:translateY(-2px) rotate(45deg)}
+.sim-focus .sim-more button[aria-expanded="true"] {color:var(--green)}
+.sim-focus .sim-more button[aria-expanded="true"]::after {transform:translateY(2px) rotate(225deg)}
+.sim-focus .right,.sim-focus .bottom {margin-top:20px}
+.sim-focus .modalbox {min-width:0;max-height:96dvh;overflow:auto}
+.sim-focus .modalhead {flex-wrap:wrap}
+.sim-focus #cfgModal .modalhead {flex-wrap:nowrap}
+.sim-focus #cfgModal .modalclose {align-self:flex-start}
+.sim-focus .modalclose {font-size:22px;line-height:1}
+@media(min-width:1001px) {
+  .sim-focus .mapframe {width:min(100%,max(430px,calc((100vh - 338px) * 1.519)))}
+}
+@media(max-height:810px) and (min-width:1001px) {
+  .sim-focus .top {padding:12px 0}
+  .sim-focus .stats {margin:14px 0}
+  .sim-focus .stat strong {font-size:21px}
+  .sim-focus .mapframe {width:min(100%,max(380px,calc((100vh - 298px) * 1.519)))}
+  .sim-focus .monitor {gap:10px}
+  .sim-focus .unit {padding-block:4px}
+  .sim-focus .casebar {margin-top:12px}
+}
+@media(max-width:1170px) {
+  .sim-focus .stat {padding-inline:14px}
+  .sim-focus .maplegend {gap:5px 10px;font-size:11px}
+  .sim-focus .camtoolbar button {padding-inline:8px}
+  .sim-focus .camtoolbar .sep {margin:0 2px}
+  .sim-focus .vehicle-list {gap:3px 10px}
+}
+@media(max-width:1000px) {
+  .sim-focus .title {padding-left:43px}
+  .sim-focus .title svg {width:34px}
+  .sim-focus .title h1 {font-size:17px}
+  .sim-focus .top {gap:10px;padding:16px 0}
+  .sim-focus .stats {margin:16px 0}
+  .sim-focus .stat strong {font-size:20px}
+  .sim-focus .stat label {font-size:12px}
+  .sim-focus .stat {padding-inline:10px}
+  .sim-focus .right,.sim-focus #tasks {grid-template-columns:minmax(0,1fr)}
+  .sim-focus .monitor {margin-top:10px}
+}
+@media(max-width:760px) {
+  .sim-focus .top {flex-direction:row;align-items:center}
+  .sim-focus .title {width:100%}
+  .sim-focus .live {margin-right:auto;font-size:12px}
+  .sim-focus .badge {margin-left:0;padding-left:8px}
+  .sim-focus .stats {grid-template-columns:repeat(6,1fr);row-gap:10px}
+  .sim-focus .stat {grid-column:span 2}
+  .sim-focus .stat:nth-child(n+4) {grid-column:span 3}
+  .sim-focus .stat:nth-child(4) {padding-left:0;border-left:0}
+  .sim-focus .stat strong {font-size:18px;margin-top:2px}
+  .sim-focus .stat label {font-size:11px}
+  .sim-focus .casebar::before {width:100%;margin:0 0 6px}
+  .sim-focus #cfgBtn {margin-left:0}
+  .sim-focus .camgrid {grid-template-columns:1fr}
+  .sim-focus .control {flex-wrap:wrap;gap:6px}
+  .sim-focus .modal {padding:10px}
+  .sim-focus .modaltools {gap:2px}
+}
+@media(max-width:540px) {
+  .sim-focus .app {padding-inline:12px}
+  .sim-focus .boxhead h2 {font-size:14px}
+  .sim-focus .boxhead {gap:4px;margin-bottom:8px}
+  .sim-focus .stat {padding-inline:6px}
+  .sim-focus .viewtabs button,.sim-focus .camtoolbar button,.sim-focus .jump button,.sim-focus .casebar button,.sim-focus .modaltools button {padding:7px;font-size:12px}
+  .sim-focus .control input {order:-1;flex:1 0 100%;margin:0}
+  .sim-focus .clock {margin-left:auto}
+  .sim-focus .sim-more button {font-size:12px;padding-inline:7px}
+  .sim-focus .unit:nth-child(2) {border-top:1px solid #1b2b36}
+  .sim-focus .title h1 {font-size:16px}
+  .sim-focus .title {padding-left:37px}
+  .sim-focus .title svg {width:30px}
+  .sim-focus .sim-sub {font-size:11px}
+  .sim-focus .maplegend {font-size:11px;gap:4px 8px}
+}
+@media(max-width:370px) {
+  .sim-focus .title {padding:0}
+  .sim-focus .title svg,.sim-focus .camtoolbar .sep {display:none}
+  .sim-focus .control {gap:3px}
+  .sim-focus .control button,.sim-focus .control select {padding-inline:7px}
+}
+</style>
+</head><body><div class="app">
 <header class="top">
  <div class="title"><h1>库布其空地协同三维双光巡检工作台</h1><small>鄂尔多斯库布其光伏治沙示范 · 统一 ENU · 四级告警与空间拼单 · Three.js 实时三维机载双光</small></div>
  <div class="casebar" role="group" aria-label="异常输入一键演示">
@@ -4708,4 +4875,89 @@ function initReplay(){
 }
 
 initReplay();
-</script></body></html>
+</script>
+<script id="pv-sim-script">
+(() => {
+  const root = document.documentElement;
+  const find = s => document.querySelector(s);
+  const header = find('.top'), cases = find('.casebar'), live = find('.live');
+  const main = find('.main'), tasks = find('.right'), sources = find('.bottom');
+  const control = find('.control'), badge = find('.badge');
+  const switcher = document.createElement('button');
+  switcher.id = 'sim-mode';
+  header.append(switcher);
+
+  const emblem = document.createElement('span');
+  emblem.innerHTML = '<svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16h24l5 15H3zM6 23h28M16 16l-2 15m10-15 2 15M20 31v5m-6 0h12M14 12a6.5 6.5 0 0 1 12 0M20 2v2m-9 1 1.5 1.5M7 11l2 .6M29 5l-1.5 1.5M33 11l-2 .6"/></svg>';
+  const subtitle = document.createElement('div');
+  subtitle.className = 'sim-sub';
+  subtitle.textContent = find('.title small').textContent.split(' · ')[0] + ' · 本地仿真';
+  const more = document.createElement('div');
+  more.className = 'sim-more';
+  const sections = [[tasks,'任务与事件','sim-tasks'],[sources,'三维预览与数据来源','sim-sources']].map(([area,text,id]) => {
+    area.id = id;
+    const button = document.createElement('button');
+    button.textContent = text;
+    button.setAttribute('aria-controls',id);
+    button.setAttribute('aria-expanded','false');
+    button.addEventListener('click',() => {
+      area.hidden = !area.hidden;
+      button.setAttribute('aria-expanded',String(!area.hidden));
+      if(!area.hidden) button.scrollIntoView({block:'start'});
+    });
+    more.append(button);
+    return {area,button};
+  });
+
+  // Keep original elements, event listeners, ids and full accessible labels.
+  const labels = {
+    mapTab:'鸟瞰',orbitTab:'3D 轨道',sceneTab:'渲染图',
+    specDual:'双光',specRgb:'可见光',specThermal:'热红外',pitch60:'斜视 -60°',pitch90:'俯视 -90°',
+    caseBaseline:'正常基线',caseRoadBlock:'封路绕行',caseRework:'驳回重飞',caseStage0:'伪告警拦截',cfgBtn:'参数配置',
+  };
+  const names = Object.entries(labels).map(([id,text])=>[document.getElementById(id),text]);
+  names.push([badge,'边界待核实'],[find('.cams h2'),'机载双光'],[find('.fleet h2'),'机队与拼单']);
+  names.push([find('#camNote'),'可见光与热红外均为三维仿真，热点采用 Ironbow 模拟着色。']);
+  const original = names.map(([el])=>el.textContent);
+  function setCompact(compact) {
+    root.classList.toggle('sim-focus',compact);
+    switcher.textContent = compact ? '完整视图' : '简洁视图';
+    names.forEach(([el,short],i)=>{
+      el.textContent = compact ? short : original[i];
+      if (compact) {
+        el.title = original[i];
+        if(el.tagName==='BUTTON') el.setAttribute('aria-label',short+' · '+original[i]);
+      } else {
+        el.removeAttribute('title');
+        el.removeAttribute('aria-label');
+      }
+    });
+    for(const {area,button} of sections) area.hidden = compact && button.getAttribute('aria-expanded')!=='true';
+    if(compact) {
+      find('.title').append(emblem,subtitle);
+      main.after(cases,more,tasks);
+    } else {
+      live.before(cases);
+      main.append(tasks);
+      more.remove(); emblem.remove(); subtitle.remove();
+    }
+  }
+  switcher.addEventListener('click',()=>setCompact(!root.classList.contains('sim-focus')));
+  cases.addEventListener('click',event=>{
+    if(!root.classList.contains('sim-focus') || !event.target.matches('button[id^="case"]')) return;
+    const banner = find('#caseBanner');
+    if(!banner.hidden && banner.getBoundingClientRect().top<0) banner.scrollIntoView({block:'start'});
+  });
+  // Draw already updates this status after every seek, pause and natural stop.
+  function syncPlayback() {
+    if (control.classList.contains('is-playing')===playing) return;
+    const restoreFocus = document.activeElement===find(playing?'#play':'#pause');
+    control.classList.toggle('is-playing',playing);
+    if(restoreFocus && root.classList.contains('sim-focus')) find(playing?'#pause':'#play').focus({preventScroll:true});
+  }
+  new MutationObserver(syncPlayback).observe(find('#runState'),{childList:true});
+  setCompact(true);
+  syncPlayback();
+})();
+</script>
+</body></html>

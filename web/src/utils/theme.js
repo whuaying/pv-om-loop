@@ -4,7 +4,7 @@ export function handleThemeStyle(theme) {
   const primary = isDark ? softenPrimaryForDark(theme) : theme
   document.documentElement.style.setProperty('--el-color-primary', primary)
   for (let i = 1; i <= 9; i++) {
-    document.documentElement.style.setProperty(`--el-color-primary-light-${i}`, `${getLightColor(primary, i / 10)}`)
+    document.documentElement.style.setProperty(`--el-color-primary-light-${i}`, `${isDark ? mixHexColors(primary, '#122632', i/10) : getLightColor(primary, i / 10)}`)
   }
   for (let i = 1; i <= 9; i++) {
     document.documentElement.style.setProperty(`--el-color-primary-dark-${i}`, `${getDarkColor(primary, i / 10)}`)
@@ -21,7 +21,7 @@ export function mixHexColors(fg, bg, t) {
 
 /** 暗色模式下柔化主题色 */
 export function softenPrimaryForDark(theme) {
-  return mixHexColors(theme, '#2d3036', 0.34)
+  return mixHexColors(theme, '#b7fff0', 0.49)
 }
 
 // hex颜色转rgb颜色
