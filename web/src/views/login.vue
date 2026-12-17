@@ -80,7 +80,7 @@ import Cookies from 'js-cookie'
 import { getCodeImg, getInfo } from '@/api/auth'
 import useUserStore from '@/store/modules/user'
 import defaultSettings from '@/settings'
-import logo from '@/assets/logo/pvom.svg'
+import logo from '@/assets/logo/solar.svg'
 import { errorMessage } from '@/utils/request'
 
 const title = import.meta.env.VITE_APP_TITLE

@@ -1,7 +1,8 @@
 <template>
   <div class="app-container pv-page">
-    <pv-page-header title="AI 缺陷诊断与组件定位" description="按可用证据初筛 · 模拟巡检与外部判读">
-      <template #actions>
+    <FlightStrip />
+    <pv-page-header more-permission="sim:trigger" more-label="模拟样本" title="AI 缺陷诊断与组件定位" description="按可用证据初筛 · 模拟巡检与外部判读">
+      <template #more>
         <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="station.trigger('fuse')">注入断路样本</el-button>
         <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('dust')">注入积灰样本</el-button>
       </template>
@@ -91,6 +92,7 @@
 </template>
 
 <script setup name="Ai">
+import FlightStrip from '@/components/FlightStrip.vue'
 import FusionPanel from '@/components/FusionPanel.vue'
 import useStationStore from '@/store/modules/station'
 import useUserStore from '@/store/modules/user'

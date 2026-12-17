@@ -335,16 +335,21 @@ class EcFetchTest(unittest.TestCase):
         wx.clear()
         server.reset_state()
         self._saved = wx.ec_status()
+        self._prev_site = wx.site()
+        self._prev_url = server.admin.setting("weather.ecUrl")
 
     def tearDown(self):
         wx.STATE["ec"] = {"status": "never", "error": "", "fetchedAt": "", "data": None}
-        server.admin.save_configs([{"key": "weather.source", "value": "sim"}], {})
+        server.admin.save_configs([{"key": "weather.source", "value": "sim"},
+            {"key":"weather.lat","value":self._prev_site[0]}, {"key":"weather.lon","value":self._prev_site[1]},
+            {"key":"weather.ecUrl","value":self._prev_url}], {})
         server.reset_state()
 
     def _switch_ec(self, url):
         server.admin.save_configs([
             {"key": "weather.source", "value": "ec"},
             {"key": "weather.ecUrl", "value": url},
+            {"key":"weather.lat", "value":40.0}, {"key":"weather.lon","value":109.0},
         ], {})
 
     def test_ec_success_and_live_view(self):
@@ -383,7 +388,7 @@ class EcFetchTest(unittest.TestCase):
             self.assertIn("EC 不可用", data["note"])
             # 写入一份"新鲜"缓存后再次失败 → 继续用缓存（status=cache）
             from datetime import datetime, timezone as _tz
-            wx.STATE["ec"] = {"status": "ok", "error": "", "fetchedAt": wx.fmt_z(datetime.now(_tz.utc) - timedelta(hours=1)), "data": FIXTURE}
+            wx.STATE["ec"] = {"status": "ok", "error": "", "fetchedAt": wx.fmt_z(datetime.now(_tz.utc) - timedelta(hours=1)), "data": dict(FIXTURE,pvomMeta={"requestKey":wx._ec_key()})}
             st2 = wx.refresh_ec()
             self.assertEqual(st2["status"], "cache")
             data2 = wx.series()
@@ -395,7 +400,7 @@ class EcFetchTest(unittest.TestCase):
         self._switch_ec(f"http://127.0.0.1:{self.http.server_port}/v1/forecast")
         from datetime import datetime, timezone
         old = wx.fmt_z(datetime.now(timezone.utc) - timedelta(hours=13))
-        wx.STATE["ec"] = {"status": "ok", "error": "", "fetchedAt": old, "data": FIXTURE}
+        wx.STATE["ec"] = {"status": "ok", "error": "", "fetchedAt": old, "data": dict(FIXTURE,pvomMeta={"requestKey":wx._ec_key()})}
         data = wx.series()
         self.assertEqual(data["source"], "sim")
         self.assertEqual(data["status"], "fallback")

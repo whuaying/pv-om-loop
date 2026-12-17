@@ -1,6 +1,7 @@
 <template>
   <div class="app-container pv-page pv-decision">
-    <pv-page-header title="智能巡检决策" :description="`工程档案：${station.station.project?.projectName || station.station.baseName} · 总装机 ${station.station.project?.totalCapacityMw || '—'} MW；下方仅为 ${station.kpi.capacityMw} MW 光伏演示模型排程，不代表工程实绩。`">
+    <FlightStrip />
+    <pv-page-header title="智能巡检决策" description="六方阵模拟排程 · 提交前核对航线、气象与证据要求">
       <template #actions>
         <el-button @click="load">重新加载</el-button>
         <el-button @click="router.push('/inspection/missions')">巡检任务 →</el-button>
@@ -88,6 +89,7 @@
 </template>
 
 <script setup name="Decision">
+import FlightStrip from '@/components/FlightStrip.vue'
 import SiteTerrain from '@/components/SiteTerrain.vue'
 import PlanCosts from '@/components/PlanCosts.vue'
 import { post } from '@/utils/request'

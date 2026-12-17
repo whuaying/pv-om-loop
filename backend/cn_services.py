@@ -129,10 +129,16 @@ def _read_cache():
         return {}
 
 
-def _write_cache(provider, payload):
+def _cache_identity(provider, lat, lon):
+    import hashlib
+    key = (provider, round(lat, 5), round(lon, 5), _base(provider), os.getenv("PVOM_AMAP_ADCODE", "150600"))
+    return hashlib.sha256(repr(key).encode()).hexdigest()
+
+
+def _write_cache(provider, payload, identity):
     try:
         data = _read_cache()
-        data[provider] = {"ts": time.time(), "fetchedAt": _iso(_now()), "payload": payload}
+        data[provider] = {"identity": identity, "ts": time.time(), "fetchedAt": _iso(_now()), "payload": payload}
         CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
         CACHE_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     except Exception:
@@ -328,8 +334,13 @@ def get_provider(provider, allow_fetch=False, force=False, lat=None, lon=None):
                          "config", "config",
                          "已填和风 API KEY，但缺少控制台“设置”分配的专属 API Host；请将其填入 PVOM_QWEATHER_BASE。旧公共地址会返回 Invalid Host。",
                          configured)
+    if lat is None or lon is None:
+        lat, lon = _site()
+    identity = _cache_identity(provider, lat, lon)
     cached = _read_cache().get(provider)
-    fresh = bool(cached and time.time() - float(cached.get("ts", 0)) < CACHE_TTL_SEC)
+    if not isinstance(cached, dict) or cached.get("identity") != identity:
+        cached = None
+    fresh = bool(cached and 0 <= time.time() - float(cached.get("ts", 0)) < CACHE_TTL_SEC)
     if mode == "sample":
         return _decorate(provider, normalize(provider, _sample_payload(provider)),
                          "sample", "sample", "PVOM_CN_MODE=sample：使用内置样例（非实时），不联网。",
@@ -357,7 +368,7 @@ def get_provider(provider, allow_fetch=False, force=False, lat=None, lon=None):
             _STATE["lastFetchTry"] = time.time()
         raw = _fetch(provider, lat, lon)
         data = normalize(provider, raw)
-        _write_cache(provider, raw)
+        _write_cache(provider, raw, identity)
         with _LOCK:
             _STATE["error"] = ""
         return _decorate(provider, data, provider, "ok", "在线获取成功并已缓存。", configured, cache="miss")
@@ -389,6 +400,7 @@ def summary(allow_fetch=False, force=False):
     items = {p: get_provider(p, allow_fetch=allow_fetch, force=force) for p in PROVIDERS}
     configured = [p for p in PROVIDERS if _key(p)]
     return {
+        "requestedSite": list(_site()),
         "mode": _mode(),
         "providers": items,
         "configuredProviders": configured,

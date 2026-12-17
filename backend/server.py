@@ -1143,7 +1143,7 @@ def commit_plan(payload):
             if next(j for j in plan["jobs"] if j["id"]==route["jobId"])["scenario"]=="survey":
                 m.update(scenario=None,alarmId=None)
             m.update(planId=plan["planId"],jobId=route["jobId"],droneId=route["droneId"],
-                     routeIndex=index,duration=math.ceil((route["endSec"]-route["startSec"])/10),
+                     routeIndex=index,flightRoute=copy.deepcopy(route),duration=math.ceil((route["endSec"]-route["startSec"])/10),
                      coverage=dict(requiredAreaM2=next((a["sizeM"][0]*a["sizeM"][1] for a in decision.context(STATE)["site"]["arrays"] if a["id"]==route["arrayId"]),None),
                                    footprints=[],validAreaM2=0,validCoveragePct=0,qualityStatus="待影像验收",missedAreaM2=None))
             plan["missionIds"].append(m["id"])
@@ -1191,6 +1191,8 @@ def create_mission(payload: dict, internal=False):
         "result": "",
         "workOrderId": work_order_id,
     }
+    if mtype in ("inspect", "verify"):
+        mission["droneId"] = next((k for k,v in decision.FLEET.items() if v==device), None)
     # 气象暂缓：任务照常创建但冻结进度，条件恢复自动继续（不打断演示闭环）
     weather_hold = weather_mod.hold_reason(mtype)
     if weather_hold:
@@ -1414,9 +1416,15 @@ def advance_missions():
         if m.get("planId") and any(other.get("planId")==m["planId"] and other["drone"]==m["drone"]
                 and other["routeIndex"]<m["routeIndex"] and other["status"]!="completed" for other in STATE["missions"]):
             continue
+        if m["status"] in ("排队中","飞行中","执行中") and not m.get("weatherHold"):
+            hold = weather_mod.hold_reason(m["type"])
+            if hold:
+                m["weatherHold"] = hold
+                changed = True
         if m.get("weatherHold"):
             hold = weather_mod.hold_reason(m["type"])
             if hold:
+                busy.add(m["drone"])
                 continue  # 气象条件仍不满足，冻结进度
             m.pop("weatherHold", None)
             add_event(f"气象条件恢复，任务 {m['id']} 继续执行。", "mission")
@@ -1888,6 +1896,7 @@ admin.sync_env_accounts(ROLES)
 WEB_DIST = BASE_DIR / "web" / "dist"
 # V4.6：独立仿真包（pv_inspection_sim）产出的离线三维工作台，以只读静态入口暴露，不复制工作台（8/4 MB，内嵌 gzip GLB + WebP）进 web/dist
 SIM_CONSOLE_FILES = {
+    "/sim/command": BASE_DIR / "deliverables" / "command-v49.html",
     "/sim/real-station": BASE_DIR / "deliverables" / "007_kubuqi_real_station_layout" / "m3_real_station_console_3d_dual.html",
     "/sim/baseline": BASE_DIR / "deliverables" / "005_kubuqi_pv_inspection_round2" / "m3_console_3d_dual.html",
 }
@@ -1968,7 +1977,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
-    server_version = "PVOMDemo/4.4"
+    server_version = "PVOMDemo/4.9"
 
     def log_message(self, fmt, *args):
         return
@@ -2065,6 +2074,10 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/photo/"):
                 with LOCK: photo=DB.get_meta("photo:"+path.split("/")[-1])
                 return self._json({"code":0,"data":photo})
+            if path == "/api/command/environment":
+                import command_center
+                refresh = parse_qs(parsed.query).get("refresh") == ["1"]
+                return self._json({"code":0,"data":command_center.snapshot(refresh)})
             if path == "/api/remote/ndvi":
                 with LOCK:
                     data = remote_sensing_mod.load_cache()
@@ -2090,7 +2103,9 @@ class Handler(BaseHTTPRequestHandler):
                 data = air_quality_mod.latest(allow_fetch=True, force=(query.get("refresh") == "1"))
                 return self._json({"code": 0, "data": data})
             if path == "/api/reference-data":
-                return self._json({"code": 0, "data": reference_data_mod.summary()})
+                with LOCK:
+                    reference = reference_data_mod.summary()
+                return self._json({"code": 0, "data": reference})
             if path == "/api/cdse/health":
                 query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
                 return self._json({"code": 0, "data": cdse_mod.summary(check=(query.get("refresh") == "1"))})
@@ -2129,7 +2144,7 @@ class Handler(BaseHTTPRequestHandler):
             # ---- 静态资源：/ 为新前端（未构建时回退旧版），/legacy/ 为旧版原生前端 ----
             if path == "/sim":
                 self.send_response(302)
-                self.send_header("Location", "/sim/real-station")
+                self.send_header("Location", "/sim/command")
                 self.end_headers()
                 return
             if path in SIM_CONSOLE_FILES:
@@ -2163,6 +2178,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._web_file(WEB_DIST / "index.html", "text/html; charset=utf-8")
                     return
             self.send_error(404)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return  # browser navigation cancelled an in-flight read
         except Exception as exc:
             self._json({"code": 500, "message": repr(exc)}, 500)
 

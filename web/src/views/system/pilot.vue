@@ -1,9 +1,11 @@
 <template>
   <div class="app-container pv-page">
-    <pv-page-header title="数据接入与诊断回放" description="隔离分析 · 导入数据不会直接触发派单或设备操作">
+    <pv-page-header more-permission="pilot:replay" title="数据接入与诊断回放" description="隔离分析 · 导入数据不会直接触发派单或设备操作">
       <template #actions>
         <el-button v-hasPermi="['pilot:replay']" type="primary" @click="run('sample')">加载示例</el-button>
         <el-button v-hasPermi="['pilot:replay']" @click="run('sample-low')">低辐照示例</el-button>
+      </template>
+      <template #more>
         <el-upload
           v-hasPermi="['pilot:replay']"
           class="pilot-upload"

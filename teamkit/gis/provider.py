@@ -7,9 +7,18 @@ from pathlib import Path
 _CACHE = Path(__file__).resolve().parents[2] / "data" / "remote" / "ndvi-latest.json"
 
 
-def _load_cache():
+def _load_cache(site):
     try:
         data = _json_loads(_CACHE.read_text(encoding="utf-8"))
+        from datetime import datetime, timezone
+        age = (datetime.now(timezone.utc)-datetime.fromisoformat(data["datetime"].replace('Z','+00:00'))).total_seconds()
+        if not (0 <= age <= 30*86400 and site.get('siteId') and data.get('siteId')==site['siteId']
+                and data.get('assetMappingVerified') is True):
+            return None
+        lon,lat=site["originLonLat"]
+        west,south,east,north=data["bbox"]
+        if not west<=lon<=east or not south<=lat<=north:
+            return None
         if data.get("source") == "satellite" and isinstance(data.get("arrays"), list):
             return data
     except Exception:
@@ -19,7 +28,8 @@ def _load_cache():
 
 def build(site):
     lon, lat = site["originLonLat"]
-    stats = {a["arrayId"]: a for a in (_load_cache() or {}).get("arrays", [])}
+    cache = _load_cache(site)
+    stats = {a["arrayId"]: a for a in (cache or {}).get("arrays", [])}
     features = []
     for a in site["arrays"]:
         x, y, _ = a["center"]
@@ -38,7 +48,6 @@ def build(site):
                          review=a["id"]=="A06")
         features.append(dict(type="Feature", geometry=dict(type="Polygon", coordinates=[ring]),
                              properties=props))
-    cache = _load_cache()
     if cache:
         return dict(source="satellite", observedAt=cache["datetime"], revision=cache.get("processingVersion", "sat"),
                     sceneId=cache.get("sceneId"), cloudCover=cache.get("cloudCover"),

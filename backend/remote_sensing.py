@@ -79,7 +79,15 @@ def load_cache():
         except ValueError:
             pass
         data["ageDays"] = round(age_days, 1) if age_days is not None else None
-        data["stale"] = bool(age_days is None or age_days > 30)
+        data["stale"] = bool(age_days is None or not 0 <= age_days <= 30)
+        import weather
+        lat, lon = weather.site()
+        box = data.get("bbox") or []
+        match = len(box)==4 and box[0]<=lon<=box[2] and box[1]<=lat<=box[3]
+        data["siteMatch"] = match
+        data["overlayAllowed"] = bool(match and not data["stale"] and data.get("siteId") == "KQ-SIM"
+                                      and data.get("assetMappingVerified") is True)
+        data["overlayReason"] = ("异地参考区，已隔离" if not match else "时效或资产映射待核") if not data["overlayAllowed"] else ""
         data["overviewUrl"] = "/api/remote/overview.png" if OVERVIEW_FILE.is_file() else None
         return data
     except Exception:

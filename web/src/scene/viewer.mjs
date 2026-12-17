@@ -43,10 +43,10 @@ export async function mount(container, options = {}) {
   scene.fog = new THREE.Fog(scene.background, 1200, 2600)
 
   const camera = new THREE.PerspectiveCamera(55, width / height, 1, 4000)
-  camera.position.set(-260, 240, 420)
+  camera.position.set(260, 370, 135)
 
   const controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.set(300, 0, -160)
+  controls.target.set(300, 0, -157)
   controls.enableDamping = true
   controls.maxPolarAngle = Math.PI / 2.05
   controls.minDistance = 60
@@ -67,13 +67,60 @@ export async function mount(container, options = {}) {
 
   const site = await loadModel(options.modelUrl)
   scene.add(site)
+  // Use the same ENU extents as the map. Geometry here represents rows, not measured modules.
+  const fields=options.site?.arrays || []
+
+  function badge(text,color,w=38) {
+    const canvas=document.createElement('canvas')
+    canvas.width=192; canvas.height=72
+    const c=canvas.getContext('2d')
+    c.fillStyle=color;c.beginPath();c.roundRect(2,2,188,68,18);c.fill()
+    c.font='600 46px Segoe UI';c.fillStyle='white';c.textAlign='center';c.fillText(text,96,52)
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace
+    const tag=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,transparent:true}))
+    tag.scale.set(w,w*.375,1);tag.renderOrder=5
+    return tag
+  }
+  if(fields.length){
+    site.traverse(o=>{if(o.material?.name==='panel'||o.material?.name==='frame')o.visible=false})
+    const rows=10,columns=24
+    const cv=document.createElement('canvas');cv.width=256;cv.height=192
+    const c=cv.getContext('2d');c.fillStyle='#153d68';c.fillRect(0,0,256,192)
+    c.strokeStyle='#7596af';c.lineWidth=2
+    for(let i=0;i<=12;i++){c.beginPath();c.moveTo(256*i/12,0);c.lineTo(256*i/12,192);c.stroke()}
+    for(let j=0;j<=8;j++){c.beginPath();c.moveTo(0,24*j);c.lineTo(256,24*j);c.stroke()}
+    c.strokeStyle='#c2d7df';c.lineWidth=5;c.strokeRect(0,0,256,192)
+    const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4
+    const panels=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({map,roughness:.5}),fields.length*rows*columns)
+    const feet=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x677986}),panels.count)
+    const obj=new THREE.Object3D();let n=0
+    for(const a of fields){
+      const [x,y,z]=a.center,[w,h]=a.sizeM
+      const tag=badge(a.id,'#113448dc',43);tag.position.set(x,z+12,-y);scene.add(tag)
+      for(let j=0;j<rows;j++)for(let i=0;i<columns;i++){
+        const east=x+((i+.5)/columns-.5)*w,north=y+((j+.5)/rows-.5)*h
+        obj.position.set(east,z+4.4,-north);obj.rotation.x=.48
+        obj.scale.set(w/columns*.976,.18,h/rows*.69);obj.updateMatrix();panels.setMatrixAt(n,obj.matrix)
+        obj.rotation.x=0;obj.position.y=z+1.3;obj.scale.set(.32,6,.32);obj.updateMatrix();feet.setMatrixAt(n++,obj.matrix)
+      }
+    }
+    scene.add(panels,feet)
+  }
+  function fit(){
+    const distance=Math.max(468,365/(camera.aspect*Math.tan(camera.fov*Math.PI/360))+144)
+    camera.position.copy(controls.target).add(new THREE.Vector3(-.16,.84,.6).normalize().multiplyScalar(distance))
+    controls.update()
+  }
+  fit()
 
   const droneTemplate = await loadModel(options.droneUrl)
   const drones = new Map()
   for (const id of ['U01', 'U02']) {
     const d = droneTemplate.clone(true)
     d.name = id
-    d.scale.setScalar(6)
+    d.scale.setScalar(9)
+    const tag=badge(id,id==='U01'?'#145cb8':'#aa4617',4.2)
+    tag.position.y=2.15;d.add(tag)
     d.visible = false
     scene.add(d)
     drones.set(id, d)
@@ -83,6 +130,7 @@ export async function mount(container, options = {}) {
   scene.add(routeGroup)
 
   function drawRoutes(routes) {
+    routeGroup.children.forEach(line=>{line.geometry.dispose();line.material.dispose()})
     routeGroup.clear()
     for (const r of routes || []) {
       const pts = r.points.map(p => new THREE.Vector3(p.enu[0], p.enu[2], -p.enu[1]))
@@ -101,15 +149,15 @@ export async function mount(container, options = {}) {
 
   /** 无人机位置：states = scene/geometry.js droneStates() 的输出 */
   function update(states) {
-    for (const s of states || []) {
+    for (const d of drones.values()) d.visible=false
+    for (const s of [...(states || [])].sort((a,b)=>Number(a.active)-Number(b.active))) {
       const d = drones.get(s.droneId)
       if (!d) continue
       d.visible = true
       d.position.set(s.xyz[0], s.xyz[1], s.xyz[2])
       // 机头朝向：与移动方向一致的近似——直接面向下一采样点，演示足够
       if (s.active) d.rotation.y = Math.atan2(-(s.enu[1] - (s.prevN ?? s.enu[1])) || 0.0001, s.enu[0] - (s.prevE ?? s.enu[0]))
-      s.prevE = s.enu[0]
-      s.prevN = s.enu[1]
+
     }
   }
 
@@ -148,6 +196,7 @@ export async function mount(container, options = {}) {
       cancelAnimationFrame(raf)
       resizeObserver.disconnect()
       controls.dispose()
+      scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
       renderer.dispose()
       routeGroup.clear()
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement)

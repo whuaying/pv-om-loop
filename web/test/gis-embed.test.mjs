@@ -17,7 +17,7 @@ const consolePy = read(repoRoot, 'pv_inspection_sim/airground/console.py')
 
 test('GIS page embeds dual-light console as a first-class view', () => {
   assert.match(gisVue, /label: '三维双光巡检'/)
-  assert.match(gisVue, /dualSrc = '\/sim\/real-station\?embed=1'/)
+  assert.match(gisVue, /dualSrc = '\/sim\/command\?embed=1'/)
   assert.match(gisVue, /<iframe[\s\S]*?:src="dualSrc"/)
   assert.match(gisVue, /:class="\{ 'is-full': dualFull \}"/)
   assert.match(gisVue, /query\.view === 'dual' \? 'dual' : 'gis'/)

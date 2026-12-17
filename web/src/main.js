@@ -34,6 +34,7 @@ import AppEmptyState from '@/components/App/AppEmptyState.vue'
 import PvPageHeader from '@/components/Pv/PageHeader.vue'
 import PvPanelCard from '@/components/Pv/PanelCard.vue'
 import PvStatusTag from '@/components/Pv/StatusTag.vue'
+import PvGlyph from '@/components/Pv/Glyph.vue'
 import PvKpiCard from '@/components/Pv/KpiCard.vue'
 import PvEChart from '@/components/Pv/EChart.vue'
 import PvSiteMap from '@/components/Pv/SiteMap.vue'
@@ -61,6 +62,7 @@ app.component('AppEmptyState', AppEmptyState)
 app.component('PvPageHeader', PvPageHeader)
 app.component('PvPanelCard', PvPanelCard)
 app.component('PvStatusTag', PvStatusTag)
+app.component('PvGlyph', PvGlyph)
 app.component('PvKpiCard', PvKpiCard)
 app.component('PvEChart', PvEChart)
 app.component('PvSiteMap', PvSiteMap)

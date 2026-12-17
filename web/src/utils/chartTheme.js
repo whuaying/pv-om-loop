@@ -7,22 +7,22 @@ const PALETTES = {
     axis: '#cbd5e1',
     line: '#e8eef5',
     tooltipBg: '#ffffff',
-    series: ['#2563eb', '#0e7490', '#f59e0b', '#16a34a', '#dc2626', '#7c3aed', '#64748b']
+    series: ['#0c9087', '#4674af', '#dc912b', '#16a34a', '#dc2626', '#7c3aed', '#64748b']
   },
   dark: {
     text: '#94a3b8',
     axis: '#3e5071',
-    line: '#31405e',
-    tooltipBg: '#1f2c44',
-    series: ['#60a5fa', '#22d3ee', '#fbbf24', '#4ade80', '#f87171', '#a78bfa', '#94a3b8']
+    line: '#2a414c',
+    tooltipBg: '#152c38',
+    series: ['#4ad3bd', '#7fb6ef', '#fbbf24', '#4ade80', '#f87171', '#a78bfa', '#94a3b8']
   }
 }
 
 const STATUS_COLORS = {
-  danger: ['#ef4444', '#f97316'],
-  warning: ['#f59e0b', '#fbbf24'],
+  danger: ['#da4752', '#f97316'],
+  warning: ['#dc912b', '#fbbf24'],
   success: ['#16a34a', '#22c55e'],
-  info: ['#2563eb', '#38bdf8']
+  info: ['#0c9087', '#38bdf8']
 }
 
 /** 在组件的 computed 中使用，主题切换时图表配色自动更新 */

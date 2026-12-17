@@ -304,7 +304,7 @@ def observe(t=None):
     obs["visibilityKm"] = round(max(0.05, obs["visibilityKm"]), 2)
     obs["precipRateMmH"] = round(max(0.0, obs["precipRateMmH"]), 2)
     obs["windDirDeg"] = int(obs["windDirDeg"] % 360)
-    obs["windDirText"] = _dir_text(obs["windDirDeg"])
+    obs["windDirText"] = _dir_text(obs["windDirDeg"]) if obs["windDirDeg"] is not None else "—"
     obs["tsUtc"] = fmt_z(t)
     obs["ts"] = fmt_local(t)
     obs["source"] = "sim"
@@ -324,11 +324,46 @@ def _ec_age():
     return (datetime.now(timezone.utc) - fetched).total_seconds()
 
 
+def _ec_guard(data):
+    """Match model grid and time range to the active station, including replay."""
+    try:
+        lat, lon = site()
+        grid_lat, grid_lon = float(data['latitude']), float(data['longitude'])
+        # Half-cell allowance for a 0.25 degree product plus rounding/terrain selection.
+        if not (abs(grid_lat - lat) <= .26 and abs(grid_lon - lon) <= .26):
+            return 'EC 格点不在本站范围'
+        meta = data.get('pvomMeta') or {}
+        if meta and meta.get('requestKey') != _ec_key():
+            return 'EC 站点、模型或服务已变更'
+        if data.get('utc_offset_seconds', 0) != 0:
+            return 'EC 时间基准不符'
+        hourly = data['hourly']
+        times = hourly['time']
+        start, last = parse_utc(times[0]), parse_utc(times[-1])
+        t = now_utc()
+        if not start <= t < last + timedelta(hours=1):
+            return 'EC 序列未覆盖当前时刻'
+        i = int((t-start).total_seconds()//3600)
+        if parse_utc(times[i]) != start + timedelta(hours=i):
+            return 'EC 时间序列不连续'
+        if not all(isinstance(hourly[k][i], (float, int)) and math.isfinite(hourly[k][i])
+                   for k in ('wind_speed_10m','temperature_2m','shortwave_radiation')):
+            return 'EC 当前时段缺测'
+    except (TypeError, IndexError, KeyError, ValueError, OverflowError):
+        return 'EC 缺少可核对的时空信息'
+    return ''
+
+
+def _ec_key(url=None):
+    import hashlib
+    return hashlib.sha256((url or _ec_url()[0]).encode()).hexdigest()
+
+
 def _ec_usable():
     if not isinstance(STATE["ec"].get("data"), dict):
         return False
     age = _ec_age()
-    return age is not None and age <= EC_STALE_SEC
+    return age is not None and 0 <= age <= EC_STALE_SEC and not _ec_guard(STATE["ec"]["data"])
 
 
 def _ec_reason():
@@ -382,6 +417,10 @@ def load_ec_cache():
             ft = parse_utc(fetched)
             if ft:
                 age_ok = (datetime.now(timezone.utc) - ft).total_seconds() <= EC_STALE_SEC
+            reason = _ec_guard(payload) if payload.get("pvomMeta", {}).get("requestKey") else "旧 EC 缓存未绑定本站"
+            if reason:
+                STATE["ec"] = {"status":"rejected", "error":reason, "fetchedAt":fetched,"data":None}
+                return
             STATE["ec"] = {"status": "ok" if age_ok else "stale", "error": "", "fetchedAt": fetched, "data": payload}
     except Exception:
         pass
@@ -393,7 +432,11 @@ def refresh_ec():
     err, payload = "", None
     for attempt in (1, 2):
         try:
-            payload = _ec_fetch_once(url)
+            candidate = _ec_fetch_once(url)
+            candidate["pvomMeta"] = {"requestKey": _ec_key(url)}
+            err = _ec_guard(candidate)
+            if not err:
+                payload = candidate
             break
         except Exception as exc:
             err = repr(exc)
@@ -406,7 +449,7 @@ def refresh_ec():
                 "fetchedAt": fmt_z(fetched),
                 "issuedAt": fmt_z(_ec_issued_at(fetched)),
                 "issuedAtNote": "按 ECMWF 6 小时发布周期推算（Open-Meteo 不返回起报时间）",
-                "url": url,
+                "requestKey": _ec_key(url),
                 "model": model,
             }
             try:
@@ -483,9 +526,9 @@ def _ec_live(t):
             v = arr[-1]
             return v if isinstance(v, (int, float)) else None
         a, b = arr[idx], arr[idx + 1]
-        if not isinstance(a, (int, float)):
-            return b if isinstance(b, (int, float)) else None
-        if not isinstance(b, (int, float)) or not interp:
+        if not isinstance(a, (int, float)) or not math.isfinite(a):
+            return None
+        if not isinstance(b, (int, float)) or not math.isfinite(b) or not interp:
             return a
         return a + (b - a) * pos_frac
 
@@ -495,30 +538,32 @@ def _ec_live(t):
     gust = val("wind_gusts_10m")
     vis_m = val("visibility")
     code = val("weather_code", interp=False)
+    rain = val('precipitation', interp=False)
     obs = {
         "irradiance": round(max(0.0, ghi or 0.0), 1),
         "temperature": round(temp, 1) if temp is not None else None,
         "moduleTempC": round(temp + (ghi or 0.0) * 0.028 - max(0.0, (wind or 0.0) - 2.0) * 0.35, 1) if temp is not None else None,
         "windSpeed": round(wind, 1) if wind is not None else None,
-        "gustMs": round(max(gust or 0.0, wind or 0.0), 1) if wind is not None else None,
+        "gustMs": round(max(gust, wind), 1) if gust is not None and wind is not None else None,
         "humidity": round(val("relative_humidity_2m")) if val("relative_humidity_2m") is not None else None,
         "pressureHPa": None,
         "visibilityKm": round(max(0.05, vis_m / 1000.0), 2) if isinstance(vis_m, (int, float)) else None,
-        "precipRateMmH": round(max(0.0, val("precipitation", interp=False) or 0.0), 2),
-        "windDirDeg": int(val("wind_direction_10m", interp=False) or 0),
-        "code": int(code or 0),
-        "condition": _WMO.get(int(code or 0), "—"),
+        "precipRateMmH": round(max(0.0, rain), 2) if rain is not None else None,
+        "cloudCoverPct": val("cloud_cover"),
+        "windDirDeg": val("wind_direction_10m", interp=False),
+        "code": code,
+        "condition": _WMO.get(code, "—"),
         "tsUtc": fmt_z(t),
         "ts": fmt_local(t),
         "source": "ec",
         "status": "ok",
     }
-    if obs["temperature"] is not None:
+    if obs["gustMs"] is not None and obs["windSpeed"] is not None:
         obs["gustMs"] = max(obs["gustMs"], obs["windSpeed"])
     pres = val("surface_pressure")
     if pres is not None:
         obs["pressureHPa"] = round(pres, 1)
-    obs["windDirText"] = _dir_text(obs["windDirDeg"])
+    obs["windDirText"] = _dir_text(obs["windDirDeg"]) if obs["windDirDeg"] is not None else "—"
     return obs
 
 
@@ -577,6 +622,10 @@ def operational(t=None):
     rlim = float(_setting("weather.flightRain", 0.1))
     vlim = float(_setting("weather.flightVis", 1))
     flight, clean = [], []
+    if _ec_mode() and (cur.get("source") != "ec" or any(cur.get(k) is None for k in
+            ("windSpeed","gustMs","precipRateMmH","visibilityKm"))):
+        flight.append("天气缺测或数据已过期，等待复核")
+        clean.append("天气缺测或数据已过期，等待复核")
     if (cur.get("windSpeed") or 0) > wlim:
         flight.append(f"平均风速 {cur['windSpeed']} m/s 超上限 {wlim:g}")
     if (cur.get("gustMs") or 0) > glim:
@@ -598,6 +647,9 @@ def operational(t=None):
         s = _obs_at(ts)
         f_ok = not _flight_block(s, wlim, glim, rlim, vlim)
         c_ok = not _clean_block(s)
+        if _ec_mode() and (s.get("source") != "ec" or s.get("status") != "ok"
+                           or any(s.get(k) is None for k in ("windSpeed","gustMs","precipRateMmH","visibilityKm"))):
+            f_ok = c_ok = False
         if h < 24:
             windows24.append({"ts": fmt_z(ts), "local": fmt_local(ts)[5:16],
                               "flightOk": f_ok, "cleaningOk": c_ok})
@@ -847,7 +899,7 @@ def _publish_key():
     t = now_utc()
     procs = json.dumps([(p["kind"], p["start"], p["end"]) for p in STATE["processes"]])
     return "|".join([bucket(t).strftime("%Y%m%d%H%M"), procs, "ec" if _ec_mode() else "sim",
-                     STATE["ec"].get("fetchedAt") or ""])
+                     STATE["ec"].get("fetchedAt") or "", str(site()), str(_ec_usable())])
 
 
 def processes_view():

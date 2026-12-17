@@ -1,7 +1,7 @@
 <template>
   <div class="app-container pv-page gis-page">
     <pv-page-header
-      title="GIS 数字孪生与移动导航"
+      v-if="view==='gis'" title="六方阵 · 场区作业"
       :description="`工程位置：${station.station.project?.location || station.station.location} · 演示布局待测绘校准`"
     >
       <template v-if="view !== 'dual'" #actions>
@@ -25,13 +25,16 @@
         <span class="gis-tab-label">{{ t.label }}</span>
         <span class="gis-tab-tag">{{ t.tag }}</span>
       </button>
-      <div class="gis-switch-meta">
-        <span><b>{{ station.station.project?.totalCapacityMw || '—' }}</b> MW 工程总装机</span>
+      <div class="gis-switch-meta" v-if="view==='gis'">
+        <el-button @click="router.push('/inspection/scene')">六方阵三维</el-button>
+        <span><b>{{ station.kpi.capacityMw }}</b> MW 模拟容量</span>
         <span><b>{{ projected.length }}</b> 方阵</span>
         <span><b>{{ station.strings.length }}</b> 路组串</span>
       </div>
+      <div v-else class="gis-switch-meta"><span>007 · 11 个估算分区 / 42 子簇</span><el-button link @click="reloadDual">刷新</el-button><el-button link tag="a" :href="commandLink" target="_blank" rel="noopener">新窗口 ↗</el-button></div>
     </div>
 
+    <FlightStrip v-if="view==='gis'" />
     <!-- 视图一：GIS 场区态势 + 移动导航 -->
     <div v-show="view === 'gis'" class="pv-grid gis-main">
       <!-- 场区 GIS 态势：与旧版 gisMap 相同的示意图层与坐标 -->
@@ -93,7 +96,7 @@
               <path class="road-cable" d="M382,70 L382,430" />
             </template>
 
-            <!-- 方阵：按场地米制坐标等比投影；5×3 小板格，断路目标板行 3 列 2 标红；点击选中方阵 -->
+            <!-- 方阵：按场地米制坐标等比投影；小板格仅用于纹理；点击选中方阵 -->
             <g v-for="a in projected" :key="a.id" style="cursor: pointer" @click="selectArea(a.id)">
               <rect class="zone-shadow" :x="a.x + 3" :y="a.y + 5" :width="a.w" :height="a.h" rx="10" />
               <rect
@@ -104,14 +107,13 @@
               />
               <text class="zone-code" :x="a.x + 12" :y="a.y + 22">{{ a.code }}</text>
               <text class="zone-meta" :x="a.x + 12" :y="a.y + 40">{{ a.stringCount }} 串 · {{ statusName(a.status) }}</text>
-              <template v-for="r in 5" :key="a.id + '-r' + r">
+              <template v-for="r in Math.ceil(a.stringCount/3)" :key="a.id + '-r' + r">
                 <rect
-                  v-for="c in 3"
+                  v-for="c in Math.min(3,a.stringCount-(r-1)*3)"
                   :key="a.id + '-r' + r + '-c' + c"
                   class="cell"
-                  :class="{ 'cell-hot': a.id === map.targetId && a.status === 'fault' && r === 3 && c === 2 }"
                   :x="a.x + 14 + (c - 1) * ((a.w - 28) / 3)"
-                  :y="a.y + Math.min(52, a.h * 0.42) + (r - 1) * Math.max(7, (a.h - Math.min(52, a.h * 0.42) - 12) / 5)"
+                  :y="a.y + Math.min(52, a.h * 0.42) + (r - 1) * Math.max(7, (a.h - Math.min(52, a.h * 0.42) - 12) / Math.ceil(a.stringCount/3))"
                   :width="(a.w - 28) / 3 - 6"
                   height="7"
                   rx="1.5"
@@ -150,8 +152,8 @@
                 <ellipse v-for="(e, i) in map.dustAreas" :key="'dust-' + i" fill="url(#pvDust)" :cx="e.cx" :cy="e.cy" rx="92" ry="58" />
               </template>
               <template v-else-if="station.gisLayers.heat && (map.faultString || map.defect)">
-                <circle fill="url(#pvHeat)" :cx="map.tx + 72" :cy="map.ty + 78" r="58" />
-                <circle class="pv-gis-pulse pulse-dot" :cx="map.tx + 72" :cy="map.ty + 78" r="10" />
+                <circle fill="url(#pvHeat)" :cx="map.tx" :cy="map.ty" r="58" />
+                <circle class="pv-gis-pulse pulse-dot" :cx="map.tx" :cy="map.ty" r="10" />
               </template>
               <g v-if="station.gisLayers.heat && map.defect">
                 <rect class="heat-label-bg" :x="map.labelX" :y="map.labelY - 17" :width="map.labelW" height="24" rx="7" />
@@ -159,8 +161,12 @@
               </g>
 
               <template v-if="station.gisLayers.route">
-                <path class="nav-drone-line" :d="`M690,365 Q${(map.dx + map.tx) / 2},${Math.min(map.dy, map.ty) - 58} ${map.tx + 72},${map.ty + 78}`" />
-                <circle class="nav-drone-dot" :cx="map.dx" :cy="map.dy" r="6" />
+                <g v-for="flight in map.flights" :key="flight.id">
+                  <polyline class="nav-drone-line" :points="flight.line"/>
+                  <polyline class="nav-drone-line" style="stroke-dasharray:none" :points="flight.done"/>
+                  <circle class="nav-drone-dot" :cx="flight.x" :cy="flight.y" r="6"/>
+                  <text :text-anchor="flight.x>690?'end':'start'" :x="flight.x+(flight.x>690?-10:10)"  :y="flight.y-9" style="font-size:13px;fill:var(--text-primary);paint-order:stroke;stroke:var(--bg-surface);stroke-width:4px">{{ flight.id }} · {{ flight.phase }}</text>
+                </g>
               </template>
 
               <!-- 机巢（米制模式取 site.json 真实位置）/ 升压站 / 班组 -->
@@ -197,7 +203,7 @@
           <span class="legend-group-title">业务状态</span>
           <span class="normal">正常方阵</span>
           <span class="warning">积灰预警 · 模拟</span>
-          <span class="fault">故障热斑 · 模拟</span>
+          <span class="fault">方阵疑点 · 模拟</span>
           <span class="route-key">导航路线</span>
           <template v-if="station.gisLayers.compare && station.inspectionChangeByArray.size">
             <span class="change-legend"><i class="change-key change-key-new">!</i>新增</span>
@@ -294,7 +300,7 @@
               <b class="layer-group-title">业务图层</b>
               <el-checkbox v-model="station.gisLayers.heat" label="缺陷热力" />
               <el-checkbox v-model="station.gisLayers.compare" label="多期变化角标" />
-              <el-checkbox v-if="remoteNdvi" v-model="station.gisLayers.ndvi" label="NDVI 提示（辅助）" />
+              <el-checkbox v-if="remoteNdvi?.overlayAllowed" v-model="station.gisLayers.ndvi" label="NDVI 提示（辅助）" />
             </div>
             <div class="layer-group">
               <b class="layer-group-title">演示图层</b>
@@ -324,7 +330,7 @@
         </pv-panel-card>
 
         <pv-panel-card v-if="remoteNdvi" title="遥感筛查" tag="NDVI 辅助">
-          <div class="remote-grid">
+          <p v-if="!remoteNdvi.overlayAllowed" class="pv-note">{{remoteNdvi.overlayReason}} · 仅供参考</p><div v-else class="remote-grid">
             <div v-for="a in remoteNdvi.arrays" :key="a.arrayId" class="remote-row" :class="{ warn: a.review }">
               <b>{{ a.arrayId }}</b>
               <span class="pv-mono">{{ a.ndvi == null ? '—' : Number(a.ndvi).toFixed(3) }}</span>
@@ -343,23 +349,15 @@
       </div>
     </div>
 
-    <!-- 视图二：库布其空地协同三维双光巡检工作台（同源内嵌 /sim/real-station?embed=1） -->
+    <!-- 视图二：库布其空地协同三维双光巡检工作台（同源内嵌 /sim/command?embed=1） -->
     <div v-show="view === 'dual'" class="gis-dual-wrap">
-      <pv-panel-card class="gis-dual-card" :class="{ 'is-full': dualFull }" title="空地协同三维双光巡检工作台">
-        <template #tags>
-          <el-tag size="small" type="warning" effect="plain">公开遥感估算布局 · 仿真</el-tag>
-        </template>
-        <template #extra>
-          <el-button size="small" @click="reloadDual">刷新</el-button>
-          <el-button size="small" @click="toggleDualFull">{{ dualFull ? '退出全屏' : '全屏' }}</el-button>
-          <el-button size="small" tag="a" href="/sim/real-station" target="_blank" rel="noopener">新窗口 ↗</el-button>
-        </template>
+      <pv-panel-card class="gis-dual-card" :class="{ 'is-full': dualFull }" title="巡检指挥">
         <div class="gis-dual-body">
           <div v-if="!dualLoaded" class="gis-dual-loading">正在加载三维双光工作台…</div>
           <iframe
             v-if="dualMounted"
             :key="dualKey"
-            ref="dualFrame"
+            ref="dualFrame" allow="fullscreen"
             class="gis-dual-frame"
             :src="dualSrc"
             title="库布其空地协同三维双光巡检工作台"
@@ -372,6 +370,7 @@
 </template>
 
 <script setup name="Gis">
+import FlightStrip from '@/components/FlightStrip.vue'
 import { ElMessage } from 'element-plus'
 import useStationStore from '@/store/modules/station'
 import { arrayCode } from '@/utils/format'
@@ -380,7 +379,8 @@ import { errorMessage } from '@/utils/request'
 import { getContext } from '@/api/v1'
 import { get } from '@/utils/request'
 import { downloadJson } from '@/utils/download'
-import { enuToLonLat, siteProjection, projectToEnu, siteExtentGeoJson } from '@/utils/geo'
+import { missionFlights } from '@/scene/mission'
+import { lonLatToEnu, enuToLonLat, siteProjection, projectToEnu, siteExtentGeoJson } from '@/utils/geo'
 
 const station = useStationStore()
 const router = useRouter()
@@ -388,17 +388,18 @@ const route = useRoute()
 
 /* ---------- 视图切换：GIS 场区态势 / 空地协同三维双光巡检 ---------- */
 const viewTabs = [
-  { id: 'gis', label: 'GIS 场区态势', tag: '2D · 示意' },
-  { id: 'dual', label: '三维双光巡检', tag: '3D · 仿真' }
+  { id: 'gis', label: '六方阵作业', tag: 'GIS' },
+  { id: 'dual', label: '三维双光巡检', tag: '007 · 仿真' }
 ]
 const view = ref(route.query.view === 'dual' ? 'dual' : 'gis')
 
 /** 三维双光工作台按需挂载，切换视图后保持实例；?embed=1 让工作台隐藏重复标题与底部长说明 */
-const dualSrc = '/sim/real-station?embed=1'
+const commandLink=computed(()=>station.replay007?'/sim/command#resume='+encodeURIComponent(JSON.stringify(station.replay007)):'/sim/command')
+const dualSrc = '/sim/command?embed=1'
 const dualMounted = ref(view.value === 'dual')
 const dualLoaded = ref(false)
 const dualKey = ref(0)
-const dualFull = ref(false)
+const dualFull = ref(route.query.full === '1')
 const dualFrame = ref(null)
 let dualObs = null
 let dualRaf = 0
@@ -415,7 +416,7 @@ function setView(next) {
   }
   const query = { ...route.query }
   if (next === 'dual') query.view = 'dual'
-  else delete query.view
+  else {delete query.view;delete query.full;dualFull.value=false}
   router.replace({ query }).catch(() => {})
 }
 
@@ -440,6 +441,7 @@ function scheduleDualFit() {
 
 /** 内嵌高度随工作台内容自适应，避免出现双层纵向滚动条 */
 function fitDualFrame() {
+  if (dualFrame.value?.contentDocument?.getElementById("stage")) return
   const frame = dualFrame.value
   if (!frame || dualFull.value) return
   try {
@@ -456,6 +458,8 @@ function fitDualFrame() {
 }
 
 function onDualLoad() {
+  syncCommand()
+  sendEnvironment()
   dualLoaded.value = true
   dualLastH = 0
   dualFitTicks = 0
@@ -483,6 +487,10 @@ function reloadDual() {
 
 function toggleDualFull() {
   dualFull.value = !dualFull.value
+  const query={...route.query}
+  if(dualFull.value)query.full='1'
+  else delete query.full
+  router.replace({query}).catch(()=>{})
   if (!dualFull.value) {
     dualLastH = 0
     dualFitTicks = 0
@@ -525,22 +533,16 @@ const projected = computed(() => {
   const base = station.arrays
   if (!Array.isArray(real) || !real.length) return base
   const byId = new Map(base.map(a => [a.id, a]))
-  const sizes = real.map(a => a.sizeM || [160, 100])
-  const minX = Math.min(...real.map((a, i) => a.center[0] - sizes[i][0] / 2))
-  const maxX = Math.max(...real.map((a, i) => a.center[0] + sizes[i][0] / 2))
-  const minY = Math.min(...real.map((a, i) => a.center[1] - sizes[i][1] / 2))
-  const maxY = Math.max(...real.map((a, i) => a.center[1] + sizes[i][1] / 2))
-  const spanX = Math.max(1, maxX - minX), spanY = Math.max(1, maxY - minY)
-  const scale = Math.min((MAP_W - MAP_PAD * 2) / spanX, (MAP_H - MAP_PAD * 2) / spanY)
-  const offX = MAP_PAD + ((MAP_W - MAP_PAD * 2) - spanX * scale) / 2
-  const offY = MAP_PAD + ((MAP_H - MAP_PAD * 2) - spanY * scale) / 2
-  // Y 轴在真实坐标中朝北为正，画布 Y 轴朝下，南北方向需要翻转
+  const proj = siteProjection(real, ctx.value.site.fleet || [], MAP_W, MAP_H, MAP_PAD)
+  if(!proj) return base
+  const scale = proj.scale
+  const sizes = real.map(a => a.sizeM)
   return real.map((a, i) => {
-    const [w, h] = [Math.max(60, sizes[i][0] * scale), Math.max(40, sizes[i][1] * scale)]
-    const x = offX + (a.center[0] - sizes[i][0] / 2 - minX) * scale
-    const y = offY + (maxY - (a.center[1] + sizes[i][1] / 2)) * scale
+    const [w, h] = sizes[i].map(v=>v*scale)
+    const [cx,cy] = proj.project(a.center)
+    const x = cx - w/2, y = cy - h/2
     const match = byId.get(a.id) || {}
-    return { ...match, id: a.id, code: match.code || a.id, x, y, w, h, enu: a.center }
+    return { ...match, id: a.id, stringCount:match.stringCount ?? 0, code: match.code || a.id, x, y, w, h, enu: a.center }
   })
 })
 
@@ -644,22 +646,9 @@ const overlay = computed(() => {
   if (!Array.isArray(features) || !features.length) return []
   const coords = features.flatMap(f => geoJsonCoords(f.geometry))
   if (!coords.length) return []
-  const xs = coords.map(c => c[0])
-  const ys = coords.map(c => c[1])
-  const minX = Math.min(...xs)
-  const maxX = Math.max(...xs)
-  const minY = Math.min(...ys)
-  const maxY = Math.max(...ys)
-  const pad = 46
-  const w = 820 - pad * 2
-  const h = 470 - pad * 2
-  const sx = maxX === minX ? 1 : w / (maxX - minX)
-  const sy = maxY === minY ? 1 : h / (maxY - minY)
-  const scale = Math.min(sx, sy)
-  const project = ([x, y]) => [
-    pad + (x - minX) * scale + (w - (maxX - minX) * scale) / 2,
-    470 - pad - (y - minY) * scale - (h - (maxY - minY) * scale) / 2
-  ]
+  const {proj,origin}=layout.value
+  if(!proj || !origin) return []
+  const project = c => proj.project(lonLatToEnu(c,origin))
   const ringPath = ring => ring.map((c, i) => `${i ? 'L' : 'M'}${project(c)[0].toFixed(1)},${project(c)[1].toFixed(1)}`).join(' ') + 'Z'
   return features
     .map(f => {
@@ -687,22 +676,18 @@ const map = computed(() => {
   const targetId = String(defect?.arrayId || '').match(/A\d{2}/)?.[0] || faultString?.arrayId || warningString?.arrayId || station.targetArray
   const target = projected.value.find(a => a.id === targetId) || projected.value[2]
   if (!target) return null
-  const activeMission = station.missions.find(
-    m => ['飞行中', '执行中'].includes(m.status) && arrayCode(m.target, station.targetArray) === targetId
-  )
-  const p = activeMission ? Math.min(1, activeMission.progress / 100) : 1
-  // 起飞点：米制模式取 U01 机巢真实位置；像素模式沿用示意机巢02
-  const docks = layout.value.docks
-  const sx = docks?.length ? docks[0].xy[0] : 690
-  const sy = docks?.length ? docks[0].xy[1] : 365
-  const tx = target.x + target.w / 2
-  const ty = target.y + target.h / 2
-  const dx = sx + (tx - sx) * p
-  const dy = sy + (ty - sy) * p
-  const heatLabel = isDust ? (station.scenario.dirty ?? station.dustAreas).join(' / ') + ' 积灰' : station.target?.moduleLocation || '未映射'
+  const tx=target.x+target.w/2,ty=target.y+target.h/2
+  const proj=layout.value.proj
+  const flights=proj ? missionFlights(station.displayMissions,ctx.value?.site).map(f=>{
+    const xy=proj.project(f.enu)
+    const line=f.route.points.map(p=>proj.project(p.enu)).join(' ')
+    const done=[...f.route.points.filter(p=>p.tSec <= f.t-f.route.startSec).map(p=>proj.project(p.enu)),xy].join(' ')
+    return {id:f.droneId,x:xy[0],y:xy[1],phase:f.phase,line,done}
+  }):[]
+  const heatLabel = isDust ? (station.scenario.dirty ?? station.dustAreas).join(' / ') + ' 积灰' : targetId + ' · 区域疑点'
   const labelTextWidth = [...heatLabel].reduce((width, ch) => width + (ch.charCodeAt(0) > 255 ? 11 : 6.4), 0)
   const labelW = Math.min(360, labelTextWidth * 1.32 + 20)
-  const labelX = Math.max(10, Math.min(820 - labelW - 10, tx + 72 - labelW / 2))
+  const labelX = Math.max(10, Math.min(820 - labelW - 10, tx - labelW / 2))
   const labelY = Math.max(34, ty - 8)
   const routePoints = `110,425 ${station.road === 1 ? '28,408 28,55 532,55' : '288,370 532,370'} 532,${ty} ${tx},${ty}`
   const dustAreas = isDust
@@ -711,7 +696,7 @@ const map = computed(() => {
         .filter(Boolean)
         .map(a => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2 }))
     : []
-  return { defect, faultString, warningString, isDust, targetId, tx, ty, dx, dy, heatLabel, labelW, labelX, labelY, routePoints, dustAreas, overlay: overlay.value }
+  return { defect, faultString, warningString, isDust, targetId, tx, ty, flights, heatLabel, labelW, labelX, labelY, routePoints, dustAreas, overlay: overlay.value }
 })
 
 const isDust = computed(() => map.value?.isDust || false)
@@ -780,7 +765,7 @@ onActivated(loadRemote)
 /** 方阵 NDVI 底色：按与全场中位数的偏差从正常到偏黄（区域筛查提示，非判定） */
 function ndviFill(id, baseFill) {
   const s = remoteById.value.get(id)
-  if (!s || s.ndvi == null || remoteNdvi.value?.stale) return baseFill
+  if (!remoteNdvi.value?.overlayAllowed || !s || s.ndvi == null || s.validFraction < 0.7 || remoteNdvi.value?.stale) return baseFill
   const arrs = remoteNdvi.value.arrays.filter(x => x.ndvi != null)
   if (arrs.length < 2) return baseFill
   const vals = arrs.map(x => x.ndvi).sort((a, b) => a - b)
@@ -816,8 +801,32 @@ function onKeydown(e) {
     station.bigMap = false
   }
 }
+let visiblePage=true, envTimer, sending=false
+const commandMsg=(kind,payload={})=>dualFrame.value?.contentWindow?.postMessage({schema:1,sceneId:'007',kind,...payload},location.origin)
+function syncCommand(){commandMsg('visibility',{visible:visiblePage && view.value==='dual'})}
+async function sendEnvironment(refresh=false){
+  if(sending||!visiblePage||view.value!=='dual')return
+  sending=true
+  try {
+    const r=await get('/api/command/environment'+(refresh?'?refresh=1':''))
+    commandMsg('environment',{data:r.data})
+  }catch{commandMsg('environment',{data:null})}
+  finally {sending=false}
+}
+function receiveCommand(e){
+  if(e.origin!==location.origin||e.source!==dualFrame.value?.contentWindow||e.data?.schema!==1||e.data?.sceneId!=='007')return
+  if(e.data.kind==='refresh')sendEnvironment(true)
+  if(e.data.kind==='exit'&&dualFull.value)toggleDualFull()
+  if(e.data.kind==='fullscreen')toggleDualFull()
+  if(e.data.kind==='state')station.replay007=e.data.state
+}
+watch(view,()=>{syncCommand();if(view.value==='dual')sendEnvironment();else dualFull.value=false})
+watch(()=>route.query.full,v=>{dualFull.value=v==='1'})
+onMounted(()=>{window.addEventListener('message',receiveCommand);envTimer=setInterval(()=>sendEnvironment(),60000)})
+onBeforeUnmount(()=>{window.removeEventListener('message',receiveCommand);clearInterval(envTimer)})
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onActivated(() => {
+  visiblePage=true;syncCommand();sendEnvironment()
   window.addEventListener('keydown', onKeydown)
   try {
     if (dualObs && dualFrame.value?.contentDocument) dualObs.observe(dualFrame.value.contentDocument.documentElement)
@@ -829,6 +838,7 @@ onActivated(() => {
   }
 })
 onDeactivated(() => {
+  visiblePage=false;syncCommand()
   window.removeEventListener('keydown', onKeydown)
   if (dualObs) dualObs.disconnect()
   if (dualRaf) { cancelAnimationFrame(dualRaf); dualRaf = 0 }
@@ -1555,7 +1565,8 @@ onBeforeUnmount(() => {
 
 /* ---------- 视图二：三维双光工作台 ---------- */
 .gis-dual-card {
-  padding: var(--space-4) var(--space-5);
+  padding: 0!important;
+  :deep(.pv-card-head){display:none}
 }
 
 .gis-dual-body {
@@ -1569,7 +1580,7 @@ onBeforeUnmount(() => {
 .gis-dual-frame {
   display: block;
   width: 100%;
-  height: 780px;
+  height: max(510px, calc(100dvh - 164px));
   border: 0;
   background: #0b1118;
 }
@@ -1585,6 +1596,9 @@ onBeforeUnmount(() => {
 }
 
 .gis-dual-card.is-full {
+  :deep(.pv-card-head){display:none}
+  :deep(.pv-card-body){height:100%}
+  padding:0!important;
   position: fixed;
   inset: 0;
   z-index: 1800;

@@ -1,18 +1,19 @@
 <template>
   <div class="app-container pv-page pv-scene">
-    <pv-page-header title="三维孪生" description="程序化示意模型（site.json 口径）· 航线为演示回放，非真实飞控">
+    <FlightStrip />
+    <pv-page-header title="六方阵 · 三维跟踪" :description="tracking ? '与任务中心同步 · 模拟飞行' : '独立预演 · 不生成任务'">
       <template #actions>
-        <el-select v-model="speed" size="small" style="width: 110px" aria-label="回放倍速">
+        <el-select v-if="!tracking" v-model="speed" size="small" style="width: 110px" aria-label="回放倍速">
           <el-option v-for="s in [1, 2, 4, 10]" :key="s" :label="`${s} 倍速`" :value="s" />
         </el-select>
-        <el-button :loading="busy" @click="load">重新预演</el-button>
+        <el-button v-if="!tracking" :loading="busy" @click="load">重新预演</el-button>
         <el-button type="primary" plain @click="router.push('/analysis/decision')">巡检决策 →</el-button>
       </template>
     </pv-page-header>
 
     <div class="pv-strip">
       <b>{{ planTitle }}</b>
-      <span v-if="routes.length" class="pv-note">
+      <span v-if="!tracking && routes.length" class="pv-note">
         总时长 {{ Math.round(totalSec) }} 秒 · 播放 {{ Math.round(elapsed) }} / {{ Math.round(totalSec) }} 秒 ·
         在飞 {{ activeCount }} 架
       </span>
@@ -34,26 +35,36 @@
         <site-map v-if="fallbackReason" :site="ctx?.site" :routes="routes" :active-ids="activeIds" />
         <div v-else-if="loading" class="scene-loading" v-loading="true" element-loading-text="正在加载三维场景…" />
       </div>
-      <div v-if="!fallbackReason && routes.length" class="scene-progress">
+      <div v-if="!tracking && !fallbackReason && routes.length" class="scene-progress">
         <el-slider v-model="scrub" :min="0" :max="Math.round(totalSec)" :format-tooltip="v => v + ' 秒'" aria-label="回放进度" />
       </div>
-      <p class="pv-note">模型为程序化示意（沙丘地面 / 倾斜方阵 / 机巢 / 道路），非实测三维；航线为预演回放，不代表真实空域与飞控。</p>
+      <p class="pv-note">六方阵示意 · 机体放大显示 · 航线按模拟坐标绘制，未接飞控。</p>
     </pv-panel-card>
   </div>
 </template>
 
 <script setup name="Scene">
+import FlightStrip from '@/components/FlightStrip.vue'
 import useStationStore from '@/store/modules/station'
 import { getContext, previewPlan, getPlan } from '@/api/v1'
 import { errorMessage } from '@/utils/request'
 import { isWebGLSupported, mount as mountViewer } from '@/scene/viewer.mjs'
+import { missionFlights } from '@/scene/mission'
 import { droneStates, makespan } from '@/scene/geometry.js'
 
 const router = useRouter()
 const station = useStationStore()
 
 const ctx = ref(null)
-const routes = ref([])
+const flights=computed(()=>missionFlights(station.displayMissions,ctx.value?.site))
+const tracking=computed(()=>flights.value.length>0 || station.missions.some(m=>['inspect','verify'].includes(m.type)&&m.status!=='completed'))
+const previewRoutes = ref([])
+const finished=ref(false)
+const routes = computed(()=>tracking.value ? flights.value.map(f=>f.route) : finished.value?[]:previewRoutes.value)
+const states = computed(()=>tracking.value ? flights.value : droneStates(routes.value, elapsed.value))
+watch(tracking,(v,old)=>{if(old&&!v)finished.value=true})
+watch(()=>routes.value.map(r=>r.jobId).join('|'),()=>viewer?.drawRoutes(routes.value))
+
 const plan = ref(null)
 const loading = ref(true)
 const busy = ref(false)
@@ -67,9 +78,11 @@ const scrub = computed({
 })
 
 const totalSec = computed(() => makespan(routes.value))
-const activeCount = computed(() => droneStates(routes.value, elapsed.value).filter(s => s.active).length)
-const activeIds = computed(() => droneStates(routes.value, elapsed.value).filter(s => s.active).map(s => s.arrayId))
+const activeCount = computed(() => states.value.filter(s => s.active).length)
+const activeIds = computed(() => states.value.filter(s => s.active).map(s => s.arrayId))
 const planTitle = computed(() => {
+  if(tracking.value)return flights.value.length ? flights.value.map(f=>f.droneId+" · "+f.phase+" "+Math.round(f.progress)+"%").join(" / ") : "排队或气象暂缓"
+  if(finished.value)return "任务已结束 · 机巢待命"
   const p = plan.value
   if (!p) return '暂无计划 · 正在生成预演'
   return p.previewOnly ? `预演回放 · ${p.previewId}` : `已派发计划 · ${p.planId}`
@@ -78,8 +91,8 @@ const forecastLine = computed(() => {
   const f = ctx.value?.forecast
   if (!f) return ''
   const src = f.source === 'forecast' ? `ECMWF ${f.model || 'IFS'}` : '模拟预报'
-  const w = (f.windows || []).find(x => x.start <= (f.issuedAt || '') || true)
-  return `${src} · ${w ? `首窗 ${w.start.slice(11, 16)}Z 风 ${w.wind10mMs ?? '—'} m/s` : ''}`
+  const w = (f.windows || [])[0]
+  return `${src} · ${w ? `首窗 ${new Date(w.start).toLocaleTimeString("zh-CN",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit"})} 北京时 风 ${w.wind10mMs ?? '—'} m/s` : ''}`
 })
 
 /* ---------- 三维查看器 ---------- */
@@ -100,10 +113,11 @@ async function initViewer() {
   try {
     viewer = await mountViewer(host.value, {
       modelUrl: sceneInfo.modelUrl,
+      site: ctx.value.site,
       droneUrl: sceneInfo.droneUrl || '/vendor/models/drone.glb',
       dark: document.documentElement.classList.contains('dark')
     })
-    viewer.update(droneStates(routes.value, elapsed.value))
+    viewer.update(states.value)
     startLoop()
   } catch (err) {
     fallbackReason.value = '三维库加载失败（' + (err?.message || '网络或路径错误') + '）'
@@ -116,12 +130,9 @@ function startLoop() {
     if (!viewer) return
     const dt = Math.min(0.25, (now - lastTick) / 1000)
     lastTick = now
-    elapsed.value = Math.min(totalSec.value, elapsed.value + dt * speed.value)
-    if (elapsed.value >= totalSec.value) {
-      // 循环回放
-      setTimeout(() => { if (viewer) elapsed.value = 0 }, 1200)
-    }
-    viewer.update(droneStates(routes.value, elapsed.value))
+    if (!tracking.value && !finished.value) elapsed.value = Math.min(totalSec.value, elapsed.value + dt * speed.value)
+    if (!tracking.value && elapsed.value >= totalSec.value && totalSec.value) elapsed.value = 0
+    viewer.update(states.value)
     raf = requestAnimationFrame(step)
   }
   raf = requestAnimationFrame(step)
@@ -135,7 +146,9 @@ async function load() {
     ctx.value = res.data
     // 有进行中的协同计划时回放真实计划，否则本地预演一份
     const active = station.missions.find(m => m.planId && m.status !== 'completed')
-    if (active) {
+    if (tracking.value) {
+      plan.value = {routes:[]}
+    } else if (active) {
       const saved = await getPlan(active.planId)
       plan.value = saved.data
     } else {
@@ -145,7 +158,8 @@ async function load() {
         assetRevision: ctx.value.assetRevision
       })
     }
-    routes.value = plan.value?.routes || []
+    previewRoutes.value = plan.value?.routes || []
+    finished.value=false
     elapsed.value = 0
     if (viewer) viewer.drawRoutes(routes.value)
     await initViewerOnce()
@@ -167,8 +181,10 @@ async function initViewerOnce() {
 
 onMounted(load)
 onActivated(() => {
+  if (busy.value) return
   if (!ctx.value) load()
-  else viewer?.resize()
+  else if(!viewer) initViewerOnce()
+  else viewer.resize()
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)

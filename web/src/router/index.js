@@ -73,7 +73,7 @@ export const dynamicRoutes = [
     path: '/inspection',
     component: Layout,
     redirect: '/inspection/gis',
-    meta: { title: '巡检作业', icon: 'eye-open' },
+    meta: { title: '巡检指挥', icon: 'eye-open' },
     children: [
       {
         path: 'weather',
@@ -85,13 +85,13 @@ export const dynamicRoutes = [
         path: 'scene',
         component: () => import('@/views/inspection/scene'),
         name: 'Scene',
-        meta: { title: '三维孪生', icon: 'pv-3d' }
+        meta: { title: '六方阵跟踪', icon: 'pv-3d' }
       },
       {
         path: 'gis',
         component: () => import('@/views/gis/index'),
         name: 'Gis',
-        meta: { title: 'GIS 孪生', icon: 'pv-gis' }
+        meta: { title: '巡检指挥台', icon: 'pv-gis' }
       },
       {
         path: 'monitor',
@@ -117,13 +117,13 @@ export const dynamicRoutes = [
         path: 'ai',
         component: () => import('@/views/diagnosis/ai'),
         name: 'Ai',
-        meta: { title: 'AI 诊断', icon: 'pv-ai' }
+        meta: { title: '诊断复核', icon: 'pv-ai' }
       },
       {
         path: 'orders',
         component: () => import('@/views/diagnosis/orders'),
         name: 'Orders',
-        meta: { title: '工单中心', icon: 'form' }
+        meta: { title: '工单处置', icon: 'form' }
       },
       {
         path: 'mobile',
@@ -137,7 +137,7 @@ export const dynamicRoutes = [
     path: '/analysis',
     component: Layout,
     redirect: '/analysis/decision',
-    meta: { title: '分析决策', icon: 'skill' },
+    meta: { title: '价值分析', icon: 'skill' },
     children: [
       {
         path: 'decision',

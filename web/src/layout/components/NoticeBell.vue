@@ -3,9 +3,9 @@
   <el-popover placement="bottom" :width="344" trigger="click" popper-class="notice-popover" @show="notice.load()">
     <template #reference>
       <el-badge :value="notice.unreadCount" :hidden="!notice.unreadCount" :max="99" class="notice-badge">
-        <div class="notice-trigger hover-effect" role="button" aria-label="通知公告">
-          <svg-icon icon-class="bell" />
-        </div>
+        <button class="notice-trigger hover-effect" type="button" aria-label="通知公告">
+          <PvGlyph name="bell" />
+        </button>
       </el-badge>
     </template>
 
@@ -33,7 +33,7 @@
     </div>
   </el-popover>
 
-  <el-dialog v-model="visible" :title="current?.title" width="560px" append-to-body>
+  <el-dialog v-model="visible" :title="current?.title" width="min(560px,94vw)" append-to-body>
     <div v-if="current" class="notice-detail">
       <div class="notice-detail-meta">
         <el-tag :type="current.type === '公告' ? 'success' : 'warning'" size="small" effect="light">{{ current.type }}</el-tag>

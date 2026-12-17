@@ -1,0 +1,286 @@
+{
+  "geometry": "007 / simulated geometry only",
+  "triangles": 9104,
+  "original": [
+    {
+      "id": "BLK-CM-CL01",
+      "x": 2674.53,
+      "y": 2450.32,
+      "nearest_m": 22.47,
+      "nearestCluster": "BLK-CM-CL01",
+      "ownCluster_m": 22.47
+    },
+    {
+      "id": "BLK-CM-CL02",
+      "x": 2523.55,
+      "y": 2839.35,
+      "nearest_m": 0,
+      "nearestCluster": "BLK-CM-CL02",
+      "ownCluster_m": 0
+    },
+    {
+      "id": "BLK-EM-N-CL01",
+      "x": 3054.44,
+      "y": 3309.87,
+      "nearest_m": 11.08,
+      "nearestCluster": "BLK-EM-N-CL01",
+      "ownCluster_m": 11.08
+    },
+    {
+      "id": "BLK-NC-S-CL01",
+      "x": 1943.61,
+      "y": 4214.15,
+      "nearest_m": 1.8,
+      "nearestCluster": "BLK-NC-S-CL01",
+      "ownCluster_m": 1.8
+    },
+    {
+      "id": "BLK-NC-S-CL02",
+      "x": 2307.45,
+      "y": 4223.83,
+      "nearest_m": 4.83,
+      "nearestCluster": "BLK-NC-S-CL02",
+      "ownCluster_m": 4.83
+    },
+    {
+      "id": "BLK-SE-N-CL01",
+      "x": 3335.01,
+      "y": 1477.84,
+      "nearest_m": 0.84,
+      "nearestCluster": "BLK-SE-N-CL01",
+      "ownCluster_m": 0.84
+    },
+    {
+      "id": "BLK-EM-S-CL01",
+      "x": 3434.07,
+      "y": 2161.78,
+      "nearest_m": 0.78,
+      "nearestCluster": "BLK-EM-S-CL01",
+      "ownCluster_m": 0.78
+    },
+    {
+      "id": "BLK-NW-CL01",
+      "x": 963.95,
+      "y": 4375,
+      "nearest_m": 0,
+      "nearestCluster": "BLK-NW-CL01",
+      "ownCluster_m": 0
+    }
+  ],
+  "synthetic": [
+    {
+      "cluster_id": "BLK-CM-CL01",
+      "asset_id": "BLK-CM",
+      "level": "L2",
+      "kind": "low_current_suspected",
+      "x_m": 2715.9817814937737,
+      "y_m": 2462.3146362304688,
+      "radius_m": 155,
+      "delta_c": 26,
+      "original": [
+        2674.53,
+        2450.32
+      ],
+      "synthetic": true,
+      "localUp": 2.544921733019575,
+      "triangle": 94,
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ]
+    },
+    {
+      "cluster_id": "BLK-CM-CL02",
+      "asset_id": "BLK-CM",
+      "level": "L2",
+      "kind": "low_current_suspected",
+      "x_m": 2521.0509579497175,
+      "y_m": 2844.3143920898438,
+      "radius_m": 155,
+      "delta_c": 26,
+      "original": [
+        2523.55,
+        2839.35
+      ],
+      "synthetic": true,
+      "localUp": 2.021790397761049,
+      "triangle": 292,
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ]
+    },
+    {
+      "cluster_id": "BLK-EM-N-CL01",
+      "asset_id": "BLK-EM-N",
+      "level": "L2",
+      "kind": "low_current_suspected",
+      "x_m": 3056.734170092139,
+      "y_m": 3323.630889892578,
+      "radius_m": 155,
+      "delta_c": 26,
+      "original": [
+        3054.44,
+        3309.87
+      ],
+      "synthetic": true,
+      "localUp": -0.16816892365188996,
+      "triangle": 851,
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ]
+    },
+    {
+      "cluster_id": "BLK-NC-S-CL01",
+      "asset_id": "BLK-NC-S",
+      "level": "L1",
+      "kind": "open_circuit_suspected",
+      "x_m": 1942.8736840761353,
+      "y_m": 4221.314636230469,
+      "radius_m": 175,
+      "delta_c": 31,
+      "original": [
+        1943.61,
+        4214.15
+      ],
+      "synthetic": true,
+      "localUp": -0.6244893911210916,
+      "triangle": 3792,
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ]
+    },
+    {
+      "cluster_id": "BLK-NC-S-CL02",
+      "asset_id": "BLK-NC-S",
+      "level": "L2",
+      "kind": "low_current_suspected",
+      "x_m": 2312.0557386034084,
+      "y_m": 4216.314880371094,
+      "radius_m": 155,
+      "delta_c": 26,
+      "original": [
+        2307.45,
+        4223.83
+      ],
+      "synthetic": true,
+      "localUp": 1.298490518773471,
+      "triangle": 3990,
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ]
+    },
+    {
+      "cluster_id": "BLK-SE-N-CL01",
+      "asset_id": "BLK-SE-N",
+      "level": "L2",
+      "kind": "low_current_suspected",
+      "x_m": 3351.9198804850776,
+      "y_m": 1474.3146362304688,
+      "radius_m": 155,
+      "delta_c": 26,
+      "original": [
+        3335.01,
+        1477.84
+      ],
+      "synthetic": true,
+      "localUp": 5.082153027304332,
+      "triangle": 6944,
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ]
+    },
+    {
+      "cluster_id": "BLK-EM-S-CL01",
+      "asset_id": "BLK-EM-S",
+      "level": "L3",
+      "kind": "slow_decay_suspected",
+      "x_m": 3439.970160795771,
+      "y_m": 2155.630645751953,
+      "radius_m": 105,
+      "delta_c": 10.5,
+      "original": [
+        3434.07,
+        2161.78
+      ],
+      "synthetic": true,
+      "localUp": 0.3858906636463045,
+      "triangle": 1947,
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ]
+    },
+    {
+      "cluster_id": "BLK-NW-CL01",
+      "asset_id": "BLK-NW",
+      "level": "L3",
+      "kind": "slow_decay_suspected",
+      "x_m": 964.7803356778966,
+      "y_m": 4371.630645751953,
+      "radius_m": 105,
+      "delta_c": 10.5,
+      "original": [
+        963.95,
+        4375
+      ],
+      "synthetic": true,
+      "localUp": -3.7592868071968537,
+      "triangle": 5721,
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ]
+    }
+  ],
+  "flights": [
+    {
+      "id": "M-RECHECK-BLK-SE-N-01",
+      "points": 374,
+      "originErrorXY_m": 0,
+      "landingErrorXY_m": 0,
+      "ascending": true,
+      "startDelta_s": 0,
+      "endDelta_s": 0
+    },
+    {
+      "id": "M-RECHECK-BLK-NC-S-01",
+      "points": 605,
+      "originErrorXY_m": 0,
+      "landingErrorXY_m": 0,
+      "ascending": true,
+      "startDelta_s": 0,
+      "endDelta_s": 0
+    },
+    {
+      "id": "M-RECHECK-BLK-CM-01",
+      "points": 1901,
+      "originErrorXY_m": 0,
+      "landingErrorXY_m": 0,
+      "ascending": true,
+      "startDelta_s": 0,
+      "endDelta_s": 0
+    },
+    {
+      "id": "M-RECHECK-BLK-EM-N-01",
+      "points": 169,
+      "originErrorXY_m": 0,
+      "landingErrorXY_m": 0,
+      "ascending": true,
+      "startDelta_s": 0,
+      "endDelta_s": 0
+    }
+  ]
+}

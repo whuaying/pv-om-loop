@@ -252,15 +252,15 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(raw[1:4], rows[0][:3])
 
     def test_provider_falls_back_without_cache(self):
-        if _ORIG_CACHE.is_file():
-            self.skipTest("仓库已有真实缓存，跳过回退用例")
+        from unittest.mock import patch
         import importlib
         from teamkit.gis import provider
         importlib.reload(provider)
         site = {"originLonLat": [109, 40],
                 "arrays": [{"id": "A01", "center": [100, 100, 0], "sizeM": [150, 100]}],
                 "fleet": []}
-        ctx = provider.build(site)
+        with patch.object(provider, "_CACHE", _TMP / "empty.ndvi"):
+            ctx = provider.build(site)
         self.assertEqual(ctx["source"], "mock")
 
 

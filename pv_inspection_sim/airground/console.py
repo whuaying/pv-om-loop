@@ -328,7 +328,7 @@ html.embed .stat{padding:6px 10px}
  </div>
  </div><div class="monitor"><div class="box cams"><div class="boxhead"><h2>三维机载双光相机墙</h2><span class="muted" id="camSummary">按任务架次显示视窗</span></div>
  <div class="camtoolbar" role="group" aria-label="机载双光与云台控制">
-  <button id="specDual" class="on">双光对比</button><button id="specRgb">RGB 可见光</button><button id="specThermal">热红外 Thermal</button>
+  <button id="specDual" class="on">多机分光监看</button><button id="specRgb">RGB 可见光</button><button id="specThermal">热红外 Thermal</button>
   <span class="sep"></span>
   <button id="pitch60" class="on">-60° 仿地斜视</button><button id="pitch90">-90° 垂直俯视</button>
  </div>

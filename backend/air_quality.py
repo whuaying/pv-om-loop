@@ -15,7 +15,7 @@
 - PVOM_AQ_MODE=auto（默认，在线优先并缓存）/ sample（只用样例，不联网）/ off（禁用）
 - PVOM_AQ_URL 可替换为企业网关（需返回同构 Open-Meteo Air Quality JSON）
 
-边界：模式网格约 11 km 量级，只能说明区域沙尘背景，不能定位到串、不能替代
+边界：模式网格全球 CAMS 约 45 km 量级，只能说明区域沙尘背景，不能定位到串、不能替代
 站内沙尘传感器、积灰实测或 IV/电流证据；沙尘过程不等于组件已积灰。
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ TIMEOUT_SEC = 5
 
 REFERENCE = "Open-Meteo Air Quality（CAMS 哥白尼大气监测服务数据，经 Open-Meteo 转发，CC BY 4.0）"
 ATTRIBUTION = "Open-Meteo Air Quality · CAMS · CC BY 4.0"
-BOUNDARY = ("区域模式数据（约 11 km 量级），仅作沙尘/积灰辅助参考；"
+BOUNDARY = ("区域模式数据（全球 CAMS 约 45 km 量级），仅作沙尘/积灰辅助参考；"
             "不能定位到组串，不能替代站内沙尘传感器、组件积灰实测或 IV/电流证据。")
 SAMPLE_NOTE = "内置样例数据（非实时），用于离线演示与接口联调；开启在线模式后按站点坐标拉取。"
 
@@ -160,11 +160,17 @@ def _save_cache(data):
         pass
 
 
+def _identity(lat, lon):
+    import hashlib
+    return hashlib.sha256(_url(lat, lon).encode()).hexdigest()
+
+
 def _wrap(raw, *, source, status, fetched_at, note="", stale=False, cache=False):
     lat, lon = _site()
     norm = _normalize(raw)
     out = {
         "schemaVersion": 1,
+        "requestKey": _identity(lat, lon),
         "source": source,
         "status": status,
         "lat": lat,
@@ -197,7 +203,7 @@ def _url(lat, lon):
 
 
 def _fetch(lat, lon):
-    req = urllib.request.Request(_url(lat, lon), headers={"User-Agent": "pv-om-demo/4.8 air-quality"})
+    req = urllib.request.Request(_url(lat, lon), headers={"User-Agent": "pv-om-demo/4.9 air-quality"})
     with urllib.request.urlopen(req, timeout=TIMEOUT_SEC) as resp:
         payload = json.loads(resp.read().decode("utf-8"))
     _normalize(payload)  # 先校验，避免把坏报文写入缓存
@@ -214,11 +220,15 @@ def latest(allow_fetch=True, force=False):
         return _sample()
     with _LOCK:
         cached = _load_cache()
+        if cached and cached.get("requestKey") != _identity(*_site()):
+            cached = None
         now_ts = time.time()
         if cached:
             fetched = _parse_iso(cached.get("fetchedAt"))
             age = (now_ts - fetched.timestamp()) if fetched else None
-            if age is not None and age <= CACHE_TTL_SEC and not force:
+            valid = _parse_iso((cached.get("current") or {}).get("ts"))
+            expired = not valid or not -3600 <= now_ts-valid.timestamp() <= STALE_SEC
+            if not expired and age is not None and 0 <= age <= CACHE_TTL_SEC and not force:
                 out = copy.deepcopy(cached)
                 out["cache"] = True
                 out["stale"] = False
@@ -226,15 +236,23 @@ def latest(allow_fetch=True, force=False):
             if not allow_fetch or (not force and age is not None and age < 60):
                 out = copy.deepcopy(cached)
                 out["cache"] = True
-                out["stale"] = bool(age is not None and age > STALE_SEC)
+                out["stale"] = bool(expired or age is None or not 0 <= age <= STALE_SEC)
                 return out
         elif not allow_fetch:
             return _sample()
         lat, lon = _site()
         try:
             raw = _fetch(lat, lon)
+            if (lat, lon) != _site():
+                return _sample("站点已变更，等待更新")
+            if not (raw.get("current",{}).get("time") and raw.get("utc_offset_seconds",0)==0
+                    and abs(float(raw["latitude"])-lat) <= .5 and abs(float(raw["longitude"])-lon) <= .5):
+                raise ValueError("空气质量格点不符")
             out = _wrap(raw, source="open-meteo-air-quality", status="ok",
                         fetched_at=_iso(_now()), note="区域沙尘辅助数据，非站内实测")
+            valid = _parse_iso(out["current"].get("ts"))
+            if not valid or not -3600 <= now_ts-valid.timestamp() <= STALE_SEC:
+                raise ValueError("空气质量有效时段不符")
             _save_cache(out)
             _STATE["error"] = ""
             _STATE["lastFetchTry"] = now_ts

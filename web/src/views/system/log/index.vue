@@ -34,7 +34,7 @@
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
-          style="width: 360px"
+          style="width: 360px; max-width:100%"
         />
       </el-form-item>
       <el-form-item>

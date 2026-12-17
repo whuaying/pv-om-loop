@@ -261,14 +261,14 @@
 
     .sidebar-container {
       transition: transform var(--transition-slow) var(--ease-in-out);
-      width: vars.$base-sidebar-width !important;
+      width: 236px !important;
     }
 
     &.hideSidebar {
       .sidebar-container {
         pointer-events: none;
         transition-duration: 0.3s;
-        transform: translate3d(-(vars.$base-sidebar-width), 0, 0);
+        transform: translate3d(-100%, 0, 0);
       }
     }
   }

@@ -1,8 +1,9 @@
 <template>
   <div class="app-container pv-page pv-mobile-page">
-    <pv-page-header title="移动端运维视图" description="现场人员按工单导航、处理、拍照、申请复核">
+    <FlightStrip />
+    <pv-page-header title="移动端运维视图" description="工单处理 · 拍照取证 · 申请复核">
       <template #actions>
-        <el-button size="small" type="primary" plain @click="goDual">三维双光工作台 ↗</el-button>
+        <el-button size="small" type="primary" plain @click="goDual">007 回放 ↗</el-button>
       </template>
     </pv-page-header>
 
@@ -65,7 +66,7 @@
                 <b>{{ nav.distanceM ?? '—' }} 米 · 约 {{ nav.etaMin ?? '—' }} 分钟</b>
                 <div class="pv-note">{{ nav.route }}</div>
               </div>
-              <el-button size="small" @click="showNav">场内导航 ↗</el-button>
+              <el-button size="small" @click="showNav">模拟路线 ↗</el-button>
             </div>
             <div class="pv-note">{{ o.location }}</div>
           </pv-panel-card>
@@ -149,6 +150,7 @@
 </template>
 
 <script setup name="Mobile">
+import FlightStrip from '@/components/FlightStrip.vue'
 import { ElMessage } from 'element-plus'
 import FieldRecord from '@/components/FieldRecord.vue'
 import { Sunny } from '@element-plus/icons-vue'
@@ -203,7 +205,7 @@ const nav = computed(() => {
 })
 
 function showNav() {
-  ElMessage.info(nav.value.route)
+  ElMessage.info('路线示意 · 待测绘　'+nav.value.route)
 }
 
 /** 入口：跳转 GIS 页并直接打开三维双光巡检视图 */
@@ -468,7 +470,7 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
   }
 
   .pv-mobile-actions-bar {
-    margin-inline: calc(var(--space-3) * -1);
+    position:fixed; bottom:0; margin:0; z-index:30;
     padding-inline: var(--space-3);
   }
 

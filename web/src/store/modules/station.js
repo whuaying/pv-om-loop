@@ -6,7 +6,7 @@ import * as offline from '@/utils/offlineQueue'
 import useTourStore from './tour'
 import useUserStore from './user'
 
-const SNAPSHOT_KEY = 'pvom-snapshot'
+const SNAPSHOT_KEY = 'pvom-v49-snapshot'
 const POLL_MS = 1500
 
 offline.setQueueIdentityProvider(() => {
@@ -33,6 +33,10 @@ function readSnapshot() {
 const useStationStore = defineStore('station', {
   state: () => ({
     data: null,
+    replay007: null,
+    tween: null,
+    frame: 0,
+    renderTime: 0,
     loaded: false,
     offline: false,
     lastSeen: '',
@@ -65,6 +69,16 @@ const useStationStore = defineStore('station', {
     alarms: (s) => s.data?.alarms || [],
     defects: (s) => s.data?.defects || [],
     missions: (s) => s.data?.missions || [],
+    // Interpolate only between received samples. This clock is shared by GIS, 3D and task cards.
+    displayMissions() {
+      const tween=this.tween
+      if (!tween || this.offline) return this.missions
+      const k=Math.min(1,Math.max(0,(this.renderTime-tween.start)/tween.duration))
+      return this.missions.map(m=>{
+        const from=tween.from[m.id]
+        return from==null ? m : {...m,progress:from+(m.progress-from)*k}
+      })
+    },
     workOrders: (s) => s.data?.workOrders || [],
     events: (s) => s.data?.events || [],
     history: (s) => s.data?.history || [],
@@ -134,14 +148,37 @@ const useStationStore = defineStore('station', {
   actions: {
     start() {
       if (this.timer) return
+      this.refresh(true)
       this.timer = setInterval(() => this.refresh(true), POLL_MS)
     },
     stop() {
+      cancelAnimationFrame(this.frame)
+      this.tween=null
       clearInterval(this.timer)
       this.timer = null
     },
     applyState(data) {
+      const from={}
+      const previous=new Map(this.displayMissions.map(m=>[m.id,m]))
+      for(const m of data?.missions||[]){
+        const a=previous.get(m.id)
+        if(!this.offline && a && a.status==='飞行中' && m.status===a.status && !a.weatherHold && !m.weatherHold
+          && a.drone===m.drone && m.progress>a.progress && m.progress-a.progress<35)from[m.id]=a.progress
+      }
+      cancelAnimationFrame(this.frame)
+      this.tween=null
       this.data = data
+      if(Object.keys(from).length){
+        this.renderTime=performance.now()
+        this.tween={from,start:this.renderTime,duration:POLL_MS*.95}
+        const paint=now=>{
+          if(!this.tween)return
+          if(this.offline||now-this.tween.start>=this.tween.duration){this.tween=null;return}
+          if(now-this.renderTime>=32)this.renderTime=now
+          this.frame=requestAnimationFrame(paint)
+        }
+        this.frame=requestAnimationFrame(paint)
+      }
       this.loaded = true
       const kpi = data?.kpi || {}
       const TRAIL_MAX = 30
