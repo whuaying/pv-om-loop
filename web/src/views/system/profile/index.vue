@@ -6,7 +6,7 @@
       <!-- 个人信息 -->
       <pv-panel-card class="pv-col-5" title="个人信息">
         <div class="profile-head">
-          <img :src="userStore.avatar" alt="头像" style="width: 80px; height: 80px; border-radius: 50%" />
+          <span class="profile-icon"><PvGlyph name="user" /></span>
           <div class="profile-title">
             <b>{{ userStore.name || userStore.username || '—' }}</b>
             <el-tag :type="ROLE_META[userStore.role]?.type || 'info'" effect="light">
@@ -144,4 +144,5 @@ async function submitPwd() {
 .pwd-form {
   max-width: 460px;
 }
+.profile-icon { display:grid; place-items:center; border-radius:50%; width:64px; height:64px; color:var(--pv-info); background:var(--pv-info-bg); font-size:25px }
 </style>

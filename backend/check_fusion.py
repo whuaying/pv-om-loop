@@ -24,6 +24,7 @@ try:
             page.locator(".verdict").filter(has_text=text).wait_for()
         try:
             verdict("单源初筛")
+            page.locator("summary").filter(has_text="数据源设置").click()
             click("全部停用")
             verdict("缺少直接证据")
             click("仅电流")
@@ -36,6 +37,7 @@ try:
             click("扩展数据源与判读登记")
             page.get_by_placeholder("来源名称，如人工巡检").fill("人工巡检")
             click("添加并启用")
+            page.locator("summary").filter(has_text="数据源设置").click()
             page.locator(".source").filter(has_text="人工巡检").wait_for()
             page.locator("details .el-select").nth(0).click()
             page.locator(".el-select-dropdown__item:visible").filter(has_text="人工巡检").click()

@@ -1,6 +1,11 @@
 <template>
   <div class="app-container pv-page pv-mobile-page">
-    <pv-page-header title="移动端运维视图" description="现场人员按工单导航、处理、拍照、申请复核" />
+    <FlightStrip />
+    <pv-page-header title="移动端运维视图" description="工单处理 · 拍照取证 · 申请复核">
+      <template #actions>
+        <el-button size="small" type="primary" plain @click="goDual">007 回放 ↗</el-button>
+      </template>
+    </pv-page-header>
 
     <div class="pv-grid">
       <!-- 左列：现场作业 -->
@@ -13,6 +18,30 @@
         >
           <el-option v-for="x in station.workOrders" :key="x.id" :label="`${x.code} · ${x.status}`" :value="x.id" />
         </el-select>
+
+        <!-- 气象速览与作业状态：随 /api/state 轮询刷新 -->
+        <div class="pv-strip wx-strip">
+          <el-icon><sunny /></el-icon>
+          <span class="wx-line">{{ weatherLine }}</span>
+          <el-tag :type="work.flightOk ? 'success' : 'danger'" size="small" effect="light">
+            {{ work.flightOk ? '无人机可飞' : '无人机暂缓' }}
+          </el-tag>
+          <el-tag :type="work.cleaningOk ? 'success' : 'warning'" size="small" effect="light">
+            {{ work.cleaningOk ? '可清洁作业' : '清洁暂缓' }}
+          </el-tag>
+          <el-button link type="primary" class="wx-more" @click="router.push('/inspection/weather')">详情</el-button>
+        </div>
+        <el-alert
+          v-if="work.worst"
+          type="warning"
+          :title="work.worst + '：无人机与户外作业受限，请注意安全'"
+          show-icon
+          :closable="false"
+          role="alert"
+        />
+        <div v-if="holdNote" class="pv-strip wx-hold-strip">
+          <b>{{ holdNote }}</b>
+        </div>
 
         <!-- 离线待办 -->
         <div v-if="queueCount > 0" class="pv-strip mobile-sync-strip" role="status" aria-live="polite">
@@ -37,7 +66,7 @@
                 <b>{{ nav.distanceM ?? '—' }} 米 · 约 {{ nav.etaMin ?? '—' }} 分钟</b>
                 <div class="pv-note">{{ nav.route }}</div>
               </div>
-              <el-button size="small" @click="showNav">场内导航 ↗</el-button>
+              <el-button size="small" @click="showNav">模拟路线 ↗</el-button>
             </div>
             <div class="pv-note">{{ o.location }}</div>
           </pv-panel-card>
@@ -121,21 +150,36 @@
 </template>
 
 <script setup name="Mobile">
+import FlightStrip from '@/components/FlightStrip.vue'
 import { ElMessage } from 'element-plus'
 import FieldRecord from '@/components/FieldRecord.vue'
+import { Sunny } from '@element-plus/icons-vue'
 import useStationStore from '@/store/modules/station'
 import { queueLength } from '@/utils/offlineQueue'
 import { labRoute } from '@/utils/lab'
 import { metricsText } from '@/utils/status'
 import { getPhoto } from '@/api/station'
 import { errorMessage } from '@/utils/request'
+import { mobileWeatherLine, mobileWorkStatus } from '@/utils/weather'
 
+const router = useRouter()
 const station = useStationStore()
 const openSafety = ref([])
 const openHistory = ref([])
 const openNotifications = ref([])
 
 const o = computed(() => station.workOrder(station.selectedWO) || station.workOrders[0])
+
+/* ---------- 气象速览与作业状态（来自 /api/state，随轮询刷新） ---------- */
+const weatherLine = computed(() => mobileWeatherLine(station.station.weather || {}))
+const work = computed(() => mobileWorkStatus(station.station.weather || {}))
+// 当前工单关联的复飞任务被气象暂缓时，向现场人员解释原因
+const holdNote = computed(() => {
+  const wo = o.value
+  if (!wo) return ''
+  const verify = station.missions.find(m => m.workOrderId === wo.id && m.type === 'verify' && m.weatherHold && m.status !== 'completed')
+  return verify ? `复飞验证任务气象暂缓：${verify.weatherHold}；现场等待或先处理其他工单。` : ''
+})
 
 const stepIndex = computed(() => ({ 待派发: 0, 待接单: 1, 已接单: 2, 已到达: 3, 处理中: 4, 待复核: 5, 已关闭: 6 }[o.value?.status] ?? 0))
 
@@ -161,7 +205,12 @@ const nav = computed(() => {
 })
 
 function showNav() {
-  ElMessage.info(nav.value.route)
+  ElMessage.info('路线示意 · 待测绘　'+nav.value.route)
+}
+
+/** 入口：跳转 GIS 页并直接打开三维双光巡检视图 */
+function goDual() {
+  router.push({ path: '/inspection/gis', query: { view: 'dual' } })
 }
 
 /* ---------- 工单选择 ---------- */
@@ -227,6 +276,32 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
 .pv-mobile-select :deep(.el-select__wrapper) {
   min-height: 48px;
   border: 1px solid var(--border-base);
+}
+
+/* 气象速览条与暂缓提示 */
+.wx-strip {
+  align-items: center;
+  gap: var(--space-2);
+
+  .wx-line {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--pv-small);
+    color: var(--text-regular);
+    overflow-wrap: anywhere;
+  }
+
+  .wx-more {
+    flex-shrink: 0;
+  }
+}
+
+.wx-hold-strip {
+  b {
+    color: var(--pv-warn, #d97706);
+    font-size: var(--pv-small);
+    line-height: 1.6;
+  }
 }
 
 .pv-mobile-title {
@@ -395,7 +470,7 @@ const notifications = computed(() => station.integrationLogs.filter(l => l.conne
   }
 
   .pv-mobile-actions-bar {
-    margin-inline: calc(var(--space-3) * -1);
+    position:fixed; bottom:0; margin:0; z-index:30;
     padding-inline: var(--space-3);
   }
 

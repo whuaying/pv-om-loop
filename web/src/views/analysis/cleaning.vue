@@ -1,15 +1,17 @@
 <template>
   <div class="app-container pv-page pv-cleaning">
-    <pv-page-header title="积灰清洗决策" :description="`工程：${station.station.project?.projectName || station.station.baseName} · 工程总装机 ${station.station.project?.totalCapacityMw || '—'} MW。清洗测算使用 ${station.kpi.capacityMw} MW 光伏示范台账及模拟运行数据。`">
+    <pv-page-header title="积灰清洗决策" description="六方阵模拟测算 · 参数及依据见下方">
       <template #actions>
         <el-button @click="load">刷新预报</el-button>
-        <el-button @click="router.push('/analysis/value')">降本增效</el-button>
+      </template>
+      <template #more>
         <el-button v-hasPermi="['sim:trigger']" type="primary" @click="station.trigger('dust')">模拟积灰</el-button>
+        <el-button @click="router.push('/analysis/value')">降本增效</el-button>
       </template>
     </pv-page-header>
 
     <!-- 可编辑参数（仅本次会话保留） -->
-    <pv-panel-card>
+    <pv-panel-card class="clean-input" title="测算条件" tag="本次会话有效">
       <el-form label-position="top" class="pv-params" @submit.prevent>
         <el-form-item v-for="f in headFields" :key="f.key" :label="f.label">
           <el-input-number
@@ -22,8 +24,6 @@
             style="width: 100%"
           />
         </el-form-item>
-      </el-form>
-      <el-form label-position="top" class="pv-params method-picker" @submit.prevent>
         <el-form-item label="清洁方式"><el-select v-model="params.method"><el-option v-for="m in CLEANING_METHODS" :key="m.id" :label="m.label" :value="m.id"/></el-select></el-form-item>
       </el-form>
       <el-collapse class="pv-more">
@@ -48,6 +48,43 @@
               />
             </el-form-item>
           </el-form>
+          <div v-if="activeTariff" class="tariff-reference">
+            <div class="tariff-reference__head">
+              <span>官方目录电价参考</span>
+              <el-tag :type="activeTariff.verified ? 'success' : 'warning'" size="small">
+                {{ activeTariff.reviewStatus || (activeTariff.verified ? '已核验' : '待复核') }}
+              </el-tag>
+            </div>
+            <el-form label-position="top" class="pv-params">
+              <el-form-item label="用电分类">
+                <el-select v-model="tariffSel.usageType">
+                  <el-option v-for="u in activeTariff.usageTypes || []" :key="u" :label="usageLabel(u)" :value="u" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="电压等级">
+                <el-select v-model="tariffSel.voltageLevel">
+                  <el-option v-for="v in activeTariff.voltageLevels || []" :key="v" :label="v" :value="v" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="分时口径">
+                <el-select v-model="tariffSel.period">
+                  <el-option v-for="p in TARIFF_PERIODS" :key="p.id" :label="p.label" :value="p.id" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="高耗能等 1.5 倍表">
+                <el-switch v-model="tariffSel.highEnergy" />
+              </el-form-item>
+            </el-form>
+            <div class="tariff-reference__action">
+              <div>
+                <b>{{ tariffPrice == null ? '暂无可引用价格' : `${num(tariffPrice, 6)} 元/kWh` }}</b>
+                <span class="pv-note">{{ activeTariff.effectiveMonth }} · 代理购电目录价；不会自动覆盖当前有效电价。</span>
+              </div>
+              <el-button size="small" :disabled="tariffPrice == null" @click="applyTariffPrice">填入有效电价</el-button>
+            </div>
+            <p class="pv-note">{{ activeTariff.boundary }}</p>
+          </div>
+          <p v-else class="pv-note">官方目录电价未加载或未复核；清洗收益仍使用上方可编辑“有效电价”演示假设。</p>
           <el-form label-position="top" class="pv-params">
             <el-form-item v-for="f in rainFields" :key="f.key" :label="f.label">
               <el-input-number
@@ -79,17 +116,22 @@
 
     <div v-else-if="result" class="pv-stack result-stack">
       <!-- 建议结论 -->
-      <pv-panel-card :title="`${resultTitle}　${namesOf(result.best)}`">
+      <pv-panel-card class="clean-result" :title="resultTitle" :tag="namesOf(result.best)">
+        <template #extra><span class="pv-note">模拟估算 · 预测 {{ params.days }} 天</span></template>
         <div class="stat-grid">
-          <pv-kpi-card v-for="k in kpis" :key="k.label" :label="k.label" :value="k.value" :unit="k.unit" sub="模拟估算" />
+          <pv-kpi-card v-for="(k,i) in kpis" :key="k.label" :label="k.label" :value="k.value" :unit="k.unit" :tone="i===1 ? (result.best.net < 0 ? 'danger' : 'info') : ''">
+            <template #icon><PvGlyph :name="['pv-gis','money','power','pv-clean'][i]" /></template>
+          </pv-kpi-card>
         </div>
-        <div class="pv-proof">{{ proofText }}</div>
+        <div class="pv-proof" :class="{'limited-forecast': proofText.includes('可能高估')}">{{ proofText }}</div>
         <p class="pv-note">{{ resultNote }}</p>
         <p v-if="!result.full.feasible" class="pv-note">全部清洗超出本次资源或道路限制，仅作假设对照。每组同时使用一台设备。</p>
         <p class="pv-note">本轮已登记或预留 {{num(result.reservedWater)}} m³、{{result.reservedMinutes}} 分钟。复飞通过前可返工。分区工单只确认当日方案。</p>
         <p class="pv-note">天气敏感性 · {{ sensitivity }}。采用两种假设，不代表降雨概率。</p>
+        <div class="order-actions">
         <el-button v-hasPermi="['order:transition']" type="primary" :loading="saving" :disabled="!ctx?.site || !ctx.forecast || station.offline || result.best.day!==0 || loading" @click="submit">确认当日分区工单</el-button>
         <el-button @click="router.push('/diagnosis/orders')">查看工单</el-button>
+        </div>
       </pv-panel-card>
 
       <!-- 方阵收益排序 -->
@@ -154,7 +196,8 @@
 <script setup name="Cleaning">
 import useStationStore from '@/store/modules/station'
 import { getContext } from '@/api/v1'
-import { CLEANING_FIELDS, CLEANING_DEFAULTS, CLEANING_METHODS, calculateCleaning } from '@/utils/cleaning'
+import { CLEANING_FIELDS, CLEANING_DEFAULTS, CLEANING_METHODS, TARIFF_PERIODS, calculateCleaning, findTariffPrice, defaultTariffSelection } from '@/utils/cleaning'
+import { getReferenceData } from '@/api/weather'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { post } from '@/utils/request'
 import { num } from '@/utils/format'
@@ -169,6 +212,8 @@ const saving=ref(false)
 const useHistory = ref(true)
 const ctx = ref(null)
 const loading = ref(false)
+const referenceData = ref(null)
+const tariffSel = reactive({ tariffId: '', usageType: '', voltageLevel: '', period: 'energy', highEnergy: false })
 let request = 0
 
 const fieldMeta = CLEANING_FIELDS.map(([key, label, , max, step]) => ({ key, label, max, step }))
@@ -188,6 +233,41 @@ async function load() {
     // 预报不可用时结果区按“预报不可用”展示
   } finally {
     if (id === request) loading.value = false
+  }
+}
+
+function usageLabel(u) {
+  return String(u || '').replace('工商业用电（', '').replace('）', '') || '—'
+}
+
+const activeTariff = computed(() => {
+  const tariffs = referenceData.value?.tariffs || []
+  return tariffs.find(t => t.id === tariffSel.tariffId && t.verified)
+    || tariffs.find(t => t.verified && t.rows?.length)
+    || null
+})
+
+const tariffPrice = computed(() => activeTariff.value
+  ? findTariffPrice(activeTariff.value, tariffSel)
+  : null)
+
+function applyTariffPrice() {
+  if (tariffPrice.value == null) return
+  params.price = Number(tariffPrice.value.toFixed(6))
+  ElMessage.success('已填入目录参考电价；该值仍需合同或结算单核验')
+}
+
+async function loadReference({ preserveSelection = true } = {}) {
+  try {
+    const res = await getReferenceData()
+    referenceData.value = res.data
+    const current = (res.data?.tariffs || []).find(t => t.id === tariffSel.tariffId && t.verified && t.rows?.length)
+    if (!preserveSelection || !current) {
+      const preferred = (res.data?.tariffs || []).find(t => t.verified && t.rows?.length)
+      if (preferred) Object.assign(tariffSel, defaultTariffSelection(preferred))
+    }
+  } catch {
+    referenceData.value = null
   }
 }
 
@@ -232,13 +312,15 @@ const proofText = computed(() => {
   const head = loading.value
     ? '正在加载预报'
     : ctx.value?.forecast
-      ? `天气回放 · ${ctx.value.forecast.source} · ${ctx.value.asOf}`
+      ? ctx.value.forecast.source === 'forecast'
+        ? `天气预报 · ECMWF ${ctx.value.forecast.model || 'IFS'} · 获取 ${ctx.value.forecast.fetchedAt}`
+        : `天气回放 · 模拟预报 · ${ctx.value.asOf}`
       : '预报不可用'
   const manual = params.rainDay ? `　第 ${params.rainDay} 天手动模拟 ${params.rain} mm。` : ''
   const partial = r.weather.some(w => ['未知', '部分覆盖'].includes(w.source))
     ? '预报未覆盖完整周期，未知时段未计自然去灰，可能高估清洗收益。'
     : '已按有效雨量修正。'
-  return head + manual + partial
+  return head + '　' + manual + partial
 })
 
 const resultNote = computed(() => {
@@ -304,9 +386,15 @@ async function submit(){
   }catch(e){if(e?.message)ElMessage.error(e.message)}
   finally{saving.value=false}
 }
-onMounted(load)
-// keep-alive 页签切回时刷新预报
-onActivated(load)
+onMounted(() => {
+  load()
+  loadReference()
+})
+// keep-alive 页签切回时刷新预报；已选电价口径保留，后台资料静默更新。
+onActivated(() => {
+  load()
+  loadReference()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -322,6 +410,37 @@ onActivated(load)
   margin-top: var(--space-4);
 }
 
+.tariff-reference {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-color, #dcdfe6);
+  border-radius: 8px;
+  background: var(--fill-color-light, #f8fafc);
+}
+
+.tariff-reference__head,
+.tariff-reference__action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.tariff-reference__head {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.tariff-reference__action {
+  margin: var(--space-2) 0;
+}
+
+.tariff-reference__action .pv-note {
+  display: block;
+  margin-top: 2px;
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -332,7 +451,7 @@ onActivated(load)
   margin-top: var(--space-3);
 }
 
-@media screen and (max-width: 1400px) {
+@media screen and (max-width: 1100px) {
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -343,5 +462,19 @@ onActivated(load)
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
+}
+.clean-input :deep(.el-collapse) { border-bottom:none }
+.clean-input :deep(.el-collapse-item__header) { height:36px; padding-top:8px; border:none; color:var(--pv-info) }
+.clean-input :deep(.el-input-number__decrease), .clean-input :deep(.el-input-number__increase) { background:var(--bg-surface-2) }
+.clean-input :deep(.el-input-number .el-input__inner) { text-align:left; font-variant-numeric:tabular-nums; font-weight:600 }
+.clean-result :deep(.pv-kpi-label > .pv-glyph) { margin:0; color:var(--pv-info); width:17px }
+.clean-result :deep(.pv-kpi-value) { margin-top:6px }
+.clean-result .pv-note { margin:6px 0 }
+.clean-result .limited-forecast { background:var(--pv-warn-bg); color:var(--pv-warn); border-color:color-mix(in srgb,var(--pv-warn) 14%,transparent) }
+.order-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px }
+.order-actions .el-button { margin:0 }
+@media(max-width:600px) {
+  .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .stat-grid :deep(.pv-kpi-value) { font-size:calc(var(--pv-large) + 2px) }
 }
 </style>

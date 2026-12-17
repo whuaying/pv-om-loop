@@ -2,38 +2,47 @@
   <pv-panel-card title="空天地多源融合诊断" :tag="changed ? '本次试算' : '全站配置'">
     <div class="fusion" v-if="cfg">
       <div class="tools">
-        <el-radio-group v-model="kind" aria-label="诊断对象">
+        <el-radio-group v-if="active.length" v-model="kind" aria-label="诊断对象">
           <el-radio-button v-for="a in active" :key="a.id" :value="a.scenario">{{a.location}}</el-radio-button>
         </el-radio-group>
         <span v-if="!alarm" class="pv-note">暂无活动样本，可先设置来源，或在上方注入样本。</span>
-        <el-button @click="enabled = Object.keys(cfg.sources)">全部启用</el-button>
-        <el-button @click="enabled = ['electric']">仅电流</el-button>
-        <el-button @click="enabled = []">全部停用</el-button>
-        <el-button @click="load">重新载入</el-button>
         <el-button v-if="alarm && user.can('mission:create')" :disabled="running" @click="station.createMission('inspect',kind==='fuse'?station.targetArray:'A05-A06')">{{running?'巡检中':'巡检补证'}}</el-button>
-        <el-button v-if="manage" type="primary" :disabled="!changed || busy" @click="save(cfg.extra)">保存全站配置</el-button>
-      </div>
-      <div class="sources">
-        <div v-for="(name,key) in cfg.sources" :key="key" class="source" :class="{off:!enabled.includes(key)}">
-          <div class="source-top">
-            <b>{{name}}</b>
-            <el-switch :aria-label="name" :model-value="enabled.includes(key)" @change="on=>toggle(key,on)" />
-          </div>
-          <div class="status">{{stateOf(key)}}</div>
-        </div>
       </div>
       <div v-if="result" class="verdict" :class="{review:result.verdict==='review'}" aria-live="polite">
         <div><strong>{{result.title}}</strong>　{{result.reason}}</div>
         <span>{{result.direct}} 路判读 · {{result.independentDirect ?? result.direct}} 份独立凭据<span v-if="result.duplicateCount"> · {{result.duplicateCount}} 路引用重复凭据</span> · {{result.used.length-result.direct}} 路辅助信息 · {{result.ts}}</span>
         <el-button v-if="user.can('defect:confirm') && result.verdict===kind && !archived" :disabled="busy || changed" type="primary" @click="archive">归档为待确认缺陷</el-button>
       </div>
-      <div v-if="result" class="details">
-        <div v-for="row in result.rows.filter(r=>r.status!=='已停用')" :key="row.id">
-          <b>{{row.name}}</b> {{row.detail}}<el-tag v-if="row.independent===false" size="small" type="warning">重复凭据 · 与 {{cfg.sources[row.duplicateOf] || row.duplicateOf}} 相同</el-tag>
+      <details v-if="result" class="pv-fold">
+        <summary>判读明细 <small>{{ result.used.length }} 路参与</small></summary>
+        <div class="details">
+          <div v-for="row in result.rows.filter(r=>r.status!=='已停用')" :key="row.id">
+            <b>{{row.name}}</b> {{row.detail}}<el-tag v-if="row.independent===false" size="small" type="warning">重复凭据 · 与 {{cfg.sources[row.duplicateOf] || row.duplicateOf}} 相同</el-tag>
+          </div>
+          <div v-if="!enabled.length" class="pv-note">所有数据源均已停用。</div>
         </div>
-      </div>
-      <div class="pv-note">开关即时试算，仅保存后影响后续自动诊断。历史缺陷保留原始证据。可见光、红外与 IV 样例在巡检完成后可用，天气、遥感和热异常只作辅助。停用不影响原始告警、飞行安全检查或验收。</div>
-      <details v-if="manage || (!user.isReadOnly && Object.keys(cfg.extra).length)">
+      </details>
+      <details class="pv-fold">
+        <summary>数据源设置 <small>已启用 {{ enabled.length }}/{{ Object.keys(cfg.sources).length }}{{ changed ? ' · 试算未保存' : '' }}</small></summary>
+        <div class="tools">
+          <el-button text @click="enabled = Object.keys(cfg.sources)">全部启用</el-button>
+          <el-button text @click="enabled = ['electric']">仅电流</el-button>
+          <el-button text @click="enabled = []">全部停用</el-button>
+          <el-button @click="load">重新载入</el-button>
+          <el-button v-if="manage" type="primary" :disabled="!changed || busy" @click="save(cfg.extra)">保存全站配置</el-button>
+        </div>
+        <div class="sources">
+          <div v-for="(name,key) in cfg.sources" :key="key" class="source" :class="{off:!enabled.includes(key)}">
+            <div class="source-top">
+              <b>{{name}}</b>
+              <el-switch :aria-label="name" :model-value="enabled.includes(key)" @change="on=>toggle(key,on)" />
+            </div>
+            <div class="status">{{stateOf(key)}}</div>
+          </div>
+        </div>
+        <div class="pv-note">开关即时试算，仅保存后影响后续自动诊断。历史缺陷保留原始证据。可见光、红外与 IV 样例在巡检完成后可用，天气、遥感和热异常只作辅助。停用不影响原始告警、飞行安全检查或验收。</div>
+      </details>
+      <details v-if="manage || (!user.isReadOnly && Object.keys(cfg.extra).length)" class="pv-fold">
         <summary>扩展数据源与判读登记</summary>
         <div class="tools" v-if="manage">
           <el-input v-model="name" maxlength="24" placeholder="来源名称，如人工巡检" />
@@ -145,20 +154,23 @@ onMounted(load)
 </script>
 
 <style scoped>
-.fusion{display:grid;gap:16px;min-width:0}
+.fusion{display:flex;flex-wrap:wrap;gap:0 var(--space-4);min-width:0}
+.fusion > .tools,.fusion > .verdict{flex-basis:100%;min-width:0;margin-bottom:var(--space-3)}
+.fusion > .tools{justify-content:space-between}
+.fusion > .pv-fold{flex:1 1 15rem;min-width:0}
+.fusion > .pv-fold[open]{flex-basis:100%;padding-bottom:var(--space-3)}
 .tools,.source-top,.verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tools :deep(.el-button){margin:0}
 .tools :deep(.el-input),.tools :deep(.el-select){width:210px;max-width:100%}
-.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
+.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;margin-block:var(--space-3)}
 .source{padding:10px 14px;background:var(--pv-accent-bg);border:1px solid var(--border-lighter);border-radius:9px;overflow-wrap:anywhere}
 .source-top,.verdict{justify-content:space-between}
 .off{background:var(--bg-hover);color:var(--text-secondary)}
 .status{font-size:14px}
-.verdict{padding:14px;background:var(--pv-accent-bg);border-left:4px solid var(--pv-accent)}
+.verdict{padding:14px;background:var(--pv-accent-bg);border-left:4px solid var(--pv-accent);overflow-wrap:anywhere}
 .review{border-color:var(--el-color-warning)}
 strong{font-size:18px}
 .details{display:grid;gap:6px;line-height:1.6;overflow-wrap:anywhere}
 .details b{margin-right:10px}
-summary{cursor:pointer;color:var(--el-color-primary)}
-details .tools{margin-top:12px}
+details .tools{margin-top:var(--space-3)}
 </style>

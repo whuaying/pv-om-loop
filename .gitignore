@@ -22,6 +22,8 @@ data/home.png
 # 本地配置
 .env
 .env.local
+data/cdse-token.json
+data/cn-services.json
 data/*.before-reset
 data/*.log
 data/*.err

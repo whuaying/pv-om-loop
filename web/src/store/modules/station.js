@@ -6,7 +6,7 @@ import * as offline from '@/utils/offlineQueue'
 import useTourStore from './tour'
 import useUserStore from './user'
 
-const SNAPSHOT_KEY = 'pvom-snapshot'
+const SNAPSHOT_KEY = 'pvom-v49-snapshot'
 const POLL_MS = 1500
 
 offline.setQueueIdentityProvider(() => {
@@ -33,6 +33,10 @@ function readSnapshot() {
 const useStationStore = defineStore('station', {
   state: () => ({
     data: null,
+    replay007: null,
+    tween: null,
+    frame: 0,
+    renderTime: 0,
     loaded: false,
     offline: false,
     lastSeen: '',
@@ -50,7 +54,8 @@ const useStationStore = defineStore('station', {
     // 道路通行状态（调度测算页修改，GIS 与移动导航共用）：0 主路 / 1 北侧绕行 / 2 全部阻断
     comparisonPlan: null,
     road: 0,
-    gisLayers: { terrain: true, roads: true, heat: true, route: true, devices: true, fence: false, compare: true },
+// ndvi 默认关闭，避免遥感辅助底色覆盖业务告警配色；用户可在图层控制中按需开启
+    gisLayers: { terrain: true, roads: true, heat: true, route: true, devices: true, fence: false, compare: true, ndvi: false },
     // 本会话内的 KPI 短期走势：每次轮询真实取到的数值，仅用于卡片 sparkline，不是长期历史
     kpiTrail: { pr: [], todayGenerationMwh: [], estimatedLossKwh: [] },
     // 多期巡检对比的基准/本期选择，报告页与 GIS 页共用同一次对比结果
@@ -64,6 +69,16 @@ const useStationStore = defineStore('station', {
     alarms: (s) => s.data?.alarms || [],
     defects: (s) => s.data?.defects || [],
     missions: (s) => s.data?.missions || [],
+    // Interpolate only between received samples. This clock is shared by GIS, 3D and task cards.
+    displayMissions() {
+      const tween=this.tween
+      if (!tween || this.offline) return this.missions
+      const k=Math.min(1,Math.max(0,(this.renderTime-tween.start)/tween.duration))
+      return this.missions.map(m=>{
+        const from=tween.from[m.id]
+        return from==null ? m : {...m,progress:from+(m.progress-from)*k}
+      })
+    },
     workOrders: (s) => s.data?.workOrders || [],
     events: (s) => s.data?.events || [],
     history: (s) => s.data?.history || [],
@@ -133,14 +148,37 @@ const useStationStore = defineStore('station', {
   actions: {
     start() {
       if (this.timer) return
+      this.refresh(true)
       this.timer = setInterval(() => this.refresh(true), POLL_MS)
     },
     stop() {
+      cancelAnimationFrame(this.frame)
+      this.tween=null
       clearInterval(this.timer)
       this.timer = null
     },
     applyState(data) {
+      const from={}
+      const previous=new Map(this.displayMissions.map(m=>[m.id,m]))
+      for(const m of data?.missions||[]){
+        const a=previous.get(m.id)
+        if(!this.offline && a && a.status==='飞行中' && m.status===a.status && !a.weatherHold && !m.weatherHold
+          && a.drone===m.drone && m.progress>a.progress && m.progress-a.progress<35)from[m.id]=a.progress
+      }
+      cancelAnimationFrame(this.frame)
+      this.tween=null
       this.data = data
+      if(Object.keys(from).length){
+        this.renderTime=performance.now()
+        this.tween={from,start:this.renderTime,duration:POLL_MS*.95}
+        const paint=now=>{
+          if(!this.tween)return
+          if(this.offline||now-this.tween.start>=this.tween.duration){this.tween=null;return}
+          if(now-this.renderTime>=32)this.renderTime=now
+          this.frame=requestAnimationFrame(paint)
+        }
+        this.frame=requestAnimationFrame(paint)
+      }
       this.loaded = true
       const kpi = data?.kpi || {}
       const TRAIL_MAX = 30
@@ -260,6 +298,11 @@ const useStationStore = defineStore('station', {
       this.selectedWO = this.defect(id)?.workOrderId || null
     },
     followAlarm(id) {
+      const alarm = this.alarms.find(a => a.id === id)
+      if (alarm?.kind === 'weather') {
+        router.push('/inspection/weather')
+        return
+      }
       const w = this.workOrders.find(o => o.alarmId === id)
       const d = this.defects.find(x => x.alarmId === id)
       this.orderFilter = ''
@@ -275,6 +318,13 @@ const useStationStore = defineStore('station', {
     /* ---------- 写操作 ---------- */
     async trigger(kind) {
       return this.run(post('/api/sim/trigger', { scenario: kind }), kind === 'fuse' ? '已注入组串断路异常' : '已注入积灰异常')
+    },
+    async injectWeather(kind, hours = 2) {
+      const labels = { sandstorm: '沙尘暴', gale: '大风', rain: '降水', heatwave: '高温热浪', coldwave: '寒潮降温' }
+      return this.run(post('/api/sim/weather', { action: 'inject', kind, hours }), `已注入${labels[kind] || '气象'}过程`)
+    },
+    async clearWeatherProcess() {
+      return this.run(post('/api/sim/weather', { action: 'clear' }), '气象过程已清除，恢复正常')
     },
     async resetDemo() {
       const tour = useTourStore()
@@ -292,6 +342,7 @@ const useStationStore = defineStore('station', {
       try {
         const m = await this.api('/api/missions', { type, target, workOrderId })
         ElMessage.success('巡检任务已创建：' + m.id)
+        if (m.weatherHold) ElMessage.warning({ message: '气象暂缓：' + m.weatherHold, duration: 6000 })
         router.push('/inspection/missions')
         return m
       } catch (err) {

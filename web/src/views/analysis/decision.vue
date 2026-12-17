@@ -1,6 +1,7 @@
 <template>
   <div class="app-container pv-page pv-decision">
-    <pv-page-header title="智能巡检决策" :description="`工程档案：${station.station.project?.projectName || station.station.baseName} · 总装机 ${station.station.project?.totalCapacityMw || '—'} MW；下方仅为 ${station.kpi.capacityMw} MW 光伏演示模型排程，不代表工程实绩。`">
+    <FlightStrip />
+    <pv-page-header title="智能巡检决策" description="六方阵模拟排程 · 提交前核对航线、气象与证据要求">
       <template #actions>
         <el-button @click="load">重新加载</el-button>
         <el-button @click="router.push('/inspection/missions')">巡检任务 →</el-button>
@@ -31,36 +32,10 @@
     <div class="pv-grid">
       <!-- 场地与路线 -->
       <pv-panel-card class="pv-col-7" title="场地与路线" :tag="ctx?.siteRevision || '等待加载'">
-        <div v-if="site" class="pv-site-map">
-          <svg :viewBox="mapBox" role="img" aria-label="局部米制场地与模拟往返路线">
-            <g v-for="a in site.arrays" :key="a.id">
-              <rect
-                :x="a.center[0] - a.sizeM[0] / 2"
-                :y="330 - a.center[1] - a.sizeM[1] / 2"
-                :width="a.sizeM[0]"
-                :height="a.sizeM[1]"
-                rx="7"
-                :fill="activeOf(a.id) ? 'rgba(74, 222, 128, 0.55)' : 'var(--bg-muted)'"
-              />
-              <text :x="a.center[0]" :y="330 - a.center[1] + 7">{{ a.id }}</text>
-            </g>
-            <polyline
-              v-for="r in planRoutes"
-              :key="r.droneId + '-' + r.arrayId"
-              :points="polyPoints(r)"
-              fill="none"
-              :stroke="r.droneId === 'U01' ? '#3b82f6' : '#c2632a'"
-              stroke-width="3"
-              stroke-dasharray="8 5"
-            />
-            <g v-for="d in site.fleet" :key="d.id">
-              <circle :cx="d.dock[0]" :cy="330 - d.dock[1]" r="7" fill="var(--text-primary)" />
-              <text :x="d.dock[0]" :y="360 - d.dock[1]">{{ d.id }}</text>
-            </g>
-          </svg>
-        </div>
-        <app-empty-state v-else text="暂无场地图" />
-        <p class="pv-note">北向上 · 东北天坐标（米） · 蓝线 U01，棕线 U02 · 模拟往返，非导航</p>
+<pv-site-map :site="site" :routes="planRoutes" :active-ids="activeIds" />
+        <p class="pv-note">北向上 · 东北天坐标（米） · 蓝线 U01，棕线 U02 · 模拟往返，非导航 ·
+          <el-button link type="primary" @click="router.push('/inspection/scene')">三维视角 →</el-button>
+        </p>
       </pv-panel-card>
 
       <!-- 巡检优先级 / 已派发 -->
@@ -104,16 +79,17 @@
       <!-- 模块接入状态 -->
       <pv-panel-card class="pv-col-12" title="模块接入状态">
         <div class="pv-toolbar">
-          <el-tag v-for="(v, k) in ctx?.modules || {}" :key="k" size="small" effect="plain">{{ k }} · {{ v === 'mock' ? '模拟' : v }}</el-tag>
+          <el-tag v-for="(v, k) in ctx?.modules || {}" :key="k" size="small" effect="plain">{{ k }} · {{ moduleLabel(v) }}</el-tag>
         </div>
         <p>{{ forecastText }}</p>
-        <p class="pv-note">按数据包时钟联调。场地和设备编号待企业确认，降级时可返回原巡检任务。</p>
+<p class="pv-note">时钟为服务器实时 UTC（可在参数设置固定回放时刻）。场地和设备编号待企业确认，降级时可返回原巡检任务。</p>
       </pv-panel-card>
     </div>
   </div>
 </template>
 
 <script setup name="Decision">
+import FlightStrip from '@/components/FlightStrip.vue'
 import SiteTerrain from '@/components/SiteTerrain.vue'
 import PlanCosts from '@/components/PlanCosts.vue'
 import { post } from '@/utils/request'
@@ -168,15 +144,29 @@ const mapBox=computed(()=>{
  return [Math.min(...xs)-48,330-Math.max(...ys)-24,Math.max(...xs)-Math.min(...xs)+96,Math.max(...ys)-Math.min(...ys)+70].join(' ')
 })
 const planRoutes = computed(() => plan.value?.routes || [])
+const activeIds = computed(() => planRoutes.value.map(r => r.arrayId))
 const planTitle = computed(() => (plan.value?.planId ? '已派发 · ' + plan.value.planId : '巡检优先级'))
 // 与旧版口径一致：只统计“活动”状态下的低电流与积灰告警
 const pendingAlarms = computed(() => station.alarms.filter(a => a.status === '活动' && ['fuse', 'dust'].includes(a.scenario)))
 
 const why = { BATTERY: '超出模拟续航', NO_DEVICE: '无空闲设备', WINDOW_END: '窗口不足', WEATHER_REVIEW: '天气待复核' }
 
+function moduleLabel(v) {
+  return v === 'mock' ? '模拟' : v === 'forecast' ? 'ECMWF 预报' : v
+}
+
 const forecastText = computed(() => {
-  const slots = ctx.value?.forecast?.windows || []
-  let text = slots.map(w => `预报回放　${w.start} 至 ${w.end} · 风速 ${w.wind10mMs ?? '缺测'} m/s`).join('；') || '预报不可用'
+  const f = ctx.value?.forecast
+  if (!f) return '预报不可用'
+  const src = f.source === 'forecast'
+    ? `ECMWF ${f.model || 'IFS'}${f.provider ? '（' + f.provider + ' 转发）' : ''}`
+    : '模拟预报'
+  const slots = f.windows || []
+  let text = slots.slice(0, 2)
+    .map(w => `${src}　${w.start} ~ ${w.end} · 风 ${w.wind10mMs ?? '缺测'} m/s${w.advisory !== 'normal' ? ' · ' + w.reason : ''}`)
+    .join('；')
+  if (slots.length > 2) text += `　等共 ${slots.length} 个窗口`
+  if (f.note) text += `　⚠ ${f.note}`
   if (plan.value) text += `　计算时刻 ${plan.value.asOf}`
   return text
 })
@@ -222,14 +212,6 @@ async function run(action) {
 function onDevices() {
   plan.value = null
   error.value = ''
-}
-
-function activeOf(arrayId) {
-  return planRoutes.value.some(r => r.arrayId === arrayId)
-}
-
-function polyPoints(r) {
-  return r.points.map(p => `${p.enu[0]},${330 - p.enu[1]}`).join(' ')
 }
 
 function jobLine(j) {

@@ -137,10 +137,12 @@ class PvOmStateMachineTest(unittest.TestCase):
         self.assertFalse(admin.can_write("operator","/api/system/fusion"))
 
     def test_reset_loads_integration_catalog(self):
-        self.assertEqual(len(server.STATE["connectors"]), 7)
-        self.assertEqual(len(server.STATE["mappings"]), 7)
+        self.assertEqual(len(server.STATE["connectors"]), 8)
+        self.assertEqual(len(server.STATE["mappings"]), 8)
         self.assertTrue(server.STATE["integrationLogs"])
         self.assertIn("navigation", server.STATE["gis"])
+        weather_connector = server.find(server.STATE["connectors"], "weather")
+        self.assertEqual(weather_connector["name"], "气象服务 / ECMWF")
 
     def test_trigger_and_work_order_are_idempotent(self):
         _, first_duplicate = server.trigger_scenario("fuse", "EVT-1")

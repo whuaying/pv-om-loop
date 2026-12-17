@@ -1,12 +1,15 @@
 <template>
   <div class="app-container pv-page">
     <pv-page-header
+      more-permission="sim:trigger"
       title="SCADA / PMS / EAM / 设备云集成中心"
       description="当前使用内置适配器模拟数据交换；真实项目按协议驱动、字段映射、鉴权和 Webhook 替换，不改变前端闭环。"
     >
       <template #actions>
-        <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('fuse')">产生外部告警</el-button>
         <el-button v-hasPermi="['integration:sync']" type="primary" @click="station.syncAll()">全部连通性检查</el-button>
+      </template>
+      <template #more>
+        <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('fuse')">产生外部告警</el-button>
       </template>
     </pv-page-header>
 

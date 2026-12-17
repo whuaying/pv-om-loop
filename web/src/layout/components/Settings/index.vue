@@ -118,7 +118,7 @@ const sideTheme = ref(settingsStore.sideTheme)
 const tagsViewPersist = ref(settingsStore.tagsViewPersist)
 const display = ref(useAppStore().display)
 // 预置色板与新设计体系一致（首位为默认主色）
-const predefineColors = ref(['#2563EB', '#0891B2', '#059669', '#7C3AED', '#DB2777', '#D97706', '#DC2626', '#0F766E'])
+const predefineColors = ref(['#087e77', '#2563EB', '#0891B2', '#059669', '#7C3AED', '#DB2777', '#D97706', '#DC2626', '#0F766E'])
 
 /** 是否需要 dynamicTitle */
 function dynamicTitleChange() {

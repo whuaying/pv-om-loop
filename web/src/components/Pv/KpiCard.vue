@@ -1,6 +1,6 @@
 <template>
-  <div class="pv-kpi" :class="[tone ? 'is-' + tone : '', to ? 'is-clickable' : '']" :role="to ? 'link' : undefined" @click="go">
-    <div class="pv-kpi-label">{{ label }}</div>
+  <div class="pv-kpi" :class="[tone ? 'is-' + tone : '', to ? 'is-clickable' : '']" :role="to ? 'link' : undefined" :tabindex="to ? 0 : undefined" @keydown.enter="go" @click="go">
+    <div class="pv-kpi-label"><slot name="icon" />{{ label }}<PvGlyph v-if="to" name="jump" /></div>
     <div class="pv-kpi-value">
       {{ display }}<span v-if="unit && display !== '—'" class="pv-kpi-unit">{{ unit }}</span>
     </div>
@@ -37,7 +37,7 @@ const display = computed(() => {
 
 const showTrail = computed(() => {
   const xs = props.trail.filter(v => typeof v === 'number' && !Number.isNaN(v))
-  return xs.length >= 2 && Math.max(...xs) > Math.min(...xs)
+  return xs.length >= 5 && Math.max(...xs) > Math.min(...xs)
 })
 const trailPoints = computed(() => {
   const xs = props.trail.filter(v => typeof v === 'number' && !Number.isNaN(v))

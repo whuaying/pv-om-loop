@@ -20,7 +20,7 @@ const storageSetting = JSON.parse(localStorage.getItem('layout-setting') || 'nul
 const useSettingsStore = defineStore('settings', {
   state: () => ({
     title: '',
-    theme: storageSetting.theme || '#2563EB',
+    theme: storageSetting.theme || '#087e77',
     sideTheme: storageSetting.sideTheme || sideTheme,
     showSettings: showSettings,
     navType: storageSetting.navType === undefined ? navType : storageSetting.navType,

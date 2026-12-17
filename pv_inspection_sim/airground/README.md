@@ -55,4 +55,4 @@ python -B -m pv_inspection_sim blender-scene --data-dir pv_inspection_sim/data -
 
 ## 与团队仓库的关系
 
-已随 V4.6 合入 `main`，与主站 `backend/web` 解耦共存：主站服务启动后通过 `/sim/baseline` 与 `/sim/real-station` 直接提供两份离线工作台，GIS 页有入口按钮。V4.7 起，`console.py` 生成的离线工作台内嵌图片改为 WebP、GLB 改为 gzip 压缩前端解压，单文件体积明显减小；规划 API（`integration/api.py`）已挂到主站 `/api/planner/*` 并落 SQLite，独立 `serve-api` 仍为内存 Mock，字段映射见 `integration/DATA_CONTRACT.md`。
+已随 V4.6 合入 `main`，与主站 `backend/web` 解耦共存：主站服务启动后通过 `/sim/baseline` 与 `/sim/real-station` 直接提供两份离线工作台，GIS 页“三维双光巡检”视图同源内嵌 `/sim/real-station?embed=1`（可通过 `html.embed` 样式裁剪重复标题与底部长说明）。V4.7 起，`console.py` 生成的离线工作台内嵌图片改为 WebP、GLB 改为 gzip 压缩前端解压，单文件体积明显减小；规划 API（`integration/api.py`）已挂到主站 `/api/planner/*` 并落 SQLite，独立 `serve-api` 仍为内存 Mock，字段映射见 `integration/DATA_CONTRACT.md`。

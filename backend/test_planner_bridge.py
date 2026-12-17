@@ -16,6 +16,13 @@ from urllib.request import Request, urlopen
 _TMP_DIR = Path(tempfile.mkdtemp(prefix="pvom-planner-"))
 os.environ["PVOM_DB"] = str(_TMP_DIR / "planner.db")
 
+# 同时兼容 `unittest discover -s backend` 与从仓库根目录按模块路径执行。
+_BACKEND_DIR = Path(__file__).resolve().parent
+_PROJECT_ROOT = _BACKEND_DIR.parent
+for _path in (str(_BACKEND_DIR), str(_PROJECT_ROOT)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
 import server as s  # noqa: E402
 
 EXAMPLES = s.BASE_DIR / "pv_inspection_sim" / "integration" / "examples"

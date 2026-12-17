@@ -41,7 +41,7 @@ SCOPES = (
     ("order.handle", "确认缺陷与流转工单", ("admin", "operator", "local")),
     ("integration.sync", "集成通道同步与消息重试", ("admin", "operator", "local")),
     ("gis.import", "导入 GIS 图层与上传现场照片", ("admin", "operator", "local")),
-    ("sim.control", "异常注入、重置与自动巡演", ("admin", "local")),
+    ("sim.control", "异常注入、气象过程与自动巡演", ("admin", "local")),
     ("assets.edit", "修改设备台账映射", ("admin", "local")),
     ("integration.failure", "模拟集成通道故障", ("admin", "local")),
     ("system.manage", "用户、公告、参数与操作日志", ("admin", "local")),
@@ -61,6 +61,35 @@ CONFIG_SPECS = (
      "remark": "复飞验证任务的模拟时长；过短会来不及切换页面观察。", "min": 3, "max": 120, "step": 1},
     {"key": "rule.lowCurrentPercent", "name": "断路电流判据（%）", "value": 20, "type": "number", "group": "诊断判据",
      "remark": "组串电流低于同组中位数的该比例时，判为疑似断路；影响采样证据与复核结论。", "min": 5, "max": 60, "step": 1},
+    {"key": "weather.source", "name": "气象数据源", "value": "sim", "type": "select", "group": "气象",
+     "options": ("sim", "ec"), "optionNames": {"sim": "模拟气象站", "ec": "ECMWF IFS（EC）"},
+     "remark": "EC 需服务器可访问公网接口；获取失败或数据过期时显式回退模拟预报并在页面标注。"},
+    {"key": "weather.lat", "name": "站点纬度（°N）", "value": 40.656908, "type": "number", "group": "气象",
+     "min": 30, "max": 50, "step": 0.001,
+     "remark": "默认取 007 公开遥感估算场界中心（未测绘校准）；获得测绘坐标后在参数设置中修改，EC 按新格点重新拉取。"},
+    {"key": "weather.lon", "name": "站点经度（°E）", "value": 107.677878, "type": "number", "group": "气象",
+     "min": 95, "max": 125, "step": 0.001,
+     "remark": "默认取 007 公开遥感估算场界中心（未测绘校准）；同时决定模拟气象的地方太阳时。"},
+    {"key": "weather.coordSource", "name": "站点坐标来源说明", "value": "007 公开遥感估算场界中心（未测绘校准）", "type": "string", "group": "气象",
+     "remark": "随气象序列 station.reference 返回并在页面标注；取得工程测绘坐标后同步更新。"},
+    {"key": "weather.ecUrl", "name": "EC 接口地址", "value": "https://api.open-meteo.com/v1/forecast", "type": "string", "group": "气象",
+     "remark": "Open-Meteo 兼容的预报接口（返回 JSON）；替换为企业网关时保持同构参数。"},
+    {"key": "weather.model", "name": "ECMWF 模式", "value": "ecmwf_ifs", "type": "select", "group": "气象",
+     "options": ("ecmwf_ifs", "ecmwf_ifs025"), "optionNames": {"ecmwf_ifs": "ECMWF IFS 9km", "ecmwf_ifs025": "ECMWF IFS 0.25°"},
+     "remark": "均为 ECMWF 开放数据（CC BY 4.0），经 Open-Meteo 转发，逐小时分辨率。"},
+    {"key": "weather.replayNow", "name": "固定回放时刻（UTC）", "value": "", "type": "string", "group": "气象",
+     "remark": "如 2026-07-15T06:00Z；留空跟随真实时间。夜间路演可固定为白天时刻，EC 模式下忽略。"},
+    {"key": "weather.flightWind", "name": "无人机平均风速上限（m/s）", "value": 8, "type": "number", "group": "气象判据",
+     "min": 2, "max": 25, "step": 0.5,
+     "remark": "超过后新建无人机与复飞任务进入气象暂缓，已有任务冻结进度，条件恢复自动继续。"},
+    {"key": "weather.flightGust", "name": "无人机阵风上限（m/s）", "value": 12, "type": "number", "group": "气象判据",
+     "min": 4, "max": 35, "step": 0.5, "remark": "阵风超限同样触发气象暂缓。"},
+    {"key": "weather.flightRain", "name": "无人机小时降水上限（mm）", "value": 0.1, "type": "number", "group": "气象判据",
+     "min": 0, "max": 10, "step": 0.1, "remark": "降水超限触发气象暂缓。"},
+    {"key": "weather.flightVis", "name": "无人机能见度下限（km）", "value": 1, "type": "number", "group": "气象判据",
+     "min": 0.1, "max": 30, "step": 0.1, "remark": "沙尘、雾等低能见度天气触发气象暂缓。"},
+    {"key": "weather.autoDust", "name": "沙尘结束后自动注入积灰场景", "value": False, "type": "boolean", "group": "气象判据",
+     "remark": "开启后，注入的沙尘过程结束时自动触发 A05/A06 积灰演示场景，形成“沙尘—积灰—清洗”无人值守路演链路。"},
 )
 
 ACTION_TITLES = {
@@ -70,9 +99,11 @@ ACTION_TITLES = {
     "asset_repair": "台账修复", "user": "用户管理", "config": "参数修改", "notice": "通知公告",
     "login": "登录", "logout": "退出", "password": "修改密码", "api_error": "接口异常",
     "simulation_error": "模拟线程异常", "webhook_unauthorized": "Webhook 鉴权失败",
-    "log_clear": "清空操作日志",
+    "weather_inject": "气象过程", "log_clear": "清空操作日志",
+    "reference_review": "官方资料复核", "planner_environment": "规划环境校验",
+    "planner_plan": "规划方案提交", "planner_replan": "规划方案重算", "planner_error": "规划接口异常",
 }
-ERROR_ACTIONS = {"api_error", "simulation_error", "webhook_unauthorized"}
+ERROR_ACTIONS = {"api_error", "simulation_error", "webhook_unauthorized", "planner_error"}
 
 USERS_KEY = "platform:users"
 NOTICES_KEY = "platform:notices"
@@ -97,6 +128,12 @@ _SESSIONS = {}
 _CAPTCHAS = {}
 _FAILURES = {}
 _SETTINGS = None
+_LISTENERS = []
+
+
+def add_config_listener(fn):
+    """注册参数变更回调（server.py 用它通知气象模块）；回调签名 fn(changed_keys)。"""
+    _LISTENERS.append(fn)
 
 
 def init(db):
@@ -621,7 +658,7 @@ def configs():
 def save_configs(items, actor):
     stored = dict(_settings())
     specs = {spec["key"]: spec for spec in CONFIG_SPECS}
-    changed = []
+    changed, changed_keys = [], []
     for item in items or []:
         spec = specs.get(item.get("key") if isinstance(item, dict) else None)
         if not spec:
@@ -636,16 +673,30 @@ def save_configs(items, actor):
                 raise ValueError("%s 需在 %s—%s 之间" % (spec["name"], spec["min"], spec["max"]))
             if spec["step"] == 1:
                 value = int(round(value))
-        else:
+        elif spec["type"] == "select":
+            value = str(value or "").strip()
+            if value not in tuple(spec.get("options") or ()):
+                raise ValueError("%s 的取值无效" % spec["name"])
+        elif spec["type"] == "boolean":
             value = bool(value)
+        else:
+            value = "" if value is None else str(value).strip()
+            if len(value) > 300:
+                raise ValueError("%s 内容过长" % spec["name"])
         if stored.get(spec["key"], spec["value"]) != value:
             changed.append("%s=%s" % (spec["name"], value))
+            changed_keys.append(spec["key"])
         stored[spec["key"]] = value
     global _SETTINGS
     _SETTINGS = stored
     _set_meta(SETTINGS_KEY, stored)
     if changed:
         audit("config", "；".join(changed), actor)
+        for fn in _LISTENERS:
+            try:
+                fn(changed_keys)
+            except Exception:
+                pass
     return configs()
 
 

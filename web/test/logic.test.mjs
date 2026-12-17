@@ -2,7 +2,7 @@
 // 纯计算模块回归：清洗决策、调度测算、降本增效。算法与旧版 frontend/*.js 逐位一致。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { calculateCleaning, CLEANING_DEFAULTS, CLEANING_FIELDS } from '../src/utils/cleaning.js'
+import { calculateCleaning, CLEANING_DEFAULTS, CLEANING_FIELDS, findTariffPrice, defaultTariffSelection } from '../src/utils/cleaning.js'
 import { calculateLab, labParams, labRoute, summarizeLab } from '../src/utils/lab.js'
 import { computeValue, VALUE_PARAMS } from '../src/utils/valueLab.js'
 
@@ -16,6 +16,29 @@ const calc = (s, extra = {}, ctx = null) => calculateCleaning(s, { ...CLEANING_D
 test('cleaning: defaults derive from field table', () => {
   assert.deepEqual(Object.keys(CLEANING_DEFAULTS), CLEANING_FIELDS.map(([k]) => k))
   assert.equal(CLEANING_DEFAULTS.days, 5)
+})
+
+test('cleaning: verified tariff selector reads standard, TOU and 1.5x rows only', () => {
+  const tariff = {
+    verified: true,
+    usageTypes: ['工商业用电（单一制）', '工商业用电（两部制）'],
+    voltageLevels: ['1~10(20)千伏', '110千伏'],
+    rows: [
+      { usageType: '工商业用电（两部制）', voltageLevel: '110千伏', energyPriceCnyPerKwh: 0.409225, peakCnyPerKwh: 0.615265, valleyCnyPerKwh: 0.251665 }
+    ],
+    onePointFiveRows: [
+      { usageType: '工商业用电（两部制）', voltageLevel: '110千伏', energyPriceCnyPerKwh: 0.560725, peakCnyPerKwh: 0.869785, valleyCnyPerKwh: 0.324385 }
+    ]
+  }
+  const sel = { usageType: tariff.usageTypes[1], voltageLevel: '110千伏' }
+  assert.equal(findTariffPrice(tariff, { ...sel, period: 'energy' }), 0.409225)
+  assert.equal(findTariffPrice(tariff, { ...sel, period: 'peak' }), 0.615265)
+  assert.equal(findTariffPrice(tariff, { ...sel, period: 'valley', highEnergy: true }), 0.324385)
+  assert.equal(findTariffPrice({ ...tariff, verified: false }, sel), null)
+  assert.equal(findTariffPrice(tariff, { ...sel, voltageLevel: '35千伏' }), null)
+  assert.deepEqual(defaultTariffSelection(tariff), {
+    tariffId: '', usageType: tariff.usageTypes[1], voltageLevel: '110千伏', period: 'energy', highEnergy: false
+  })
 })
 
 test('cleaning: picks positive-margin dust areas and saves water versus washing everything', () => {

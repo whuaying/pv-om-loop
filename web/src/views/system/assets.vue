@@ -2,9 +2,6 @@
   <div class="app-container pv-page pv-assets">
     <pv-page-header title="设备台账" :description="bookDesc">
       <template #actions>
-        <el-button @click="start">重新加载</el-button>
-        <el-button v-if="book" v-hasPermi="['assets:edit']" @click="preview({ restoreSample: true })">预览恢复全部样例</el-button>
-        <el-button @click="exportCsv">导出 CSV 模板</el-button>
         <el-upload
           v-if="book"
           v-hasPermi="['assets:edit']"
@@ -16,6 +13,11 @@
         >
           <el-button type="primary">导入 CSV / JSON</el-button>
         </el-upload>
+      </template>
+      <template #more>
+        <el-button @click="exportCsv">导出 CSV 模板</el-button>
+        <el-button @click="start">重新加载</el-button>
+        <el-button v-if="book" v-hasPermi="['assets:edit']" @click="preview({ restoreSample: true })">预览恢复全部样例</el-button>
       </template>
     </pv-page-header>
 

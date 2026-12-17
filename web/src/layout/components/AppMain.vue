@@ -1,6 +1,10 @@
 <template>
   <section class="app-main">
-    <router-view v-slot="{ Component, route }">
+    <div v-if="!station.loaded && !station.offline" class="pv-loading" role="status">
+      <span>正在读取场站数据…</span>
+      <el-skeleton :rows="6" animated />
+    </div>
+    <router-view v-else v-slot="{ Component, route }">
       <transition name="fade-transform" mode="out-in">
         <keep-alive :include="tagsViewStore.cachedViews">
           <component :is="Component" :key="route.path" />
@@ -11,12 +15,15 @@
 </template>
 
 <script setup>
+import useStationStore from '@/store/modules/station'
+const station = useStationStore()
 import useTagsViewStore from '@/store/modules/tagsView'
 
 const tagsViewStore = useTagsViewStore()
 </script>
 
 <style lang="scss" scoped>
+.pv-loading { padding:32px; display:grid; gap:24px; color:var(--text-secondary) }
 .app-main {
   /* 56 = navbar */
   min-height: calc(100vh - 56px);

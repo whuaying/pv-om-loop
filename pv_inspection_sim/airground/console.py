@@ -294,7 +294,19 @@ _HTML = r"""<!doctype html>
 @media(max-width:1100px){.control{display:flex;flex-wrap:wrap}.control input{flex:1;min-width:80px}}
 @media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}.right{grid-template-columns:1fr 1fr}.bottom{grid-template-columns:1fr}}
 @media(max-width:620px){.app{padding:8px}.top{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.right,.camgrid,.vehicle-list,#tasks{grid-template-columns:1fr}.maptag{display:none}}
-</style></head><body><div class="app">
+/* 内嵌主站 GIS 页（/sim/real-station?embed=1）：隐藏重复标题与底部长说明，仅保留操控条与实时视图 */
+html.embed .app{max-width:none;padding:8px 10px 10px}
+html.embed .top{padding-bottom:6px;margin-bottom:6px;gap:6px}
+html.embed .top .title{display:none}
+html.embed .banner{margin-bottom:6px}
+html.embed .bottom{display:none}
+html.embed .box{padding:9px}
+html.embed .tasks,html.embed #events{max-height:320px}
+html.embed .stats{gap:6px;margin-bottom:6px}
+html.embed .stat{padding:6px 10px}
+@media(min-width:1001px){html.embed .mapframe{width:min(100%,max(430px,calc((100vh - 250px) * 1.48)))}}
+@media(max-height:810px) and (min-width:1001px){html.embed .mapframe{width:min(100%,max(415px,calc((100vh - 205px) * 1.48)))}}
+</style><script>if(/[?&]embed=1(?:&|$)/.test(location.search))document.documentElement.classList.add('embed');</script></head><body><div class="app">
 <header class="top">
  <div class="title"><h1>库布其空地协同三维双光巡检工作台</h1><small>鄂尔多斯库布其光伏治沙示范 · 统一 ENU · 四级告警与空间拼单 · Three.js 实时三维机载双光</small></div>
  <div class="casebar" role="group" aria-label="异常输入一键演示">
@@ -316,7 +328,7 @@ _HTML = r"""<!doctype html>
  </div>
  </div><div class="monitor"><div class="box cams"><div class="boxhead"><h2>三维机载双光相机墙</h2><span class="muted" id="camSummary">按任务架次显示视窗</span></div>
  <div class="camtoolbar" role="group" aria-label="机载双光与云台控制">
-  <button id="specDual" class="on">双光对比</button><button id="specRgb">RGB 可见光</button><button id="specThermal">热红外 Thermal</button>
+  <button id="specDual" class="on">多机分光监看</button><button id="specRgb">RGB 可见光</button><button id="specThermal">热红外 Thermal</button>
   <span class="sep"></span>
   <button id="pitch60" class="on">-60° 仿地斜视</button><button id="pitch90">-90° 垂直俯视</button>
  </div>

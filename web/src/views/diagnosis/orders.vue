@@ -1,14 +1,17 @@
 <template>
   <div class="app-container pv-page">
+    <FlightStrip />
     <pv-page-header title="工单中心" description="缺陷、备件、人员、处理记录与复飞验证全链路留痕">
       <template #actions>
-        <el-select v-model="station.orderFilter" aria-label="筛选状态" class="pv-filter-select">
+        <el-select v-model="station.orderFilter" placeholder="全部状态" aria-label="筛选状态" class="pv-filter-select">
           <el-option label="全部状态" value="" />
           <el-option v-for="st in ORDER_STATUSES" :key="st" :label="st" :value="st" />
         </el-select>
+        <el-button v-hasPermi="['order:transition']" type="primary" @click="openCreate">＋ 手工建单</el-button>
+      </template>
+      <template #more>
         <el-button @click="station.listMode = !station.listMode">{{ station.listMode ? '看板视图' : '列表视图' }}</el-button>
-        <el-button @click="goMobile">打开移动运维视图</el-button>
-        <el-button v-hasPermi="['order:transition']" type="primary" @click="openCreate">手工建单</el-button>
+        <el-button @click="goMobile"><PvGlyph name="phone" />　移动运维</el-button>
       </template>
     </pv-page-header>
 
@@ -34,7 +37,7 @@
             tabindex="0"
             role="button"
             @click="station.selectWO(o.id)"
-            @keydown.enter="station.selectWO(o.id)"
+            @keydown.enter="station.selectWO(o.id)" @keydown.space.prevent="station.selectWO(o.id)"
           >
             <div class="pv-order-title">{{ o.title }}</div>
             <div class="pv-order-meta">{{ o.code }}<br>{{ o.location }}<br>{{ o.assignee || '待分配责任人' }} · {{ o.status }}</div>
@@ -88,6 +91,7 @@
 </template>
 
 <script setup name="Orders">
+import FlightStrip from '@/components/FlightStrip.vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import useStationStore from '@/store/modules/station'

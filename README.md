@@ -1,4 +1,8 @@
-# 库布其光伏巡检 V4.7 · 双子系统联调与仓库瘦身
+# 库布其光伏巡检 V4.9
+
+Windows x64 用户请完整解压，双击 **启动V4.9.bat**。使用包内运行库和独立数据库。首页点 **巡检指挥台** 进入 007，点 **快捷操作** 进入业务演示。详见 [演示与验收](./V4.9演示与验收.md)。
+
+基线为 5811616，融合 c6c1664 的界面与导航。下文保留前序版本的接口资料和开发说明。V4.9 的入口、数据有效性和测试结论以本版验收记录为准。
 
 ## 工程档案与模型边界
 
@@ -6,6 +10,21 @@
 - 风电/光伏容量拆分、实际方阵/风机台账、道路与机巢位置、工程边界和实测运行数据尚未提供；系统不按总容量比例推导这些信息。
 - 当前巡检业务仍运行在六个示范方阵、120 MW 光伏模型和模拟运行数据上。GIS 中的 ENU 坐标、道路、围栏和机巢均为演示布局，不能用于现场导航、成本结算或设备作业。
 - 将此系统转为该工程现场系统前，需导入实际风光容量拆分、场界及坐标基准、方阵/设备编码、机巢与道路测绘资料、运维班组出发点、气象与运行数据接口，并校核用户权限及现场操作规程。
+
+## V4.8 · 本轮多源数据免费 API 接入（feat/v48-integrations）
+
+在合并 `origin/feat/weather`（ECMWF IFS via Open-Meteo、Sentinel-2 NDVI、GIS 坐标与导出、日级历史、遥感 NDVI 面板）并解决 9 个冲突文件后，本轮按顺序补齐可审计的多源数据能力：
+
+| 能力 | 接口 / 模块 | 口径与边界 |
+|---|---|---|
+| 站点真实坐标可配置 | `backend/weather.py`、`backend/admin.py`（`weather.lat/lon/coordSource`） | 默认 `40.656908°N, 107.677878°E` 为 007 公开遥感估算场界中心（**未测绘校准**，`verified=false`），可在参数设置修改；气象序列与页面标注来源 |
+| 空气质量 / 沙尘辅助 | `backend/air_quality.py`、`GET /api/air-quality` | Open-Meteo Air Quality（CAMS，CC BY 4.0），免 Key；含 PM10 / PM2.5 / 沙尘 / 欧洲 AQI 与风险分级，约 11 km 区域模式，仅辅助不替代站内传感器/IV 证据；无网络回退内置样例并标注非实时。`PVOM_AQ_MODE=auto|sample|off`，`PVOM_AQ_URL` 可换企业网关 |
+| 电价与碳因子官方资料表 | `backend/reference_data.py`、`GET /api/reference-data`、`POST /api/reference-data/review`（管理员） | 记录来源 URL、生效期、文件 SHA-256、适用电压等级、人工复核状态与边界。碳因子 0.5777 kgCO₂e/kWh（生态环境部 2024 年全国电力平均，已核验正文并登记页面哈希）；内蒙古电力 2026-12 代理购电价格表已按察右中旗、察哈尔右翼前旗政府官网转载公告图人工核读，录入单一制/两部制共 10 档电度电价、分时电价、容需量电价、1.5 倍表与代理购电价格明细并登记公告图 SHA-256（集团官网原始 PDF 直链下载仍受限，`originalSourceSha256` 暂缺），通过加减关系复算校验；仅作购电侧目录参考，**不得直接作为光伏上网电价或清洗结算电价**。清洗决策页提供电压等级、用电分类、峰平谷与 1.5 倍表选择，需人工点击“填入有效电价”，不静默覆盖测算假设。总览 KPI 不写死碳减排量；仅在录入带凭证的核验电量后计算 `carbonAvoidedEstimateT` 电网平均替代排放估算，`carbonReductionT` 仍保持 `null`，不冒充核证减排量 |
+| 国内需 Key 服务（可选） | `backend/cn_services.py`、`GET /api/cn-services` | 和风天气（实况）、天地图（地址反查）、高德天气（城市实况）；环境变量 `PVOM_QWEATHER_KEY` / `PVOM_TIANDITU_KEY` / `PVOM_AMAP_KEY`（可配 `*_BASE` 与企业网关），和风需在控制台“设置”取专属 API Host 填入 `PVOM_QWEATHER_BASE`；天地图后端逆地理需使用**服务端 Key**，浏览器端 Key 只能用于前端浏览器 SDK；`PVOM_AMAP_ADCODE` 默认 150600；未配置 Key 时不联网，直接回退内置样例并标注“非实时”；`PVOM_CN_MODE=auto|sample|off`。仅在页面显式“刷新”且已配置 Key 时才尝试在线；空气质量与国内服务摘要均返回最近更新、缓存、过期和错误状态 |
+| Copernicus Data Space（可选） | `backend/cdse.py`、`GET /api/cdse/health` | 零第三方依赖的 OAuth `client_credentials` 适配器，提供短时 Bearer 令牌缓存、CDSE STAC Sentinel-2 L2A 检索与健康摘要；OAuth 令牌与 STAC 检索已在线核验，S3 凭据保留给后续对象存储下载链路。环境变量 `PVOM_CDSE_OAUTH_CLIENT_ID` / `PVOM_CDSE_OAUTH_SECRET` / `PVOM_CDSE_S3_ACCESS_KEY` / `PVOM_CDSE_S3_SECRET_KEY`，写入被 Git 忽略的 `.env.local`；未配置、断网或坏报文时不阻塞现有 Element84/AWS 公开 COG 链路。S3 对象下载鉴权、配额限速仍需下载链路联调后固化 |
+| 验证 | — | 后端 `python -B -m unittest discover -s backend` **136 项通过（1 skipped）**；前端 `cd web; npm test` **42 项通过**；`npm run check` 与 `npm run build` 成功（`web/dist` 已更新）；巡检仿真包 **84 项通过**；`py_compile` 与 `git diff --check` 通过 |
+
+**数据边界：** 空气质量与国内 Key 服务均为辅助参考；电价未复核、碳减排量未核证前不进入经营结论；站点坐标为公开遥感估算，不能用于现场导航或施工放样。
 
 ## V4.6 · 两套子系统与口径总表
 
@@ -78,6 +97,17 @@ pwsh -File .\verify-all.ps1 -SimPython "C:\path\to\python.exe"
 [新版操作与验收](docs/V4.3.md) · [巡检截图](docs/preview-web/v43.png)
 
 清洗按批准范围生成分区工单，支持限水、返工、投入登记和人工核验。巡检按相同范围对比三种方案，区分计划、完成和凭据覆盖。默认使用模拟数据。
+---
+
+# V4.4 · 气象监测、EC 预报与遥感（已合入 V4.8）
+
+[气象说明](docs/气象.md) · [V4.4 功能说明](docs/V4.4功能.md) · 巡检作业 → 气象监测 / 三维孪生
+
+模拟气象站跟随真实时间（昼夜与季节按真实日期计算），总览显示天气速览。演示控制台可注入沙尘暴、大风、降水、高温、寒潮五种气象过程，触发蓝黄橙红预警告警、无人机/清洗作业暂缓与协同排程“天气待复核”。组串断路判据、积灰证据、复飞验证与数据接入回放均按辐照与组件温度归一化，低辐照时段仍可正确诊断。参数设置可将气象数据源切换为 ECMWF IFS（EC，经 Open-Meteo 转发，CC BY 4.0）；获取失败或过期时显式回退模拟预报并标注，禁止静默回退为晴天。夜间与低辐照不作放飞限制；夜间路演可把“固定回放时刻”设为白天。
+
+---
+
+# 库布齐光伏巡检 V4.2 · 新版前端
 
 启动方式不变：双击 [start-v4.bat](start-v4.bat)（或 `start-demo.bat`）。服务优先托管 `web/dist` 中的新版前端；旧版原生前端保留在 `/legacy/`，`web/dist` 不存在时自动回退旧版。
 
@@ -210,11 +240,17 @@ python backend\server.py
 | GET | `/api/report` | 获取报告数据 |
 | POST | `/api/sim/trigger` | 注入 `fuse` 或 `dust` 场景 |
 | POST | `/api/sim/reset` | 重置数据库和演示状态（不删除规划 API 的持久化表） |
+| POST | `/api/sim/weather` | 注入 / 清除气象过程（沙尘暴、大风、降水、高温、寒潮） |
+| GET | `/api/weather/series`、`/api/history/daily`、`/api/remote/ndvi` | 气象序列、历史日汇总与离线遥感 NDVI 数据 |
+| GET | `/api/air-quality` | 空气质量/沙尘辅助（Open-Meteo Air Quality，`?refresh=1` 强制刷新；失败回退样例并标注） |
+| GET | `/api/reference-data` | 电价与碳因子官方资料表（来源、生效期、哈希、复核状态、适用边界） |
+| POST | `/api/reference-data/review` | 人工复核/更正资料条目（仅 admin/local；未录入电价不得复核通过；碳电量基线必须附凭证） |
+| GET | `/api/cn-services` | 国内可选 Key 服务汇总（和风天气/天地图/高德天气；`?refresh=1` 且已配置 Key 时才联网） |
+| GET | `/api/cdse/health` | CDSE OAuth/S3 配置与令牌健康摘要（`?refresh=1` 时在线换取令牌；不回显密钥） |
 | GET | `/api/planner/health`、`/api/planner/schema`、`/api/planner/results` | 规划 API 健康检查（`storage: "sqlite"`）、v1.0 契约与结果摘要列表 |
 | GET / POST | `/api/planner/environment`、`GET /api/planner/environment/{id}` | 登记/读取规划环境（写入 `planner_environments`） |
 | POST | `/api/planner/plan`、`/api/planner/replan`、`/api/planner/optimize-fleet` | 规划、重规划（版本递增）与机队对比 |
 | GET | `/api/planner/result/{plan_id}` | 读取规划结果（写入 `planner_results`，重启后仍可查询） |
-| POST | `/api/missions` | 创建无人机/机器人任务 |
 | POST | `/api/defects/{id}/confirm` | 确认缺陷并生成工单 |
 | POST | `/api/work-orders` | 手动创建工单 |
 | POST | `/api/work-orders/{id}/transition` | 工单状态流转 |
@@ -226,6 +262,10 @@ python backend\server.py
 | POST | `/api/webhooks/scada-alarm` | 模拟接收外部 SCADA/PMS 告警 Webhook |
 | POST | `/api/webhooks/eam-callback` | 模拟接收 EAM 工单状态回调 |
 | POST | `/api/webhooks/telemetry` | 接收带时间戳的遥测批次（单资产，最多 5000 点） |
+| GET | `/api/weather/series` | 气象实况、EC 预报、预警与作业窗口 |
+| GET | `/api/history/daily` | 日级运行历史（发电/实时 PR/气象日汇总/告警统计） |
+| GET | `/api/remote/ndvi` | 卫星遥感 NDVI 筛查缓存（离线处理后可用） |
+| POST | `/api/sim/weather` | 注入 / 清除气象过程（沙尘暴、大风、降水、高温、寒潮） |
 | GET | `/api/feed` | 获取最近一批遥测诊断结果 |
 | POST | `/api/replay` | 对历史遥测只做计算，不产生工单 |
 | GET | `/api/gateway/events` | 拉取待外部确认的网关消息（需配置通道） |
@@ -275,7 +315,7 @@ python -B -m unittest discover -s backend
 python -B -m unittest discover -s pv_inspection_sim -t .
 ```
 
-主站服务启动后，还可直接打开新合并的离线三维双光工作台（只读静态页面）：`/sim/real-station`（007 真实电站估算布局）与 `/sim/baseline`（005 六方阵基线），GIS 页顶部亦有入口按钮。
+主站服务启动后，还可直接打开新合并的离线三维双光工作台（只读静态页面）：`/sim/real-station`（007 真实电站估算布局）与 `/sim/baseline`（005 六方阵基线）。GIS 页（`/inspection/gis`）的“三维双光巡检”视图已同源内嵌工作台（`?embed=1` 隐藏重复标题与底部长说明），支持全屏与新窗口打开；`/diagnosis/mobile` 页头也提供直达入口。
 
 `test_gateway.py` 验证网关拉取、幂等确认、签名校验和未配置通道保持模拟；`test_admin.py` 验证会话登录、角色权限、用户管理约束、公告、参数与操作日志。
 
@@ -306,12 +346,14 @@ node backend\capture_screens.mjs http://127.0.0.1:8000
 
 ## 七、环境变量与安全边界
 
-复制 `.env.example` 后按需配置；当前启动脚本不会自动加载 `.env`，可在 PowerShell 中通过 `$env:PVOM_WEBHOOK_SECRET="..."` 设置。
+复制 `.env.example` 后按需配置；后端启动时会零依赖读取仓库根目录 `.env` 与被 Git 忽略的 `.env.local`，`.env.local` 同名键优先；已有进程环境变量不被覆盖。
 
 - `PVOM_HOST`：监听地址，默认 `127.0.0.1`；局域网演示设为 `0.0.0.0`。
 - `PVOM_DB`：SQLite 路径，默认 `data/demo.db`。
 - `PVOM_WEBHOOK_SECRET`：配置后校验 `X-Signature: sha256=<HMAC-SHA256(raw body)>`。
 - `PVOM_WEBHOOK_TOKEN`：配置后也允许使用 `X-Demo-Token`。
+- CDSE 可选凭据：`PVOM_CDSE_OAUTH_CLIENT_ID`、`PVOM_CDSE_OAUTH_SECRET`、`PVOM_CDSE_S3_ACCESS_KEY`、`PVOM_CDSE_S3_SECRET_KEY`；密钥只落本机 `.env.local`，不写入 Git、接口响应、日志或令牌缓存。
+- 和风天气：`PVOM_QWEATHER_KEY` 为 API KEY；`PVOM_QWEATHER_BASE` 填控制台“设置”中的专属 API Host（旧公共 `devapi.qweather.com` 会返回 Invalid Host）。
 
 本地回环默认免登录。设置 PVOM_ADMIN 后启用登录：浏览器进入登录页，使用会话令牌；脚本和旧版 `/legacy/` 界面仍可用 PVOM_ADMIN、PVOM_OPERATOR、PVOM_VIEWER 的 Basic 认证。PVOM_CAPTCHA=1 时登录页启用验证码。请求角色与路径记录在 audit 表，可在“平台管理 → 操作日志”查看。禁止直接暴露到公网，跨设备使用需要受信任网络和 HTTPS。
 
@@ -335,7 +377,11 @@ pv-om-demo/
 │  ├─ admin.py           # 会话登录、用户、角色矩阵、操作日志、通知公告、参数设置
 │  ├─ planner_store.py   # V4.7 规划 API 桥接：挂载 /api/planner/*，SQLite 持久化环境与结果
 │  ├─ test_planner_bridge.py # 规划 API 主站联调、持久化与权限回归测试
-│  ├─ pilot.py           # 遥测导入、诊断规则与历史回放
+│  ├─ pilot.py           # 遥测导入、诊断规则与历史回放（支持辐照归一化）
+│  ├─ weather.py         # 模拟气象站、EC 预报接入、预警与作业门槛
+│  ├─ history.py         # 历史日汇总与趋势数据
+│  ├─ remote_sensing.py  # 离线 Sentinel-2 遥感 NDVI 缓存与展示
+│  ├─ operations.py      # 清洗策略、复核与运维辅助计算
 │  ├─ smoke_test.py      # API 闭环自检
 │  ├─ check_web.py       # 新版前端托管冒烟（静态资源 / SPA 回退 / 登录模式 / 接口闭环）
 │  ├─ test_server.py     # 幂等、状态机、返工、经济性测算和 Outbox 单元测试
