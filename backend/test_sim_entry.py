@@ -53,6 +53,40 @@ class SimConsoleEntryTest(unittest.TestCase):
         self.assertIn("text/html", ctype)
         self.assertIn(b"<!DOCTYPE HTML>", body[:512].upper())
 
+    def test_kubuqi_south_console_is_served_publicly(self):
+        with urlopen(self.base + "/sim/kubuqi-south", timeout=30) as resp:
+            status = resp.status
+            ctype = resp.headers.get("Content-Type", "")
+            cache = resp.headers.get("Cache-Control", "")
+            body = resp.read()
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        self.assertEqual(cache, "no-cache")
+        self.assertIn(b"<!DOCTYPE HTML>", body[:512].upper())
+        self.assertIn(b"SIMULATED THERMAL", body)
+        self.assertIn(b"SIMULATED DOCK CAM", body)
+        self.assertIn(b"unverified_boundary", body)
+        self.assertIn(b"embed", body)
+
+    def test_kubuqi_south_embed_query_is_served(self):
+        status, ctype, body = self._get("/sim/kubuqi-south?embed=1")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn(b"SIMULATED DOCK CAM", body)
+
+    def test_sim_default_redirect_remains_real_station(self):
+        import urllib.request
+
+        class _NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+
+        opener = urllib.request.build_opener(_NoRedirect)
+        with self.assertRaises(HTTPError) as ctx:
+            opener.open(self.base + "/sim", timeout=15)
+        self.assertEqual(ctx.exception.code, 302)
+        self.assertEqual(ctx.exception.headers.get("Location"), "/sim/real-station")
+
     def test_unknown_sim_asset_returns_404(self):
         with self.assertRaises(HTTPError) as ctx:
             self._get("/sim/not-a-console.html")

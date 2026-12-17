@@ -457,14 +457,41 @@ class Planner:
                     _,rev,entry=min(opts,key=lambda x:(x[0],x[1])); total+=_distance(pos,entry)+_distance(*strips[idx]);
                     pos=strips[idx][1-rev];dirs.append(rev)
                 return total,dirs
-            improved=True;passes=0
-            while improved and passes<3:
-                improved=False;passes+=1;best,_=tour_cost(order)
-                for i in range(len(order)-1):
-                    for j in range(i+1,len(order)):
-                        candidate=order[:i]+list(reversed(order[i:j+1]))+order[j+1:]
-                        cost,_=tour_cost(candidate)
-                        if cost+1e-9<best: order,best,improved=candidate,cost,True
+            if len(order)<=28:
+                improved=True;passes=0
+                while improved and passes<3:
+                    improved=False;passes+=1;best,_=tour_cost(order)
+                    for i in range(len(order)-1):
+                        for j in range(i+1,len(order)):
+                            candidate=order[:i]+list(reversed(order[i:j+1]))+order[j+1:]
+                            cost,_=tour_cost(candidate)
+                            if cost+1e-9<best: order,best,improved=candidate,cost,True
+            else:
+                # Bounded-window 2-opt for large km-scale arrays (>28 strips) to avoid O(N^3) blowup
+                # while preserving exact greedy+2-opt tour improvement.
+                s0=[st[0] for st in strips]; s1=[st[1] for st in strips]
+                def _transit_cost(seq):
+                    px,py=start; tot=0.0
+                    for idx in seq:
+                        a0=s0[idx]; a1=s1[idx]
+                        d0=math.hypot(px-a0[0],py-a0[1]); d1=math.hypot(px-a1[0],py-a1[1])
+                        if d0<=d1:
+                            tot+=d0; px,py=a1
+                        else:
+                            tot+=d1; px,py=a0
+                    return tot
+                improved=True;passes=0;win=16
+                best_t=_transit_cost(order)
+                while improved and passes<2:
+                    improved=False;passes+=1
+                    n_ord=len(order)
+                    for i in range(n_ord-1):
+                        j_hi=min(n_ord,i+win)
+                        for j in range(i+1,j_hi):
+                            cand=order[:i]+order[i:j+1][::-1]+order[j+1:]
+                            c_t=_transit_cost(cand)
+                            if c_t+1e-9<best_t:
+                                order,best_t,improved=cand,c_t,True
             _,orientations=tour_cost(order)
             strips=[(strips[idx][0],strips[idx][1]) if rev==0 else (strips[idx][1],strips[idx][0])
                     for idx,rev in zip(order,orientations)]

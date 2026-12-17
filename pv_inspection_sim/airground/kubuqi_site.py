@@ -258,11 +258,14 @@ def _kubuqi_telemetry(assets: Sequence[Dict], seed: int, snapshot_count: int, in
 
 
 def build_kubuqi_airground(data_dir, *, config=None, site_config_path=None):
-    """Build Kubuqi air-ground scenario (6-array baseline or real-station profile)."""
+    """Build Kubuqi air-ground scenario (6-array baseline, real-station, or kubuqi-south profile)."""
     site_cfg = load_site_config(site_config_path)
     if site_cfg.get("profile_mode") == "real_station":
         from .real_station import build_real_station_airground
         return build_real_station_airground(data_dir, site_cfg, config=config)
+    if site_cfg.get("profile_mode") == "kubuqi_south":
+        from .kubuqi_south import build_kubuqi_south_airground
+        return build_kubuqi_south_airground(data_dir, site_cfg, config=config)
     site_sec = site_cfg["site"]
     road_sec = site_cfg["roads"]
     fleet_sec = site_cfg["fleet"]

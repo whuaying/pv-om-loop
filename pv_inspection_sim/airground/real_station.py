@@ -43,6 +43,7 @@ def _shapely_xy(geom, fn):
 
 from .geo_enu import (
     KubuqiENUFrame,
+    apply_affine,
     resample_dem_grid_enu,
     sample_dem_bicubic_points,
     verify_enu_alignment,
@@ -91,7 +92,7 @@ def _extract_white_facilities(
             continue
         ys, xs = np.where(sub)
         cx_px, cy_px = float(xs.mean()), float(ys.mean())
-        ux, uy = frame.sat_transform @ (cx_px + 0.5, cy_px + 0.5)
+        ux, uy = apply_affine(frame.sat_transform, cx_px + 0.5, cy_px + 0.5)
         ex, ey = frame.utm_to_enu(ux, uy)
         x0, x1 = float(xs.min() * 10.0), float((xs.max() + 1) * 10.0)
         y0 = float(frame.height_m - (ys.max() + 1) * 10.0)
@@ -148,8 +149,8 @@ def load_real_station_rasters(
         sat_tf = sat_ds.window_transform(sat_win)
         sat_rgb = np.stack([sat_ds.read(i, window=sat_win) for i in (1, 2, 3)], axis=-1)
         crs_str = str(sat_ds.crs)
-        actual_min_e, actual_max_n = sat_tf @ (0, 0)
-        actual_max_e, actual_min_n = sat_tf @ (sat_rgb.shape[1], sat_rgb.shape[0])
+        actual_min_e, actual_max_n = apply_affine(sat_tf, 0, 0)
+        actual_max_e, actual_min_n = apply_affine(sat_tf, sat_rgb.shape[1], sat_rgb.shape[0])
 
     with rasterio.open(paths["dem"]) as dem_ds:
         dem_full = dem_ds.read(1).astype(np.float64)

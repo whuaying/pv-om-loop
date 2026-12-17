@@ -37,35 +37,122 @@ def shortest_route(graph, start, goal):
 
 
 def shortest_time_route(graph, start, goal, default_speed_mps=6.0):
-    """Travel-time Dijkstra over a road graph with optional per-edge speed classes.
+    """Travel-time (or slope-weighted cost) Dijkstra over an explicit road graph.
 
-    Each edge in ``graph[node]`` is ``(nxt, length_m)`` or
-    ``(nxt, length_m, edge_speed_mps, road_class)``. Minimizes travel time in
-    seconds while tracking exact total distance in metres.
+    Each edge in ``graph[node]`` is one of:
+      - ``(nxt, length_m)``
+      - ``(nxt, length_m, edge_speed_mps, road_class)``
+      - ``(nxt, length_m, edge_speed_mps, road_class, routing_cost_s, slope_deg)``
+
+    Minimizes ``routing_cost_s`` (defaults to ``length_m / speed``) while tracking
+    exact physical ``travel_s`` and ``distance_m``.
     Returns ``(travel_s, distance_m, path, road_classes)`` or ``None``.
     """
+    res = shortest_terrain_route(graph, start, goal, default_speed_mps=default_speed_mps)
+    if res is None:
+        return None
+    return res["travel_s"], res["distance_m"], res["node_ids"], res["road_classes"]
+
+
+def _weighted_p95(samples):
+    """Compute length-weighted 95th percentile from list of (grade_deg, length_m)."""
+    if not samples:
+        return 0.0
+    ordered = sorted(samples, key=lambda x: x[0])
+    total = sum(w for _, w in ordered)
+    if total <= 1e-9:
+        return float(ordered[-1][0])
+    cutoff = 0.95 * total
+    acc = 0.0
+    for val, w in ordered:
+        acc += w
+        if acc >= cutoff - 1e-9:
+            return float(val)
+    return float(ordered[-1][0])
+
+
+def shortest_terrain_route(graph, start, goal, default_speed_mps=6.0):
+    """Slope-aware Dijkstra keeping physical travel_s strictly separate from slope_penalty_s.
+
+    Supports legacy tuples ``(nxt, length)``, ``(nxt, length, speed, cls)``,
+    ``(nxt, length, speed, cls, rcost, slope)`` AND structured terrain-meta tuples
+    ``(nxt, length, speed, cls, meta_dict)``.
+    """
     cap_speed = max(0.5, float(default_speed_mps))
-    queue = [(0.0, 0.0, start, [start], [])]
+    queue = [(0.0, 0.0, 0.0, 0.0, start, [start], [], [], 0.0, 0.0, 0.0, 0.0, 0.0)]
     seen = {}
     while queue:
-        travel_s, dist_m, node, path, classes = heapq.heappop(queue)
+        (rcost, travel_s, penalty_s, dist_m, node, path, classes,
+         samples, mean_num, peak_sl, gt3_m, gt5_m, ex3_dm) = heapq.heappop(queue)
         if node == goal:
-            return travel_s, dist_m, path, classes
-        if node in seen and seen[node] <= travel_s + 1e-9:
+            mean_sl = (mean_num / dist_m) if dist_m > 1e-6 else 0.0
+            p95_sl = _weighted_p95(samples) if samples else peak_sl
+            return {
+                "routing_cost_s": round(rcost, 6),
+                "slope_penalty_s": round(max(0.0, penalty_s), 6),
+                "travel_s": round(travel_s, 6),
+                "distance_m": dist_m,
+                "node_ids": path,
+                "road_classes": classes,
+                "mean_slope_deg": round(mean_sl, 3),
+                "p95_slope_deg": round(p95_sl, 3),
+                "peak_slope_deg": round(peak_sl, 3),
+                "max_slope_deg": round(peak_sl, 3),
+                "steep_gt3_m": round(gt3_m, 2),
+                "steep_gt5_m": round(gt5_m, 2),
+                "excess_gt3_deg_m": round(ex3_dm, 2),
+            }
+        if node in seen and seen[node] <= rcost + 1e-9:
             continue
-        seen[node] = travel_s
+        seen[node] = rcost
         for edge in graph.get(node, []):
             nxt = edge[0]
             length = float(edge[1])
             edge_speed = float(edge[2]) if len(edge) >= 3 and edge[2] else cap_speed
             rclass = edge[3] if len(edge) >= 4 else "standard"
             speed = min(cap_speed, max(0.5, edge_speed))
-            dt = length / speed
-            if nxt in seen and seen[nxt] <= travel_s + dt + 1e-9:
+            if len(edge) >= 5 and isinstance(edge[4], dict):
+                meta = edge[4]
+                derate_f = float(meta.get("derate_time_factor", 1.0))
+                dt = (length * derate_f) / speed
+                e_pen = float(meta.get("slope_penalty_s", 0.0))
+                edge_rcost = dt + e_pen
+                e_mean = float(meta.get("mean_slope_deg", 0.0))
+                e_peak = float(meta.get("peak_slope_deg", e_mean))
+                e_gt3 = float(meta.get("steep_gt3_m", 0.0))
+                e_gt5 = float(meta.get("steep_gt5_m", 0.0))
+                e_ex3 = float(meta.get("excess_gt3_deg_m", 0.0))
+                e_samples = meta.get("grade_samples") or ((e_mean, length),)
+            else:
+                dt = length / speed
+                edge_rcost = float(edge[4]) if len(edge) >= 5 and edge[4] is not None else dt
+                e_pen = max(0.0, edge_rcost - dt)
+                e_mean = float(edge[5]) if len(edge) >= 6 and edge[5] is not None else 0.0
+                e_peak = e_mean
+                e_gt3 = length if e_mean > 3.0 else 0.0
+                e_gt5 = length if e_mean > 5.0 else 0.0
+                e_ex3 = max(0.0, e_mean - 3.0) * length
+                e_samples = ((e_mean, length),)
+            nxt_rcost = rcost + edge_rcost
+            if nxt in seen and seen[nxt] <= nxt_rcost + 1e-9:
                 continue
             heapq.heappush(
                 queue,
-                (travel_s + dt, dist_m + length, nxt, path + [nxt], classes + [rclass]),
+                (
+                    nxt_rcost,
+                    travel_s + dt,
+                    penalty_s + e_pen,
+                    dist_m + length,
+                    nxt,
+                    path + [nxt],
+                    classes + [rclass],
+                    samples + list(e_samples),
+                    mean_num + e_mean * length,
+                    max(peak_sl, e_peak),
+                    gt3_m + e_gt3,
+                    gt5_m + e_gt5,
+                    ex3_dm + e_ex3,
+                ),
             )
     return None
 
@@ -93,11 +180,38 @@ def evidence_quality(observation):
 
 
 def plan_metrics(sorties, vehicle_segments, tasks, *, accepted_task_ids=(),
-                 ground_results=(), unassigned=()):
+                 ground_results=(), unassigned=(), execution_tasks=None,
+                 task_splits=(), accepted_execution_task_ids=None):
     accepted = set(accepted_task_ids)
     executed_sorties = [s for s in sorties if s.get("executed", True)]
-    assigned = {tid for sortie in executed_sorties for tid in sortie.get("task_ids", [])}
-    completed = {tid for sortie in executed_sorties for tid in sortie.get("task_ids", [])}
+    exec_tasks = list(execution_tasks) if execution_tasks is not None else list(tasks)
+    split_map = {
+        sp["parent_task_id"]: list(sp.get("sub_task_ids", []))
+        for sp in (task_splits or [])
+        if sp.get("parent_task_id") and sp.get("sub_task_ids")
+    }
+    exec_assigned = {tid for sortie in executed_sorties for tid in sortie.get("task_ids", [])}
+    exec_completed = set(exec_assigned)
+    orig_ids = {t["task_id"] for t in tasks}
+    assigned = set()
+    completed = set()
+    for tid in orig_ids:
+        if tid in split_map:
+            sub_ids = split_map[tid]
+            if sub_ids and all(sid in exec_assigned for sid in sub_ids):
+                assigned.add(tid)
+            if sub_ids and all(sid in exec_completed for sid in sub_ids):
+                completed.add(tid)
+        else:
+            if tid in exec_assigned:
+                assigned.add(tid)
+            if tid in exec_completed:
+                completed.add(tid)
+    accepted_exec = (
+        set(accepted_execution_task_ids)
+        if accepted_execution_task_ids is not None
+        else set(accepted)
+    )
     ground_end = [float(g["end_s"]) for g in ground_results if g.get("end_s") is not None]
 
     # Unified flight time accounting: includes ALL hover service_s
@@ -157,11 +271,17 @@ def plan_metrics(sorties, vehicle_segments, tasks, *, accepted_task_ids=(),
         "vehicle_total_time_s": round(drive_time_s + deploy_recover_time_s + wait_time_s, 3),
         "vehicle_stops": len({v["stop_id"] for v in vehicle_segments}),
         "planned_task_count": len(tasks),
+        "original_task_count": len(tasks),
+        "execution_task_count": len(exec_tasks),
+        "split_parent_task_count": len(split_map),
+        "split_subtask_count": sum(len(v) for v in split_map.values()),
         "assigned_task_count": len(assigned),
         "executed_task_count": len(completed),
+        "executed_execution_task_count": len(exec_completed),
         "accepted_task_count": len(accepted),
-        "unassigned_task_ids": sorted({t["task_id"] for t in tasks} - assigned),
-        "unexecuted_task_ids": sorted({t["task_id"] for t in tasks} - completed),
+        "accepted_execution_task_count": len(accepted_exec),
+        "unassigned_task_ids": sorted(orig_ids - assigned),
+        "unexecuted_task_ids": sorted(orig_ids - completed),
         "unassigned_reasons": {item["task_id"]: item["reason"] for item in unassigned},
         "evidence_rejected_task_ids": sorted(completed - accepted),
         "coverage_proxy": round(len(completed) / max(1, len(tasks)), 5),

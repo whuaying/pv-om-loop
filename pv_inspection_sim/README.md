@@ -59,7 +59,9 @@ node audit_real_station.cjs ../../deliverables/007_kubuqi_real_station_layout <�
 ## 与主站的关系
 
 - 主站服务（`start-demo.bat`）启动后，以下只读静态入口可直接打开离线工作台，无需把 8 MB / 4 MB 产物复制进 `web/dist`：
-  - `http://127.0.0.1:8000/sim/real-station` → 007 真实电站 3D 双光工作台
+  - `http://127.0.0.1:8000/sim/kubuqi` → 南北区地理总览与分区工作台切换（共同 EPSG:32648 / 10 m 影像 / 30 m 地形网格）
+  - `http://127.0.0.1:8000/sim/real-station` → 007 北区 3D 双光巡检工作台
+  - `http://127.0.0.1:8000/sim/kubuqi` → 南北区总览与分区工作台切换（统一 EPSG:32648 / 10 m 影像 / 30 m 地形网格）
   - `http://127.0.0.1:8000/sim/baseline` → 005 六方阵 3D 双光工作台
 - 主站 GIS 页（`/inspection/gis`）以“三维双光巡检”视图同源内嵌 `/sim/real-station?embed=1`（隐藏重复标题与底部长说明，支持全屏 / 刷新 / 新窗口打开）；移动端运维视图（`/diagnosis/mobile`）页头提供直达入口。
 - 3D 工作台生成器 `airground/console.py` 内嵌图片使用 WebP、GLB 经 gzip 压缩并在浏览器端用 `DecompressionStream` 解压，单文件离线 HTML 体积约为原来的 1/4。
