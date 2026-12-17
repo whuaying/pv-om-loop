@@ -20,6 +20,11 @@ export function getAirQuality(refresh = false) {
   return get(refresh ? '/api/air-quality?refresh=1' : '/api/air-quality')
 }
 
+/** NASA POWER 2015–2024 月度气候态历史基线（免 Key；失败回退离线快照，refresh=1 强制联网） */
+export function getPowerBaseline(refresh = false) {
+  return get(refresh ? '/api/power-baseline?refresh=1' : '/api/power-baseline')
+}
+
 /** 官方参考数据表：电价目录与碳因子（含来源、生效期、哈希与复核状态） */
 export function getReferenceData() {
   return get('/api/reference-data')

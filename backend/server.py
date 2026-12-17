@@ -23,6 +23,7 @@ import decision
 import operations
 import weather as weather_mod
 import air_quality as air_quality_mod
+import power_baseline as power_baseline_mod
 import reference_data as reference_data_mod
 import cn_services as cn_services_mod
 import history as history_mod
@@ -1778,6 +1779,8 @@ def apply_weather():
     alerts = weather_mod.alerts()
     w.update(
         irradiance=cur.get("irradiance", 0),
+        dni=cur.get("dni"),
+        dhi=cur.get("dhi"),
         temperature=cur.get("temperature"),
         windSpeed=cur.get("windSpeed"),
         condition=cur.get("condition", "—"),
@@ -1798,6 +1801,7 @@ def apply_weather():
         operational={"flight": op["flight"], "cleaning": op["cleaning"], "note": op["note"]},
         alerts=[{k: a[k] for k in ("key", "name", "color", "level", "title", "detail")} for a in alerts],
         airQuality=air_quality_mod.summary(),
+        powerBaseline=power_baseline_mod.summary(),
         cdse=cdse_mod.summary(),
         ts=ts(),
     )
@@ -2102,6 +2106,11 @@ class Handler(BaseHTTPRequestHandler):
                 # 仅显式请求该接口时才尝试联网刷新；/api/state 只读缓存/样例，不阻塞轮询
                 data = air_quality_mod.latest(allow_fetch=True, force=(query.get("refresh") == "1"))
                 return self._json({"code": 0, "data": data})
+            if path == "/api/power-baseline":
+                query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                # NASA POWER 月度气候态：显式请求本接口时按需联网，缓存 30 天；失败回退离线快照
+                data = power_baseline_mod.latest(allow_fetch=True, force=(query.get("refresh") == "1"))
+                return self._json({"code": 0, "data": data})
             if path == "/api/reference-data":
                 with LOCK:
                     reference = reference_data_mod.summary()
@@ -2118,6 +2127,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/state":
                 with LOCK:
                     STATE["station"]["airQuality"] = air_quality_mod.summary()
+                    STATE["station"]["powerBaseline"] = power_baseline_mod.summary()
                     STATE["station"]["referenceData"] = reference_data_mod.summary()
                     STATE["station"]["cnServices"] = cn_services_mod.summary()
                     STATE["station"]["cdse"] = cdse_mod.summary()

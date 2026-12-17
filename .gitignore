@@ -24,6 +24,7 @@ data/home.png
 .env.local
 data/cdse-token.json
 data/cn-services.json
+data/power-baseline.json
 data/*.before-reset
 data/*.log
 data/*.err
