@@ -1,0 +1,4885 @@
+{
+  "site": "007",
+  "catalog": {
+    "enterprise_confirmed": "核验后导入（当前为空）",
+    "remote_sensing": "遥感栅格",
+    "extracted": "算法提取",
+    "inferred": "人工推测",
+    "synthetic": "合成输入"
+  },
+  "boundary": "unverified_boundary",
+  "enterprise_confirmed_count": 0,
+  "source_config": "pv_inspection_sim/configs/kubuqi_real_station_config.json",
+  "simulation_only": true,
+  "Geometry": {
+    "coordinates": {
+      "type": "local_ENU_m",
+      "horizontal_crs": "EPSG:32648",
+      "local_origin_utm_m": [
+        723570.0,
+        4501510.0
+      ],
+      "utm_bounds_m": [
+        723570.0,
+        4501510.0,
+        728640.0,
+        4508200.0
+      ],
+      "y_axis": "north",
+      "axes": "East +X, North +Y, Up +Z (local ENU, metres)",
+      "boundary_status": "unverified_boundary",
+      "legacy_geojson_retired": true,
+      "origin": {
+        "origin_lon_deg": 107.64362752,
+        "origin_lat_deg": 40.63418874,
+        "origin_height_m": 1049.9712,
+        "vertical_datum": "EGM2008"
+      },
+      "alignment_verification": {
+        "max_polygon_affine_error_m": 0.0,
+        "max_imagery_crop_error_m": 0.0,
+        "max_dem_pixel_center_error_m": 2.911e-05,
+        "max_alignment_error_m": 2.911e-05,
+        "gate_lt_0_001m_passed": true,
+        "y_axis_convention": "north_positive_ENU",
+        "dem_half_pixel_shift_eliminated": true,
+        "legacy_geojson_retired": true
+      }
+    },
+    "imagery": {
+      "id": "ortho",
+      "source_kind": "remote_sensing",
+      "source": "Sentinel-2A L2A (2026-11-28, 10 m/px, 810x810 / 8.1 km x 8.1 km)",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "reference_only",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "path": "pv_inspection_sim/data/processed/kubuqi_satellite.tif",
+      "sha256": "5f27982bc864c18ce5044a6eb04f6d206b2acd63c6749b816e7b2dfb00633f4e"
+    },
+    "rings_xy_m": [
+      [
+        [
+          2630.0,
+          6320.0
+        ],
+        [
+          2440.0,
+          6280.0
+        ],
+        [
+          1640.0,
+          5410.0
+        ],
+        [
+          1390.0,
+          5360.0
+        ],
+        [
+          1150.0,
+          5400.0
+        ],
+        [
+          380.0,
+          5390.0
+        ],
+        [
+          360.0,
+          5350.0
+        ],
+        [
+          460.0,
+          5190.0
+        ],
+        [
+          590.0,
+          4860.0
+        ],
+        [
+          660.0,
+          4770.0
+        ],
+        [
+          720.0,
+          4580.0
+        ],
+        [
+          790.0,
+          4500.0
+        ],
+        [
+          790.0,
+          4440.0
+        ],
+        [
+          1020.0,
+          4010.0
+        ],
+        [
+          1020.0,
+          3950.0
+        ],
+        [
+          1150.0,
+          3740.0
+        ],
+        [
+          1150.0,
+          3670.0
+        ],
+        [
+          1220.0,
+          3590.0
+        ],
+        [
+          1250.0,
+          3460.0
+        ],
+        [
+          1320.0,
+          3370.0
+        ],
+        [
+          1380.0,
+          3180.0
+        ],
+        [
+          1450.0,
+          3090.0
+        ],
+        [
+          1580.0,
+          2760.0
+        ],
+        [
+          1780.0,
+          2400.0
+        ],
+        [
+          1840.0,
+          2210.0
+        ],
+        [
+          1970.0,
+          2000.0
+        ],
+        [
+          2070.0,
+          1720.0
+        ],
+        [
+          2140.0,
+          1670.0
+        ],
+        [
+          2140.0,
+          1590.0
+        ],
+        [
+          2210.0,
+          1550.0
+        ],
+        [
+          2210.0,
+          1430.0
+        ],
+        [
+          2270.0,
+          1370.0
+        ],
+        [
+          2270.0,
+          1300.0
+        ],
+        [
+          2470.0,
+          940.0
+        ],
+        [
+          2500.0,
+          810.0
+        ],
+        [
+          2590.0,
+          750.0
+        ],
+        [
+          2580.0,
+          660.0
+        ],
+        [
+          2630.0,
+          580.0
+        ],
+        [
+          2630.0,
+          520.0
+        ],
+        [
+          2700.0,
+          440.0
+        ],
+        [
+          2700.0,
+          380.0
+        ],
+        [
+          2740.0,
+          370.0
+        ],
+        [
+          2890.0,
+          460.0
+        ],
+        [
+          2980.0,
+          460.0
+        ],
+        [
+          3320.0,
+          630.0
+        ],
+        [
+          4000.0,
+          880.0
+        ],
+        [
+          4140.0,
+          980.0
+        ],
+        [
+          4300.0,
+          1000.0
+        ],
+        [
+          4390.0,
+          1060.0
+        ],
+        [
+          4540.0,
+          1100.0
+        ],
+        [
+          4680.0,
+          1170.0
+        ],
+        [
+          4690.0,
+          1240.0
+        ],
+        [
+          4650.0,
+          1270.0
+        ],
+        [
+          4590.0,
+          1500.0
+        ],
+        [
+          4520.0,
+          1580.0
+        ],
+        [
+          4520.0,
+          1680.0
+        ],
+        [
+          4420.0,
+          1860.0
+        ],
+        [
+          4420.0,
+          1940.0
+        ],
+        [
+          4320.0,
+          2100.0
+        ],
+        [
+          4320.0,
+          2200.0
+        ],
+        [
+          4250.0,
+          2310.0
+        ],
+        [
+          4220.0,
+          2460.0
+        ],
+        [
+          4020.0,
+          2920.0
+        ],
+        [
+          4020.0,
+          2990.0
+        ],
+        [
+          3980.0,
+          3020.0
+        ],
+        [
+          3980.0,
+          3080.0
+        ],
+        [
+          3920.0,
+          3170.0
+        ],
+        [
+          3920.0,
+          3240.0
+        ],
+        [
+          3880.0,
+          3270.0
+        ],
+        [
+          3820.0,
+          3510.0
+        ],
+        [
+          3780.0,
+          3540.0
+        ],
+        [
+          3780.0,
+          3600.0
+        ],
+        [
+          3720.0,
+          3690.0
+        ],
+        [
+          3720.0,
+          3770.0
+        ],
+        [
+          3630.0,
+          3920.0
+        ],
+        [
+          3620.0,
+          4040.0
+        ],
+        [
+          3580.0,
+          4070.0
+        ],
+        [
+          3520.0,
+          4290.0
+        ],
+        [
+          3480.0,
+          4320.0
+        ],
+        [
+          3450.0,
+          4470.0
+        ],
+        [
+          3350.0,
+          4670.0
+        ],
+        [
+          3350.0,
+          4740.0
+        ],
+        [
+          3280.0,
+          4830.0
+        ],
+        [
+          3250.0,
+          4990.0
+        ],
+        [
+          3180.0,
+          5100.0
+        ],
+        [
+          3150.0,
+          5250.0
+        ],
+        [
+          3110.0,
+          5280.0
+        ],
+        [
+          3050.0,
+          5520.0
+        ],
+        [
+          3010.0,
+          5550.0
+        ],
+        [
+          3010.0,
+          5610.0
+        ],
+        [
+          2950.0,
+          5700.0
+        ],
+        [
+          2950.0,
+          5770.0
+        ],
+        [
+          2910.0,
+          5800.0
+        ],
+        [
+          2850.0,
+          6040.0
+        ],
+        [
+          2810.0,
+          6070.0
+        ],
+        [
+          2810.0,
+          6130.0
+        ],
+        [
+          2750.0,
+          6230.0
+        ],
+        [
+          2750.0,
+          6300.0
+        ]
+      ]
+    ],
+    "holes": [],
+    "obstacles": [
+      {
+        "id": "test_exclusion",
+        "source_kind": "synthetic",
+        "source": "EXP-20 test polygon",
+        "source_time": null,
+        "resolution_m": null,
+        "verification": "unverified",
+        "confidence": null,
+        "confidence_basis": "assumption_not_probability",
+        "object": "exclusion",
+        "polygon_xy_m": [
+          [
+            2918.0,
+            2104.5
+          ],
+          [
+            2918.0,
+            2160.5
+          ],
+          [
+            2862.0,
+            2160.5
+          ],
+          [
+            2862.0,
+            2104.5
+          ],
+          [
+            2918.0,
+            2104.5
+          ]
+        ],
+        "scope": "EXP20.synthetic_zone only"
+      }
+    ],
+    "air_obstacles": [],
+    "air_exclusions": []
+  },
+  "Terrain": {
+    "raster": {
+      "id": "dsm",
+      "source_kind": "remote_sensing",
+      "source": "Copernicus DEM GLO-30 (30 m, 2011-2015, EGM2008)",
+      "source_time": "2011–2015",
+      "resolution_m": 30,
+      "verification": "reference_only",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "path": "pv_inspection_sim/data/raw/dem.tif",
+      "sha256": "da8092e8b42b9105bb2aac374fd5028bb293323653f0fdf32fc0b74e1f9b2b76"
+    },
+    "grid": {
+      "rows": 224,
+      "cols": 170,
+      "resolution_m": 30.0,
+      "origin_xy_m": [
+        0.0,
+        0.0
+      ],
+      "row_order": "south_to_north",
+      "vertical_datum": "EGM2008"
+    },
+    "grid_hash": "a8e6b3f4cccf983f6b9aa44efb15e1d0033428704560a74ce1d4c1d51d635b0e",
+    "pre_construction": true
+  },
+  "Traversability": {
+    "objects": [
+      {
+        "id": "CORR-NS-SPINE",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m bright corridor extraction (field access unverified)",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.38,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "main",
+        "edges": [
+          [
+            "N003",
+            "N051"
+          ],
+          [
+            "N051",
+            "N022"
+          ],
+          [
+            "N022",
+            "N004"
+          ],
+          [
+            "N005",
+            "N006"
+          ],
+          [
+            "N006",
+            "N007"
+          ],
+          [
+            "N007",
+            "N008"
+          ],
+          [
+            "N008",
+            "N009"
+          ],
+          [
+            "N000",
+            "N053"
+          ],
+          [
+            "N053",
+            "N001"
+          ],
+          [
+            "N002",
+            "N054"
+          ],
+          [
+            "N054",
+            "N003"
+          ],
+          [
+            "N001",
+            "N055"
+          ],
+          [
+            "N055",
+            "N002"
+          ],
+          [
+            "N004",
+            "N057"
+          ],
+          [
+            "N057",
+            "N005"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            2535.0,
+            6260.0
+          ],
+          [
+            2555.0,
+            5600.0
+          ],
+          [
+            2585.0,
+            4800.0
+          ],
+          [
+            2605.0,
+            3880.0
+          ],
+          [
+            2617.432,
+            3556.757
+          ],
+          [
+            2625.0,
+            3500.0
+          ],
+          [
+            2635.0,
+            3100.0
+          ],
+          [
+            2665.0,
+            2140.0
+          ],
+          [
+            2685.0,
+            1835.0
+          ],
+          [
+            2700.0,
+            1545.0
+          ],
+          [
+            2715.0,
+            1255.0
+          ],
+          [
+            2755.0,
+            860.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-WEST-STEPPED",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m bright corridor extraction (field access unverified)",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.78,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "main",
+        "edges": [
+          [
+            "N010",
+            "N011"
+          ],
+          [
+            "N012",
+            "N013"
+          ],
+          [
+            "N013",
+            "N014"
+          ],
+          [
+            "N015",
+            "N016"
+          ],
+          [
+            "N016",
+            "N017"
+          ],
+          [
+            "N017",
+            "N018"
+          ],
+          [
+            "N018",
+            "N019"
+          ],
+          [
+            "N019",
+            "N009"
+          ],
+          [
+            "N009",
+            "N020"
+          ],
+          [
+            "N011",
+            "N052"
+          ],
+          [
+            "N052",
+            "N012"
+          ],
+          [
+            "N014",
+            "N056"
+          ],
+          [
+            "N056",
+            "N015"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            1385.0,
+            5380.0
+          ],
+          [
+            1585.0,
+            4800.0
+          ],
+          [
+            1755.0,
+            4200.0
+          ],
+          [
+            1865.0,
+            3875.0
+          ],
+          [
+            2025.0,
+            3300.0
+          ],
+          [
+            2205.0,
+            2700.0
+          ],
+          [
+            2395.0,
+            2145.0
+          ],
+          [
+            2505.0,
+            1825.0
+          ],
+          [
+            2585.0,
+            1545.0
+          ],
+          [
+            2675.0,
+            1255.0
+          ],
+          [
+            2755.0,
+            860.0
+          ],
+          [
+            2865.0,
+            560.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-EAST-STEPPED",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m bright corridor extraction (field access unverified)",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.78,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "main",
+        "edges": [
+          [
+            "N021",
+            "N051"
+          ],
+          [
+            "N051",
+            "N022"
+          ],
+          [
+            "N023",
+            "N024"
+          ],
+          [
+            "N024",
+            "N025"
+          ],
+          [
+            "N025",
+            "N026"
+          ],
+          [
+            "N026",
+            "N027"
+          ],
+          [
+            "N027",
+            "N028"
+          ],
+          [
+            "N028",
+            "N029"
+          ],
+          [
+            "N029",
+            "N030"
+          ],
+          [
+            "N030",
+            "N009"
+          ],
+          [
+            "N022",
+            "N058"
+          ],
+          [
+            "N058",
+            "N023"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            2575.0,
+            3875.0
+          ],
+          [
+            2617.432,
+            3556.757
+          ],
+          [
+            2625.0,
+            3500.0
+          ],
+          [
+            2845.0,
+            3000.0
+          ],
+          [
+            3015.0,
+            2500.0
+          ],
+          [
+            3115.0,
+            2125.0
+          ],
+          [
+            3128.9,
+            1835.0
+          ],
+          [
+            3128.9,
+            1677.7
+          ],
+          [
+            3128.9,
+            1545.0
+          ],
+          [
+            3128.9,
+            1255.0
+          ],
+          [
+            3128.9,
+            920.0
+          ],
+          [
+            2755.0,
+            860.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-MID-NORTH-EW",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m bright corridor extraction (field access unverified)",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.78,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "main",
+        "edges": [
+          [
+            "N031",
+            "N032"
+          ],
+          [
+            "N032",
+            "N013"
+          ],
+          [
+            "N013",
+            "N033"
+          ],
+          [
+            "N033",
+            "N021"
+          ],
+          [
+            "N021",
+            "N003"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            1065.0,
+            3860.0
+          ],
+          [
+            1480.0,
+            3875.0
+          ],
+          [
+            1865.0,
+            3875.0
+          ],
+          [
+            2272.7,
+            3875.0
+          ],
+          [
+            2575.0,
+            3875.0
+          ],
+          [
+            2605.0,
+            3880.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-MID-SOUTH-HUB",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m bright corridor extraction (field access unverified)",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.78,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "main",
+        "edges": [
+          [
+            "N016",
+            "N005"
+          ],
+          [
+            "N005",
+            "N025"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            2395.0,
+            2145.0
+          ],
+          [
+            2665.0,
+            2140.0
+          ],
+          [
+            3115.0,
+            2125.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-SOUTH-EW-1",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m southern inspection grid extraction",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.4,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "spur",
+        "edges": [
+          [
+            "N034",
+            "N017"
+          ],
+          [
+            "N017",
+            "N006"
+          ],
+          [
+            "N006",
+            "N026"
+          ],
+          [
+            "N026",
+            "N035"
+          ],
+          [
+            "N036",
+            "N037"
+          ],
+          [
+            "N035",
+            "N059"
+          ],
+          [
+            "N059",
+            "N036"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            2030.0,
+            1815.0
+          ],
+          [
+            2505.0,
+            1825.0
+          ],
+          [
+            2685.0,
+            1835.0
+          ],
+          [
+            3128.9,
+            1835.0
+          ],
+          [
+            3515.0,
+            1840.0
+          ],
+          [
+            3895.0,
+            1845.0
+          ],
+          [
+            4400.0,
+            1850.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-SOUTH-EW-2",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m southern inspection grid extraction",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.4,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "spur",
+        "edges": [
+          [
+            "N018",
+            "N007"
+          ],
+          [
+            "N007",
+            "N028"
+          ],
+          [
+            "N028",
+            "N038"
+          ],
+          [
+            "N039",
+            "N040"
+          ],
+          [
+            "N038",
+            "N061"
+          ],
+          [
+            "N061",
+            "N039"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            2585.0,
+            1545.0
+          ],
+          [
+            2700.0,
+            1545.0
+          ],
+          [
+            3128.9,
+            1545.0
+          ],
+          [
+            3515.0,
+            1545.0
+          ],
+          [
+            3895.0,
+            1545.0
+          ],
+          [
+            4520.0,
+            1545.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-SOUTH-EW-3",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m southern inspection grid extraction",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.4,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "spur",
+        "edges": [
+          [
+            "N019",
+            "N008"
+          ],
+          [
+            "N008",
+            "N029"
+          ],
+          [
+            "N029",
+            "N042"
+          ],
+          [
+            "N042",
+            "N043"
+          ],
+          [
+            "N043",
+            "N044"
+          ],
+          [
+            "N019",
+            "N060"
+          ],
+          [
+            "N060",
+            "N041"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            2280.0,
+            1255.0
+          ],
+          [
+            2675.0,
+            1255.0
+          ],
+          [
+            2715.0,
+            1255.0
+          ],
+          [
+            3128.9,
+            1255.0
+          ],
+          [
+            3515.0,
+            1255.0
+          ],
+          [
+            3895.0,
+            1255.0
+          ],
+          [
+            4610.0,
+            1265.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-SOUTH-NS-GRID1",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m southern inspection grid extraction",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.4,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "spur",
+        "edges": [
+          [
+            "N035",
+            "N038"
+          ],
+          [
+            "N038",
+            "N042"
+          ],
+          [
+            "N042",
+            "N045"
+          ],
+          [
+            "N045",
+            "N030"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            3515.0,
+            1840.0
+          ],
+          [
+            3515.0,
+            1545.0
+          ],
+          [
+            3515.0,
+            1255.0
+          ],
+          [
+            3515.0,
+            960.0
+          ],
+          [
+            3128.9,
+            920.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-SOUTH-NS-GRID2",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m southern inspection grid extraction",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.4,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "spur",
+        "edges": [
+          [
+            "N036",
+            "N039"
+          ],
+          [
+            "N039",
+            "N043"
+          ],
+          [
+            "N043",
+            "N046"
+          ],
+          [
+            "N045",
+            "N062"
+          ],
+          [
+            "N062",
+            "N046"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            3895.0,
+            1845.0
+          ],
+          [
+            3895.0,
+            1545.0
+          ],
+          [
+            3895.0,
+            1255.0
+          ],
+          [
+            3895.0,
+            990.0
+          ],
+          [
+            3515.0,
+            960.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-WEST-PERIMETER",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m perimeter track extraction",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.4,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "spur",
+        "edges": [
+          [
+            "N031",
+            "N047"
+          ],
+          [
+            "N047",
+            "N034"
+          ],
+          [
+            "N034",
+            "N041"
+          ],
+          [
+            "N041",
+            "N048"
+          ],
+          [
+            "N048",
+            "N020"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            1065.0,
+            3860.0
+          ],
+          [
+            1560.0,
+            2750.0
+          ],
+          [
+            2030.0,
+            1815.0
+          ],
+          [
+            2280.0,
+            1255.0
+          ],
+          [
+            2650.0,
+            560.0
+          ],
+          [
+            2865.0,
+            560.0
+          ]
+        ]
+      },
+      {
+        "id": "CORR-SOUTH-ENTRANCE",
+        "source_kind": "inferred",
+        "source": "Sentinel-2A 10m southern entrance track extraction",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.78,
+        "confidence_basis": "assumption_not_probability",
+        "object": "road",
+        "road_class": "main",
+        "edges": [
+          [
+            "N020",
+            "N049"
+          ],
+          [
+            "N049",
+            "N050"
+          ]
+        ],
+        "polyline_xy_m": [
+          [
+            2865.0,
+            560.0
+          ],
+          [
+            2930.0,
+            340.0
+          ],
+          [
+            3020.0,
+            110.0
+          ]
+        ]
+      },
+      {
+        "id": "HUB-SOUTH",
+        "source_kind": "inferred",
+        "source": "real mid-south substation/booster clearing (HUB-SOUTH)",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.72,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N027",
+        "position_m": [
+          3128.9,
+          1677.7,
+          1049.8003
+        ],
+        "parking_deg": 0.771,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-NW",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N052",
+        "position_m": [
+          1596.878,
+          4758.077,
+          1045.3198
+        ],
+        "parking_deg": 2.037,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-NC-N",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N053",
+        "position_m": [
+          2552.514,
+          5682.048,
+          1044.8183
+        ],
+        "parking_deg": 0.758,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-NC-S",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N054",
+        "position_m": [
+          2592.836,
+          4439.541,
+          1046.0435
+        ],
+        "parking_deg": 1.055,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-NE",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N055",
+        "position_m": [
+          2572.31,
+          5138.413,
+          1043.2368
+        ],
+        "parking_deg": 0.38,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-WM",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N056",
+        "position_m": [
+          2140.494,
+          2915.021,
+          1049.3038
+        ],
+        "parking_deg": 0.646,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-CM",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.46,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N057",
+        "position_m": [
+          2638.28,
+          2995.033,
+          1047.3842
+        ],
+        "parking_deg": 1.32,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-EM-N",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N058",
+        "position_m": [
+          2704.781,
+          3318.681,
+          1046.3543
+        ],
+        "parking_deg": 1.417,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-EM-S",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N059",
+        "position_m": [
+          3686.654,
+          1842.259,
+          1048.3561
+        ],
+        "parking_deg": 0.621,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-SW",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N060",
+        "position_m": [
+          2445.16,
+          1255.0,
+          1051.1018
+        ],
+        "parking_deg": 0.989,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-SE-N",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N061",
+        "position_m": [
+          3784.17,
+          1545.0,
+          1050.888
+        ],
+        "parking_deg": 0.183,
+        "slope_source": "dsm"
+      },
+      {
+        "id": "STOP-BLK-SE-S",
+        "source_kind": "inferred",
+        "source": "projected onto Sentinel-2 extracted internal corridor",
+        "source_time": "2026-11-28",
+        "resolution_m": 10,
+        "verification": "unverified",
+        "confidence": 0.65,
+        "confidence_basis": "assumption_not_probability",
+        "object": "stop",
+        "node": "N062",
+        "position_m": [
+          3536.956,
+          961.733,
+          1054.6078
+        ],
+        "parking_deg": 2.192,
+        "slope_source": "dsm"
+      }
+    ],
+    "nodes": {
+      "N000": [
+        2535.0,
+        6260.0
+      ],
+      "N001": [
+        2555.0,
+        5600.0
+      ],
+      "N002": [
+        2585.0,
+        4800.0
+      ],
+      "N003": [
+        2605.0,
+        3880.0
+      ],
+      "N004": [
+        2635.0,
+        3100.0
+      ],
+      "N005": [
+        2665.0,
+        2140.0
+      ],
+      "N006": [
+        2685.0,
+        1835.0
+      ],
+      "N007": [
+        2700.0,
+        1545.0
+      ],
+      "N008": [
+        2715.0,
+        1255.0
+      ],
+      "N009": [
+        2755.0,
+        860.0
+      ],
+      "N010": [
+        1385.0,
+        5380.0
+      ],
+      "N011": [
+        1585.0,
+        4800.0
+      ],
+      "N012": [
+        1755.0,
+        4200.0
+      ],
+      "N013": [
+        1865.0,
+        3875.0
+      ],
+      "N014": [
+        2025.0,
+        3300.0
+      ],
+      "N015": [
+        2205.0,
+        2700.0
+      ],
+      "N016": [
+        2395.0,
+        2145.0
+      ],
+      "N017": [
+        2505.0,
+        1825.0
+      ],
+      "N018": [
+        2585.0,
+        1545.0
+      ],
+      "N019": [
+        2675.0,
+        1255.0
+      ],
+      "N020": [
+        2865.0,
+        560.0
+      ],
+      "N021": [
+        2575.0,
+        3875.0
+      ],
+      "N022": [
+        2625.0,
+        3500.0
+      ],
+      "N023": [
+        2845.0,
+        3000.0
+      ],
+      "N024": [
+        3015.0,
+        2500.0
+      ],
+      "N025": [
+        3115.0,
+        2125.0
+      ],
+      "N026": [
+        3128.9,
+        1835.0
+      ],
+      "N027": [
+        3128.9,
+        1677.7
+      ],
+      "N028": [
+        3128.9,
+        1545.0
+      ],
+      "N029": [
+        3128.9,
+        1255.0
+      ],
+      "N030": [
+        3128.9,
+        920.0
+      ],
+      "N031": [
+        1065.0,
+        3860.0
+      ],
+      "N032": [
+        1480.0,
+        3875.0
+      ],
+      "N033": [
+        2272.7,
+        3875.0
+      ],
+      "N034": [
+        2030.0,
+        1815.0
+      ],
+      "N035": [
+        3515.0,
+        1840.0
+      ],
+      "N036": [
+        3895.0,
+        1845.0
+      ],
+      "N037": [
+        4400.0,
+        1850.0
+      ],
+      "N038": [
+        3515.0,
+        1545.0
+      ],
+      "N039": [
+        3895.0,
+        1545.0
+      ],
+      "N040": [
+        4520.0,
+        1545.0
+      ],
+      "N041": [
+        2280.0,
+        1255.0
+      ],
+      "N042": [
+        3515.0,
+        1255.0
+      ],
+      "N043": [
+        3895.0,
+        1255.0
+      ],
+      "N044": [
+        4610.0,
+        1265.0
+      ],
+      "N045": [
+        3515.0,
+        960.0
+      ],
+      "N046": [
+        3895.0,
+        990.0
+      ],
+      "N047": [
+        1560.0,
+        2750.0
+      ],
+      "N048": [
+        2650.0,
+        560.0
+      ],
+      "N049": [
+        2930.0,
+        340.0
+      ],
+      "N050": [
+        3020.0,
+        110.0
+      ],
+      "N051": [
+        2617.432,
+        3556.757
+      ],
+      "N052": [
+        1596.878,
+        4758.077
+      ],
+      "N053": [
+        2552.514,
+        5682.048
+      ],
+      "N054": [
+        2592.836,
+        4439.541
+      ],
+      "N055": [
+        2572.31,
+        5138.413
+      ],
+      "N056": [
+        2140.494,
+        2915.021
+      ],
+      "N057": [
+        2638.28,
+        2995.033
+      ],
+      "N058": [
+        2704.781,
+        3318.681
+      ],
+      "N059": [
+        3686.654,
+        1842.259
+      ],
+      "N060": [
+        2445.16,
+        1255.0
+      ],
+      "N061": [
+        3784.17,
+        1545.0
+      ],
+      "N062": [
+        3536.956,
+        961.733
+      ]
+    },
+    "constraints": {
+      "enable_slope_routing": true,
+      "max_traversable_slope_deg": 10,
+      "max_parking_slope_deg": 4
+    },
+    "field_approved": false,
+    "map_policy": {
+      "lower_than": 0.6,
+      "confidence": {
+        "main": 0.78,
+        "spur": 0.4,
+        "candidate": 0.65,
+        "depot": 0.72
+      },
+      "overrides": {
+        "007": {
+          "CORR-NS-SPINE": 0.38,
+          "STOP-BLK-CM": 0.46
+        },
+        "008": {
+          "RD-CENTER-EAST-CORR": 0.45,
+          "STOP-SBLK-NE-S1": 0.4
+        }
+      },
+      "penalty_s_per_m": [
+        0,
+        0.6,
+        2
+      ],
+      "pad_penalty_s": 600,
+      "synthetic_exclusion_on": {
+        "007": "CORR-MID-SOUTH-HUB",
+        "008": "RD-MID-EW"
+      },
+      "exclusion_half_m": 28,
+      "forbidden_roads": {
+        "007": [],
+        "008": []
+      },
+      "forbidden_pads": {
+        "007": [],
+        "008": []
+      },
+      "excluded_xy_m": {
+        "007": [],
+        "008": []
+      }
+    }
+  },
+  "Environment": {
+    "id": "weather",
+    "source_kind": "synthetic",
+    "source": "config.json",
+    "source_time": null,
+    "resolution_m": null,
+    "verification": "unverified",
+    "confidence": null,
+    "confidence_basis": "assumption_not_probability",
+    "normal": {
+      "wind_mps": 6,
+      "towards_deg": 90,
+      "temperature_c": 5,
+      "soc": 1,
+      "condition": "clear"
+    },
+    "stress": {
+      "wind_mps": 9,
+      "towards_deg": 270,
+      "temperature_c": -8,
+      "soc": 0.86,
+      "condition": "clear"
+    }
+  },
+  "Asset": [
+    {
+      "id": "BLK-NW",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          590.0,
+          4860.0
+        ],
+        [
+          400.0,
+          5330.0
+        ],
+        [
+          360.0,
+          5350.0
+        ],
+        [
+          380.0,
+          5390.0
+        ],
+        [
+          1150.0,
+          5400.0
+        ],
+        [
+          1360.0,
+          5360.0
+        ],
+        [
+          1360.0,
+          5300.0
+        ],
+        [
+          1430.0,
+          5220.0
+        ],
+        [
+          1430.0,
+          5140.0
+        ],
+        [
+          1460.0,
+          5140.0
+        ],
+        [
+          1500.0,
+          4920.0
+        ],
+        [
+          1530.0,
+          4920.0
+        ],
+        [
+          1530.0,
+          4800.0
+        ],
+        [
+          1560.0,
+          4790.0
+        ],
+        [
+          1570.0,
+          4690.0
+        ],
+        [
+          1600.0,
+          4690.0
+        ],
+        [
+          1600.0,
+          4580.0
+        ],
+        [
+          1630.0,
+          4580.0
+        ],
+        [
+          1640.0,
+          4460.0
+        ],
+        [
+          1670.0,
+          4460.0
+        ],
+        [
+          1700.0,
+          4260.0
+        ],
+        [
+          1740.0,
+          4230.0
+        ],
+        [
+          1800.0,
+          3890.0
+        ],
+        [
+          1063.31,
+          3880.04
+        ],
+        [
+          660.0,
+          4780.0
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S01",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S02",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S03",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S04",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S05",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S06",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S07",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S08",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S09",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S10",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S11",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NW-S12",
+          "component_id": null,
+          "cluster_id": "BLK-NW-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-NC-N",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          1640.0,
+          5400.0
+        ],
+        [
+          2453.62,
+          6282.87
+        ],
+        [
+          2520.0,
+          6290.0
+        ],
+        [
+          2560.0,
+          5050.0
+        ],
+        [
+          1540.0,
+          5050.0
+        ],
+        [
+          1470.0,
+          5290.0
+        ],
+        [
+          1413.91,
+          5364.78
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S01",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S02",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S03",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S04",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S05",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S06",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S07",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S08",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S09",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S10",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S11",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-N-S12",
+          "component_id": null,
+          "cluster_id": "BLK-NC-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-NC-S",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          2600.0,
+          3900.0
+        ],
+        [
+          2400.0,
+          3890.0
+        ],
+        [
+          2390.0,
+          3920.0
+        ],
+        [
+          2290.0,
+          3930.0
+        ],
+        [
+          2260.0,
+          3910.0
+        ],
+        [
+          1880.0,
+          3900.0
+        ],
+        [
+          1840.0,
+          4130.0
+        ],
+        [
+          1810.0,
+          4130.0
+        ],
+        [
+          1780.0,
+          4320.0
+        ],
+        [
+          1740.0,
+          4330.0
+        ],
+        [
+          1710.0,
+          4550.0
+        ],
+        [
+          1680.0,
+          4560.0
+        ],
+        [
+          1670.0,
+          4670.0
+        ],
+        [
+          1640.0,
+          4670.0
+        ],
+        [
+          1640.0,
+          4770.0
+        ],
+        [
+          1610.0,
+          4770.0
+        ],
+        [
+          1540.0,
+          5050.0
+        ],
+        [
+          2560.0,
+          5050.0
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S01",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S02",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S03",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S04",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S05",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S06",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S07",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S08",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S09",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S10",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S11",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NC-S-S12",
+          "component_id": null,
+          "cluster_id": "BLK-NC-S-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-NE",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          3450.0,
+          4390.0
+        ],
+        [
+          3550.0,
+          4150.0
+        ],
+        [
+          2630.0,
+          4150.0
+        ],
+        [
+          2540.0,
+          6300.0
+        ],
+        [
+          2630.0,
+          6320.0
+        ],
+        [
+          2750.0,
+          6280.0
+        ],
+        [
+          2910.0,
+          5790.0
+        ],
+        [
+          2950.0,
+          5770.0
+        ],
+        [
+          3010.0,
+          5540.0
+        ],
+        [
+          3050.0,
+          5520.0
+        ],
+        [
+          3080.0,
+          5350.0
+        ],
+        [
+          3250.0,
+          4990.0
+        ],
+        [
+          3280.0,
+          4820.0
+        ],
+        [
+          3350.0,
+          4740.0
+        ],
+        [
+          3380.0,
+          4570.0
+        ],
+        [
+          3450.0,
+          4470.0
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S01",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S02",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S03",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S04",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S05",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S06",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S07",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S08",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S09",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S10",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S11",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-NE-S12",
+          "component_id": null,
+          "cluster_id": "BLK-NE-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-WM",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          1840.0,
+          3870.0
+        ],
+        [
+          1870.0,
+          3690.0
+        ],
+        [
+          1910.0,
+          3660.0
+        ],
+        [
+          1910.0,
+          3570.0
+        ],
+        [
+          1940.0,
+          3570.0
+        ],
+        [
+          1940.0,
+          3450.0
+        ],
+        [
+          1980.0,
+          3420.0
+        ],
+        [
+          1980.0,
+          3340.0
+        ],
+        [
+          2010.0,
+          3340.0
+        ],
+        [
+          2080.0,
+          3000.0
+        ],
+        [
+          2110.0,
+          2990.0
+        ],
+        [
+          2120.0,
+          2890.0
+        ],
+        [
+          2150.0,
+          2890.0
+        ],
+        [
+          2150.0,
+          2760.0
+        ],
+        [
+          2180.0,
+          2770.0
+        ],
+        [
+          2180.0,
+          2670.0
+        ],
+        [
+          2220.0,
+          2660.0
+        ],
+        [
+          2220.0,
+          2550.0
+        ],
+        [
+          2250.0,
+          2550.0
+        ],
+        [
+          2250.0,
+          2450.0
+        ],
+        [
+          2280.0,
+          2450.0
+        ],
+        [
+          2320.0,
+          2220.0
+        ],
+        [
+          2350.0,
+          2220.0
+        ],
+        [
+          2360.0,
+          2120.0
+        ],
+        [
+          2390.0,
+          2120.0
+        ],
+        [
+          2390.0,
+          2010.0
+        ],
+        [
+          2460.0,
+          1840.0
+        ],
+        [
+          2020.0,
+          1860.0
+        ],
+        [
+          1094.15,
+          3830.22
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S01",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S02",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S03",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S04",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S05",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S06",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S07",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S08",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S09",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S10",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S11",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-WM-S12",
+          "component_id": null,
+          "cluster_id": "BLK-WM-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-CM",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          2170.0,
+          3870.0
+        ],
+        [
+          2180.0,
+          3760.0
+        ],
+        [
+          2240.0,
+          3730.0
+        ],
+        [
+          2510.0,
+          3750.0
+        ],
+        [
+          2580.0,
+          3600.0
+        ],
+        [
+          2580.0,
+          3430.0
+        ],
+        [
+          2660.0,
+          3380.0
+        ],
+        [
+          2660.0,
+          3310.0
+        ],
+        [
+          2730.0,
+          3190.0
+        ],
+        [
+          2730.0,
+          3050.0
+        ],
+        [
+          2830.0,
+          2930.0
+        ],
+        [
+          2860.0,
+          2720.0
+        ],
+        [
+          2960.0,
+          2590.0
+        ],
+        [
+          3060.0,
+          2250.0
+        ],
+        [
+          2690.0,
+          2220.0
+        ],
+        [
+          2660.0,
+          2310.0
+        ],
+        [
+          2390.0,
+          2290.0
+        ],
+        [
+          2360.0,
+          2330.0
+        ],
+        [
+          2330.0,
+          2520.0
+        ],
+        [
+          2290.0,
+          2540.0
+        ],
+        [
+          2290.0,
+          2640.0
+        ],
+        [
+          2220.0,
+          2770.0
+        ],
+        [
+          2160.0,
+          3060.0
+        ],
+        [
+          2120.0,
+          3090.0
+        ],
+        [
+          2090.0,
+          3300.0
+        ],
+        [
+          2050.0,
+          3320.0
+        ],
+        [
+          2050.0,
+          3420.0
+        ],
+        [
+          1980.0,
+          3560.0
+        ],
+        [
+          1910.0,
+          3870.0
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S01",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S02",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S03",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S04",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S05",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S06",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S07",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S08",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S09",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S10",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S11",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-CM-S12",
+          "component_id": null,
+          "cluster_id": "BLK-CM-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-EM-N",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          3990.0,
+          3000.0
+        ],
+        [
+          2900.0,
+          3000.0
+        ],
+        [
+          2890.0,
+          3140.0
+        ],
+        [
+          2830.0,
+          3150.0
+        ],
+        [
+          2830.0,
+          3250.0
+        ],
+        [
+          2760.0,
+          3340.0
+        ],
+        [
+          2760.0,
+          3510.0
+        ],
+        [
+          2660.0,
+          3590.0
+        ],
+        [
+          2630.0,
+          4150.0
+        ],
+        [
+          3550.0,
+          4150.0
+        ],
+        [
+          3625.84,
+          3969.87
+        ],
+        [
+          3630.0,
+          3920.0
+        ],
+        [
+          3580.0,
+          3910.0
+        ],
+        [
+          3636.0,
+          3910.0
+        ],
+        [
+          3680.0,
+          3790.0
+        ],
+        [
+          3720.0,
+          3770.0
+        ],
+        [
+          3720.0,
+          3680.0
+        ],
+        [
+          3780.0,
+          3600.0
+        ],
+        [
+          3780.0,
+          3520.0
+        ],
+        [
+          3820.0,
+          3510.0
+        ],
+        [
+          3850.0,
+          3340.0
+        ],
+        [
+          3920.0,
+          3240.0
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S01",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S02",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S03",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S04",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S05",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S06",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S07",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S08",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S09",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S10",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S11",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-N-S12",
+          "component_id": null,
+          "cluster_id": "BLK-EM-N-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-EM-S",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          4006.67,
+          3000.0
+        ],
+        [
+          4250.0,
+          2300.0
+        ],
+        [
+          4320.0,
+          2200.0
+        ],
+        [
+          4320.0,
+          2110.0
+        ],
+        [
+          4280.0,
+          2090.0
+        ],
+        [
+          4331.63,
+          2081.4
+        ],
+        [
+          4420.0,
+          1940.0
+        ],
+        [
+          4420.0,
+          1870.0
+        ],
+        [
+          3910.0,
+          1860.0
+        ],
+        [
+          3890.0,
+          1990.0
+        ],
+        [
+          3890.0,
+          1860.0
+        ],
+        [
+          3360.0,
+          1860.0
+        ],
+        [
+          3360.0,
+          1920.0
+        ],
+        [
+          3310.0,
+          1920.0
+        ],
+        [
+          3270.0,
+          1970.0
+        ],
+        [
+          3300.0,
+          2090.0
+        ],
+        [
+          3260.0,
+          2100.0
+        ],
+        [
+          3230.0,
+          2180.0
+        ],
+        [
+          3200.0,
+          2170.0
+        ],
+        [
+          3200.0,
+          2260.0
+        ],
+        [
+          3170.0,
+          2260.0
+        ],
+        [
+          3170.0,
+          2340.0
+        ],
+        [
+          3130.0,
+          2360.0
+        ],
+        [
+          3160.0,
+          2450.0
+        ],
+        [
+          3100.0,
+          2480.0
+        ],
+        [
+          3000.0,
+          2710.0
+        ],
+        [
+          3030.0,
+          2810.0
+        ],
+        [
+          2930.0,
+          2880.0
+        ],
+        [
+          2900.0,
+          3000.0
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S01",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S02",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S03",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S04",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S05",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S06",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S07",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S08",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S09",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S10",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S11",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-EM-S-S12",
+          "component_id": null,
+          "cluster_id": "BLK-EM-S-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-SW",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          2740.0,
+          890.0
+        ],
+        [
+          2710.0,
+          840.0
+        ],
+        [
+          2550.0,
+          780.0
+        ],
+        [
+          2500.0,
+          810.0
+        ],
+        [
+          2470.0,
+          950.0
+        ],
+        [
+          2270.0,
+          1300.0
+        ],
+        [
+          2290.0,
+          1360.0
+        ],
+        [
+          2210.0,
+          1430.0
+        ],
+        [
+          2210.0,
+          1560.0
+        ],
+        [
+          2150.0,
+          1584.29
+        ],
+        [
+          2150.0,
+          1680.0
+        ],
+        [
+          2070.0,
+          1720.0
+        ],
+        [
+          2040.0,
+          1840.0
+        ],
+        [
+          2460.0,
+          1840.0
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S01",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S02",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S03",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S04",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S05",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S06",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S07",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S08",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S09",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S10",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S11",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SW-S12",
+          "component_id": null,
+          "cluster_id": "BLK-SW-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-SE-N",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          3900.0,
+          1820.0
+        ],
+        [
+          4425.69,
+          1849.76
+        ],
+        [
+          4520.0,
+          1680.0
+        ],
+        [
+          4520.0,
+          1570.0
+        ],
+        [
+          4590.0,
+          1500.0
+        ],
+        [
+          4640.0,
+          1290.0
+        ],
+        [
+          3200.0,
+          1260.0
+        ],
+        [
+          3200.0,
+          1320.0
+        ],
+        [
+          3130.0,
+          1350.0
+        ],
+        [
+          3130.0,
+          1470.0
+        ],
+        [
+          3290.0,
+          1460.0
+        ],
+        [
+          3310.0,
+          1610.0
+        ],
+        [
+          3420.0,
+          1710.0
+        ],
+        [
+          3420.0,
+          1820.0
+        ],
+        [
+          3360.0,
+          1860.0
+        ],
+        [
+          3890.0,
+          1860.0
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S01",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S02",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S03",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S04",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S05",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S06",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S07",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S08",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S09",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S10",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S11",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-N-S12",
+          "component_id": null,
+          "cluster_id": "BLK-SE-N-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    },
+    {
+      "id": "BLK-SE-S",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "confidence_basis": "assumption_not_probability",
+      "object": "array",
+      "polygon_xy_m": [
+        [
+          4650.0,
+          1260.0
+        ],
+        [
+          4683.33,
+          1193.33
+        ],
+        [
+          4573.33,
+          1116.67
+        ],
+        [
+          4290.0,
+          1000.0
+        ],
+        [
+          4110.0,
+          1000.0
+        ],
+        [
+          4110.0,
+          958.57
+        ],
+        [
+          4008.46,
+          886.04
+        ],
+        [
+          3320.0,
+          650.0
+        ],
+        [
+          2970.0,
+          460.0
+        ],
+        [
+          2970.0,
+          850.0
+        ],
+        [
+          3110.0,
+          860.0
+        ],
+        [
+          3150.0,
+          930.0
+        ],
+        [
+          3200.0,
+          910.0
+        ],
+        [
+          3230.0,
+          940.0
+        ],
+        [
+          3200.0,
+          980.0
+        ],
+        [
+          3150.0,
+          950.0
+        ],
+        [
+          3120.0,
+          1000.0
+        ],
+        [
+          3140.0,
+          1220.0
+        ]
+      ],
+      "holes": [],
+      "mappings": [
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S01",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S02",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S03",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL01",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S04",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S05",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S06",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL02",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S07",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S08",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S09",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL03",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S10",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S11",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        },
+        {
+          "inverter_id": null,
+          "string_id": "BLK-SE-S-S12",
+          "component_id": null,
+          "cluster_id": "BLK-SE-S-CL04",
+          "component_utm_xy_m": null,
+          "source_kind": "synthetic",
+          "verification": "unmapped"
+        }
+      ]
+    }
+  ],
+  "Mission": {
+    "source_kind": "synthetic",
+    "tasks": [
+      {
+        "task_id": "RECHECK-BLK-NC-S",
+        "asset_ids": [
+          "BLK-NC-S"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L1",
+        "priority": 100,
+        "release_time_s": 0.0,
+        "deadline_s": 7200.0,
+        "sensor": "thermal",
+        "required_sensors": [
+          "rgb",
+          "thermal"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-BLK-NC-S-S03",
+        "alarm_ids": [
+          "ALM-BLK-NC-S-S03",
+          "ALM-BLK-NC-S-S04"
+        ],
+        "alarm_kinds": [
+          "open_circuit_suspected",
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-BLK-NC-S-S03",
+            "string_id": "BLK-NC-S-S03",
+            "cluster_id": "BLK-NC-S-CL01",
+            "alarm_level": "L1",
+            "kind": "open_circuit_suspected",
+            "evidence": {
+              "current_a": 0.0,
+              "design_reference_current_a": 7.586,
+              "design_ratio": 0.0,
+              "peer_median_current_a": 6.206,
+              "peer_ratio": 0.0,
+              "drop_ratio": 1.0,
+              "voltage_ratio": 0.9995,
+              "irradiance_w_m2": 842.888,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          },
+          {
+            "alarm_id": "ALM-BLK-NC-S-S04",
+            "string_id": "BLK-NC-S-S04",
+            "cluster_id": "BLK-NC-S-CL02",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 4.732,
+              "design_reference_current_a": 7.586,
+              "design_ratio": 0.6238,
+              "peer_median_current_a": 6.206,
+              "peer_ratio": 0.7625,
+              "drop_ratio": 0.3762,
+              "voltage_ratio": 0.9969,
+              "irradiance_w_m2": 842.888,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [
+          "BLK-NC-S-CL01",
+          "BLK-NC-S-CL02"
+        ],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              1793.61,
+              4324.15
+            ],
+            [
+              2090.0,
+              4324.15
+            ],
+            [
+              2090.0,
+              4104.15
+            ],
+            [
+              1844.5,
+              4104.15
+            ],
+            [
+              1840.0,
+              4130.0
+            ],
+            [
+              1810.0,
+              4130.0
+            ]
+          ],
+          [
+            [
+              2199.45,
+              4075.83
+            ],
+            [
+              2199.45,
+              4295.83
+            ],
+            [
+              2499.45,
+              4295.83
+            ],
+            [
+              2499.45,
+              4075.83
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            1720.91,
+            3895.0
+          ],
+          [
+            2600.0,
+            3895.0
+          ],
+          [
+            2600.0,
+            4470.0
+          ],
+          [
+            1720.91,
+            4470.0
+          ],
+          [
+            1720.91,
+            3895.0
+          ]
+        ],
+        "target_center_xy_m": [
+          2160.455,
+          4182.5
+        ],
+        "granularity": "string_cluster"
+      },
+      {
+        "task_id": "RECHECK-BLK-CM",
+        "asset_ids": [
+          "BLK-CM"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L2",
+        "priority": 80,
+        "release_time_s": 0.0,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "required_sensors": [
+          "rgb"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-BLK-CM-S02",
+        "alarm_ids": [
+          "ALM-BLK-CM-S02",
+          "ALM-BLK-CM-S05"
+        ],
+        "alarm_kinds": [
+          "low_current_suspected",
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-BLK-CM-S02",
+            "string_id": "BLK-CM-S02",
+            "cluster_id": "BLK-CM-CL01",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.87,
+              "design_reference_current_a": 7.766,
+              "design_ratio": 0.7559,
+              "peer_median_current_a": 7.735,
+              "peer_ratio": 0.7589,
+              "drop_ratio": 0.2441,
+              "voltage_ratio": 0.84,
+              "irradiance_w_m2": 862.862,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          },
+          {
+            "alarm_id": "ALM-BLK-CM-S05",
+            "string_id": "BLK-CM-S05",
+            "cluster_id": "BLK-CM-CL02",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.25,
+              "design_reference_current_a": 7.766,
+              "design_ratio": 0.676,
+              "peer_median_current_a": 7.6905,
+              "peer_ratio": 0.6827,
+              "drop_ratio": 0.324,
+              "voltage_ratio": 1.0004,
+              "irradiance_w_m2": 862.862,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [
+          "BLK-CM-CL01",
+          "BLK-CM-CL02"
+        ],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              2524.53,
+              2340.32
+            ],
+            [
+              2524.53,
+              2560.32
+            ],
+            [
+              2824.53,
+              2560.32
+            ],
+            [
+              2824.53,
+              2340.32
+            ]
+          ],
+          [
+            [
+              2373.55,
+              2729.35
+            ],
+            [
+              2373.55,
+              2949.35
+            ],
+            [
+              2673.55,
+              2949.35
+            ],
+            [
+              2673.55,
+              2729.35
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            2163.1,
+            2225.0
+          ],
+          [
+            3055.0,
+            2225.0
+          ],
+          [
+            3055.0,
+            3045.0
+          ],
+          [
+            2163.1,
+            3045.0
+          ],
+          [
+            2163.1,
+            2225.0
+          ]
+        ],
+        "target_center_xy_m": [
+          2609.05,
+          2635.0
+        ],
+        "granularity": "string_cluster"
+      },
+      {
+        "task_id": "ROUTINE-BLK-CM",
+        "asset_ids": [
+          "BLK-CM"
+        ],
+        "type": "routine_coverage",
+        "alarm_level": "L0",
+        "priority": 50,
+        "release_time_s": 0.0,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "service_s": 0.0,
+        "periodic_due": true,
+        "last_scan_age_days": 6.4,
+        "completion_condition": "effective_coverage>=0.98"
+      },
+      {
+        "task_id": "RECHECK-BLK-EM-N",
+        "asset_ids": [
+          "BLK-EM-N"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L2",
+        "priority": 80,
+        "release_time_s": 0.0,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "required_sensors": [
+          "rgb"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-BLK-EM-N-S03",
+        "alarm_ids": [
+          "ALM-BLK-EM-N-S03"
+        ],
+        "alarm_kinds": [
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-BLK-EM-N-S03",
+            "string_id": "BLK-EM-N-S03",
+            "cluster_id": "BLK-EM-N-CL01",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.763,
+              "design_reference_current_a": 7.727,
+              "design_ratio": 0.7458,
+              "peer_median_current_a": 7.7205,
+              "peer_ratio": 0.7465,
+              "drop_ratio": 0.2542,
+              "voltage_ratio": 0.85,
+              "irradiance_w_m2": 858.6,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [
+          "BLK-EM-N-CL01"
+        ],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              2904.44,
+              3199.87
+            ],
+            [
+              2904.44,
+              3419.87
+            ],
+            [
+              3204.44,
+              3419.87
+            ],
+            [
+              3204.44,
+              3199.87
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            2678.75,
+            3005.0
+          ],
+          [
+            3310.0,
+            3005.0
+          ],
+          [
+            3310.0,
+            3575.0
+          ],
+          [
+            2678.75,
+            3575.0
+          ],
+          [
+            2678.75,
+            3005.0
+          ]
+        ],
+        "target_center_xy_m": [
+          2994.375,
+          3290.0
+        ],
+        "granularity": "string_cluster"
+      },
+      {
+        "task_id": "RECHECK-BLK-SE-N",
+        "asset_ids": [
+          "BLK-SE-N"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L2",
+        "priority": 80,
+        "release_time_s": 0.0,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "required_sensors": [
+          "rgb"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-BLK-SE-N-S02",
+        "alarm_ids": [
+          "ALM-BLK-SE-N-S02"
+        ],
+        "alarm_kinds": [
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-BLK-SE-N-S02",
+            "string_id": "BLK-SE-N-S02",
+            "cluster_id": "BLK-SE-N-CL01",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.83,
+              "design_reference_current_a": 7.777,
+              "design_ratio": 0.7496,
+              "peer_median_current_a": 7.785,
+              "peer_ratio": 0.7489,
+              "drop_ratio": 0.2511,
+              "voltage_ratio": 0.86,
+              "irradiance_w_m2": 864.068,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [
+          "BLK-SE-N-CL01"
+        ],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              3472.5,
+              1587.84
+            ],
+            [
+              3472.5,
+              1367.84
+            ],
+            [
+              3185.01,
+              1367.84
+            ],
+            [
+              3185.01,
+              1466.56
+            ],
+            [
+              3290.0,
+              1460.0
+            ],
+            [
+              3307.05,
+              1587.84
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            3130.0,
+            1265.0
+          ],
+          [
+            3472.5,
+            1265.0
+          ],
+          [
+            3472.5,
+            1855.0
+          ],
+          [
+            3130.0,
+            1855.0
+          ],
+          [
+            3130.0,
+            1265.0
+          ]
+        ],
+        "target_center_xy_m": [
+          3301.25,
+          1560.0
+        ],
+        "granularity": "string_cluster"
+      }
+    ],
+    "excluded_ground": [
+      {
+        "task_id": "GROUND-BLK-CM-CABLE",
+        "asset_id": "BLK-CM",
+        "kind": "under_panel_cable",
+        "required": true,
+        "data_source": "synthetic"
+      },
+      {
+        "task_id": "GROUND-BLK-CM-COMBINER",
+        "asset_id": "BLK-CM",
+        "kind": "combiner_box",
+        "required": true,
+        "data_source": "synthetic"
+      },
+      {
+        "task_id": "GROUND-BLK-EM-N-CABLE",
+        "asset_id": "BLK-EM-N",
+        "kind": "under_panel_cable",
+        "required": true,
+        "data_source": "synthetic"
+      },
+      {
+        "task_id": "GROUND-BLK-EM-N-COMBINER",
+        "asset_id": "BLK-EM-N",
+        "kind": "combiner_box",
+        "required": true,
+        "data_source": "synthetic"
+      },
+      {
+        "task_id": "GROUND-BLK-NC-S-CABLE",
+        "asset_id": "BLK-NC-S",
+        "kind": "under_panel_cable",
+        "required": true,
+        "data_source": "synthetic"
+      },
+      {
+        "task_id": "GROUND-BLK-NC-S-COMBINER",
+        "asset_id": "BLK-NC-S",
+        "kind": "combiner_box",
+        "required": true,
+        "data_source": "synthetic"
+      },
+      {
+        "task_id": "GROUND-BLK-SE-N-CABLE",
+        "asset_id": "BLK-SE-N",
+        "kind": "under_panel_cable",
+        "required": true,
+        "data_source": "synthetic"
+      },
+      {
+        "task_id": "GROUND-BLK-SE-N-COMBINER",
+        "asset_id": "BLK-SE-N",
+        "kind": "combiner_box",
+        "required": true,
+        "data_source": "synthetic"
+      }
+    ],
+    "l3_pool": [
+      {
+        "alarm_id": "ALM-BLK-EM-S-S02",
+        "asset_id": "BLK-EM-S",
+        "cluster_id": "BLK-EM-S-CL01",
+        "string_id": "BLK-EM-S-S02",
+        "mppt_id": "BLK-EM-S-MPPT01",
+        "kind": "slow_decay_suspected",
+        "alarm_level": "L3",
+        "severity": "advisory",
+        "priority": 20,
+        "release_time_s": 0.0,
+        "deadline_s": 604800.0,
+        "sensor": "rgb",
+        "solo_flight_prohibited": true,
+        "evidence": {
+          "current_a": 6.998,
+          "design_reference_current_a": 7.687,
+          "design_ratio": 0.9104,
+          "peer_median_current_a": 7.735,
+          "peer_ratio": 0.9047,
+          "drop_ratio": 0.0953,
+          "voltage_ratio": 0.9986,
+          "irradiance_w_m2": 854.141,
+          "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+        },
+        "persistence_snapshots": 3,
+        "data_source": "simulated_observable_telemetry"
+      },
+      {
+        "alarm_id": "ALM-BLK-NW-S03",
+        "asset_id": "BLK-NW",
+        "cluster_id": "BLK-NW-CL01",
+        "string_id": "BLK-NW-S03",
+        "mppt_id": "BLK-NW-MPPT01",
+        "kind": "slow_decay_suspected",
+        "alarm_level": "L3",
+        "severity": "advisory",
+        "priority": 20,
+        "release_time_s": 0.0,
+        "deadline_s": 604800.0,
+        "sensor": "rgb",
+        "solo_flight_prohibited": true,
+        "evidence": {
+          "current_a": 6.862,
+          "design_reference_current_a": 7.613,
+          "design_ratio": 0.9014,
+          "peer_median_current_a": 7.552,
+          "peer_ratio": 0.9086,
+          "drop_ratio": 0.0986,
+          "voltage_ratio": 0.997,
+          "irradiance_w_m2": 845.87,
+          "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+        },
+        "persistence_snapshots": 3,
+        "data_source": "simulated_observable_telemetry"
+      }
+    ],
+    "screening": {
+      "alarm_count": 6,
+      "level_counts": {
+        "L1": 1,
+        "L2": 5,
+        "L3": 2
+      },
+      "pending_l3_count": 2,
+      "pending_l3_asset_ids": [
+        "BLK-EM-S",
+        "BLK-NW"
+      ],
+      "affected_asset_count": 4,
+      "affected_asset_ids": [
+        "BLK-CM",
+        "BLK-EM-N",
+        "BLK-NC-S",
+        "BLK-SE-N"
+      ],
+      "insufficient_observation_asset_ids": [],
+      "observation_string_count": 132,
+      "stage0_filtered_snapshots": 0,
+      "stage0_filtered_strings": 0,
+      "post_disaster_l0_recommended": false
+    },
+    "contract": "bc0a9876512c9c003b0b8cd5808993880fe4c0864b43de94537aa3b4be2e1ba6",
+    "deferred": [
+      {
+        "task_id": "ROUTINE-BLK-NW",
+        "asset_id": "BLK-NW",
+        "reason": "pending_l3_pool_no_solo_flight",
+        "l3_alarm_count": 1,
+        "last_scan_age_days": 2.4
+      },
+      {
+        "task_id": "ROUTINE-BLK-NC-N",
+        "asset_id": "BLK-NC-N",
+        "reason": "not_due_and_no_observable_alarm",
+        "l3_alarm_count": 0,
+        "last_scan_age_days": 1.8
+      },
+      {
+        "task_id": "ROUTINE-BLK-NE",
+        "asset_id": "BLK-NE",
+        "reason": "not_due_and_no_observable_alarm",
+        "l3_alarm_count": 0,
+        "last_scan_age_days": 3.1
+      },
+      {
+        "task_id": "ROUTINE-BLK-WM",
+        "asset_id": "BLK-WM",
+        "reason": "not_due_and_no_observable_alarm",
+        "l3_alarm_count": 0,
+        "last_scan_age_days": 2.2
+      },
+      {
+        "task_id": "ROUTINE-BLK-EM-S",
+        "asset_id": "BLK-EM-S",
+        "reason": "pending_l3_pool_no_solo_flight",
+        "l3_alarm_count": 1,
+        "last_scan_age_days": 1.9
+      },
+      {
+        "task_id": "ROUTINE-BLK-SW",
+        "asset_id": "BLK-SW",
+        "reason": "not_due_and_no_observable_alarm",
+        "l3_alarm_count": 0,
+        "last_scan_age_days": 2.7
+      },
+      {
+        "task_id": "ROUTINE-BLK-SE-S",
+        "asset_id": "BLK-SE-S",
+        "reason": "not_due_and_no_observable_alarm",
+        "l3_alarm_count": 0,
+        "last_scan_age_days": 2.5
+      }
+    ]
+  }
+}

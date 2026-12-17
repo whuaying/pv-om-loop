@@ -1,6 +1,6 @@
 {
   "evidence": "simulation_only",
-  "config_hash": "7bffef12ea312d9c8b9a220ce2b22d955724ccb3477f1322b2a441788c4c3a1a",
+  "config_hash": "341e764a059620142a4dd137ea8a2a54d80e1c42a0c04288a78d0540d406ed51",
   "runs": [
     {
       "experiment": 17,
@@ -350,8 +350,8 @@
               "travel_s": 1144.698736,
               "peak_deg": 3.301,
               "slope_penalty_s": 1.745415,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 883.1551829280729
             },
             "start_s": 0.0,
             "end_s": 1906.389632724662,
@@ -408,8 +408,8 @@
               "travel_s": 578.805529,
               "peak_deg": 1.582,
               "slope_penalty_s": 0.0,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 1388.2983974815832
             },
             "start_s": 2176.389632724662,
             "end_s": 3463.0015775346683,
@@ -462,8 +462,8 @@
               "travel_s": 281.848579,
               "peak_deg": 1.582,
               "slope_penalty_s": 0.0,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 505.1432145535102
             },
             "start_s": 3733.0015775346683,
             "end_s": 4434.304173029737,
@@ -520,7 +520,7 @@
               "travel_s": 689.26587,
               "peak_deg": 3.301,
               "slope_penalty_s": 1.745415,
-              "risk_penalty_s": 0,
+              "risk_penalty_s": 0.0,
               "low_confidence_m": 0
             },
             "start_s": 4704.304173029737,
@@ -576,8 +576,8 @@
               "travel_s": 710.787401,
               "peak_deg": 3.818,
               "slope_penalty_s": 6.350633,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 855.4504015365238
             },
             "start_s": 6039.41643382996,
             "end_s": 9995.301555016627,
@@ -629,8 +629,8 @@
           "travel_s": 710.787401,
           "peak_deg": 3.818,
           "slope_penalty_s": 6.350633,
-          "risk_penalty_s": 0,
-          "low_confidence_m": 0
+          "risk_penalty_s": 0.0,
+          "low_confidence_m": 855.4504015365238
         },
         "state": "planned",
         "finish_s": 10976.088956016627,
@@ -1953,8 +1953,8 @@
               "travel_s": 2366.565463,
               "peak_deg": 4.188,
               "slope_penalty_s": 17.550986,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 2603.127477486608
             },
             "start_s": 0.0,
             "end_s": 3253.7679112157894,
@@ -2111,8 +2111,8 @@
               "travel_s": 2506.873866,
               "peak_deg": 4.188,
               "slope_penalty_s": 17.550986,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 2603.127477486608
             },
             "start_s": 5144.81213681827,
             "end_s": 8273.735861402065,
@@ -2173,8 +2173,8 @@
               "travel_s": 653.063064,
               "peak_deg": 3.571,
               "slope_penalty_s": 3.582044,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 980.3828654937086
             },
             "start_s": 8543.735861402065,
             "end_s": 9858.987665284889,
@@ -2245,8 +2245,8 @@
               "travel_s": 2047.405034,
               "peak_deg": 3.571,
               "slope_penalty_s": 3.582044,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 2029.6135324255213
             },
             "start_s": 10128.987665284889,
             "end_s": 12571.322294688056,
@@ -2363,8 +2363,8 @@
               "travel_s": 5340.821562,
               "peak_deg": 5.425,
               "slope_penalty_s": 302.602821,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 6881.152159894838
             },
             "start_s": 12841.322294688056,
             "end_s": 18852.15633208533,
@@ -2441,8 +2441,8 @@
               "travel_s": 3462.567886,
               "peak_deg": 5.425,
               "slope_penalty_s": 198.71323,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 7454.666104955924
             },
             "start_s": 19122.15633208533,
             "end_s": 37716.65056900728,
@@ -2624,8 +2624,8 @@
           "travel_s": 512.754661,
           "peak_deg": 3.571,
           "slope_penalty_s": 3.582044,
-          "risk_penalty_s": 0,
-          "low_confidence_m": 0
+          "risk_penalty_s": 0.0,
+          "low_confidence_m": 980.3828654937086
         },
         "state": "planned",
         "finish_s": 38499.40523000728,
@@ -3535,8 +3535,8 @@
               "travel_s": 512.754661,
               "peak_deg": 3.571,
               "slope_penalty_s": 3.582044,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 980.3828654937086
             },
             "start_s": 8865.955202507708,
             "end_s": 24510.63621442965,
@@ -3809,8 +3809,8 @@
           "travel_s": 512.754661,
           "peak_deg": 3.571,
           "slope_penalty_s": 3.582044,
-          "risk_penalty_s": 0,
-          "low_confidence_m": 0
+          "risk_penalty_s": 0.0,
+          "low_confidence_m": 980.3828654937086
         },
         "state": "planned",
         "finish_s": 25293.39087542965,

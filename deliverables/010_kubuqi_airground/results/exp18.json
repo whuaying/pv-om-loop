@@ -1,6 +1,6 @@
 {
   "evidence": "simulation_only",
-  "config_hash": "7bffef12ea312d9c8b9a220ce2b22d955724ccb3477f1322b2a441788c4c3a1a",
+  "config_hash": "341e764a059620142a4dd137ea8a2a54d80e1c42a0c04288a78d0540d406ed51",
   "runs": [
     {
       "experiment": 18,
@@ -5813,8 +5813,8 @@
               "travel_s": 512.754661,
               "peak_deg": 3.571,
               "slope_penalty_s": 3.582044,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 980.3828654937086
             },
             "start_s": 7843.5763777368065,
             "end_s": 20720.211212574322,
@@ -6087,8 +6087,8 @@
           "travel_s": 512.754661,
           "peak_deg": 3.571,
           "slope_penalty_s": 3.582044,
-          "risk_penalty_s": 0,
-          "low_confidence_m": 0
+          "risk_penalty_s": 0.0,
+          "low_confidence_m": 980.3828654937086
         },
         "state": "planned",
         "finish_s": 21502.96587357432,
@@ -6998,8 +6998,8 @@
               "travel_s": 512.754661,
               "peak_deg": 3.571,
               "slope_penalty_s": 3.582044,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 980.3828654937086
             },
             "start_s": 7843.5763777368065,
             "end_s": 20720.211212574322,
@@ -7268,8 +7268,8 @@
           "travel_s": 512.754661,
           "peak_deg": 3.571,
           "slope_penalty_s": 3.582044,
-          "risk_penalty_s": 0,
-          "low_confidence_m": 0
+          "risk_penalty_s": 0.0,
+          "low_confidence_m": 980.3828654937086
         },
         "state": "planned",
         "finish_s": 21502.96587357432,
@@ -8179,8 +8179,8 @@
               "travel_s": 512.754661,
               "peak_deg": 3.571,
               "slope_penalty_s": 3.582044,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 980.3828654937086
             },
             "start_s": 8865.955202507708,
             "end_s": 24510.63621442965,
@@ -8453,8 +8453,8 @@
           "travel_s": 512.754661,
           "peak_deg": 3.571,
           "slope_penalty_s": 3.582044,
-          "risk_penalty_s": 0,
-          "low_confidence_m": 0
+          "risk_penalty_s": 0.0,
+          "low_confidence_m": 980.3828654937086
         },
         "state": "planned",
         "finish_s": 25293.39087542965,
@@ -9364,8 +9364,8 @@
               "travel_s": 512.754661,
               "peak_deg": 3.571,
               "slope_penalty_s": 3.582044,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 980.3828654937086
             },
             "start_s": 7843.5763777368065,
             "end_s": 20720.211212574322,
@@ -9616,8 +9616,8 @@
           "travel_s": 512.754661,
           "peak_deg": 3.571,
           "slope_penalty_s": 3.582044,
-          "risk_penalty_s": 0,
-          "low_confidence_m": 0
+          "risk_penalty_s": 0.0,
+          "low_confidence_m": 980.3828654937086
         },
         "state": "planned",
         "finish_s": 21502.96587357432,
@@ -11402,8 +11402,8 @@
               "travel_s": 512.754661,
               "peak_deg": 3.571,
               "slope_penalty_s": 3.582044,
-              "risk_penalty_s": 0,
-              "low_confidence_m": 0
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 980.3828654937086
             },
             "start_s": 11212.315527350227,
             "end_s": 36378.572436179056,
@@ -11690,8 +11690,8 @@
           "travel_s": 512.754661,
           "peak_deg": 3.571,
           "slope_penalty_s": 3.582044,
-          "risk_penalty_s": 0,
-          "low_confidence_m": 0
+          "risk_penalty_s": 0.0,
+          "low_confidence_m": 980.3828654937086
         },
         "state": "planned",
         "finish_s": 37161.327097179055,

@@ -1,0 +1,2485 @@
+{
+  "evidence": "simulation_only",
+  "config_hash": "341e764a059620142a4dd137ea8a2a54d80e1c42a0c04288a78d0540d406ed51",
+  "runs": [
+    {
+      "case": {
+        "experiment": 19,
+        "site": "007",
+        "asset": "BLK-CM",
+        "source": "synthetic",
+        "name": "survey",
+        "risk": 0.25,
+        "confidence": 0.35,
+        "defect_m": 0.32,
+        "max_gsd_cm_px": 3.5,
+        "altitude_m": 47.050050452517624,
+        "gsd_cm_px": 3.43175,
+        "limit_cm_px": 3.5000000000000004,
+        "max_spacing_m": 49.4172,
+        "priority": 67,
+        "allowed": true,
+        "status": "planned",
+        "sorties": 1,
+        "area_m2": 948250.0,
+        "air_m": 26093.147661862164,
+        "finish_s": 3216.6636818643774,
+        "margin_wh": 388.8972545423752
+      },
+      "task": {
+        "task_id": "SYN-007-survey",
+        "asset_ids": [
+          "BLK-CM"
+        ],
+        "type": "routine_coverage",
+        "alarm_level": "L0",
+        "priority": 67,
+        "release_time_s": 0.0,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "service_s": 0.0,
+        "periodic_due": true,
+        "last_scan_age_days": 6.4,
+        "completion_condition": "effective_coverage>=0.98",
+        "altitude_m": 47.050050452517624
+      },
+      "plan": {
+        "site": "007",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "47dce260e48e4172f34e2b67946b3ad6bb7e41eaba5f826269652b925d3af27e",
+        "tasks": [
+          "SYN-007-survey"
+        ],
+        "visits": [
+          {
+            "task_id": "SYN-007-survey",
+            "level": "L0",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 0.0,
+            "end_s": 2946.6636818643774,
+            "ready_s": 3216.6636818643774,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 26093.147661862164,
+            "flight_wh": 558.3027454576246,
+            "min_margin_wh": 388.8972545423752,
+            "sorties": [
+              {
+                "air_m": 26093.147661862164,
+                "air_s": 2856.6636818643774,
+                "flight_wh": 558.3027454576246,
+                "margin_wh": 388.8972545423752,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 110.28183761644756,
+                "return_s": 192.68263203807072,
+                "return_leg_wh": 44.530008802537786,
+                "coverage_proxy": 0.9971028662736887,
+                "altitude_m": 47.050050452517624,
+                "service_s": 0.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "SYN-007-survey",
+                "launch_s": 90.0,
+                "land_s": 2946.6636818643774
+              }
+            ],
+            "score": 9.600750882786555,
+            "components": {
+              "drive": 0.0,
+              "air": 7.306081345321407,
+              "time": 1.637035378813543,
+              "risk": 0.0,
+              "deadline": 0.06820980745056429,
+              "battery": 0.5894243512010396,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-BLK-CM",
+                "score": 11.634688902669394,
+                "end_s": 3522.5129426147,
+                "min_margin_wh": 419.4331305590197
+              },
+              {
+                "stop": "STOP-BLK-WM",
+                "score": 11.871609548508463,
+                "end_s": 3583.7607434448496,
+                "min_margin_wh": 414.5411361036764
+              },
+              {
+                "stop": "STOP-BLK-EM-N",
+                "score": 11.62461587764704,
+                "end_s": 3518.6754631456843,
+                "min_margin_wh": 418.735693790288
+              },
+              {
+                "stop": "STOP-BLK-NC-S",
+                "score": 13.633243955639458,
+                "end_s": 4075.058644363463,
+                "min_margin_wh": 399.8331727757693
+              },
+              {
+                "stop": "STOP-BLK-EM-S",
+                "score": 10.817564300345191,
+                "end_s": 3304.3031277077644,
+                "min_margin_wh": 391.1109911528159
+              },
+              {
+                "stop": "STOP-BLK-SW",
+                "score": 11.341698016090907,
+                "end_s": 3426.581472089763,
+                "min_margin_wh": 381.6265320606833
+              },
+              {
+                "stop": "STOP-BLK-SE-N",
+                "score": 11.100973638440628,
+                "end_s": 3383.0260982365535,
+                "min_margin_wh": 384.6814601175636
+              },
+              {
+                "stop": "STOP-BLK-NW",
+                "score": 15.288086859245501,
+                "end_s": 4543.295173891099,
+                "min_margin_wh": 390.0128779405941
+              },
+              {
+                "stop": "STOP-BLK-NE",
+                "score": 15.070272582096067,
+                "end_s": 4472.674667233589,
+                "min_margin_wh": 382.8077619177616
+              },
+              {
+                "stop": "STOP-BLK-SE-S",
+                "score": 11.817953763054357,
+                "end_s": 3566.0359495701464,
+                "min_margin_wh": 346.95398196199017
+              },
+              {
+                "stop": "STOP-BLK-NC-N",
+                "score": 16.22654978674233,
+                "end_s": 4793.108443092165,
+                "min_margin_wh": 357.79779472718906
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N027"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 3216.6636818643774,
+        "simulation_only": true
+      },
+      "alternative_drafts": []
+    },
+    {
+      "case": {
+        "experiment": 19,
+        "site": "007",
+        "asset": "BLK-CM",
+        "source": "synthetic",
+        "name": "review",
+        "risk": 0.8,
+        "confidence": 0.6,
+        "defect_m": 0.12,
+        "max_gsd_cm_px": 2.6,
+        "altitude_m": 34.27774579714911,
+        "gsd_cm_px": 2.50016,
+        "limit_cm_px": 2.6,
+        "max_spacing_m": 36.002304,
+        "priority": 80,
+        "allowed": true,
+        "status": "planned",
+        "sorties": 1,
+        "area_m2": 132000.0,
+        "air_m": 7384.433915435008,
+        "finish_s": 4419.9935815916115,
+        "margin_wh": 758.609506684852
+      },
+      "task": {
+        "task_id": "SYN-007-review",
+        "asset_ids": [
+          "BLK-CM"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L2",
+        "priority": 80,
+        "release_time_s": 3216.6636818643774,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "required_sensors": [
+          "rgb"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-BLK-CM-S02",
+        "alarm_ids": [
+          "ALM-BLK-CM-S02",
+          "ALM-BLK-CM-S05"
+        ],
+        "alarm_kinds": [
+          "low_current_suspected",
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-BLK-CM-S02",
+            "string_id": "BLK-CM-S02",
+            "cluster_id": "BLK-CM-CL01",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.87,
+              "design_reference_current_a": 7.766,
+              "design_ratio": 0.7559,
+              "peer_median_current_a": 7.735,
+              "peer_ratio": 0.7589,
+              "drop_ratio": 0.2441,
+              "voltage_ratio": 0.84,
+              "irradiance_w_m2": 862.862,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          },
+          {
+            "alarm_id": "ALM-BLK-CM-S05",
+            "string_id": "BLK-CM-S05",
+            "cluster_id": "BLK-CM-CL02",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.25,
+              "design_reference_current_a": 7.766,
+              "design_ratio": 0.676,
+              "peer_median_current_a": 7.6905,
+              "peer_ratio": 0.6827,
+              "drop_ratio": 0.324,
+              "voltage_ratio": 1.0004,
+              "irradiance_w_m2": 862.862,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [
+          "BLK-CM-CL01",
+          "BLK-CM-CL02"
+        ],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              2524.53,
+              2340.32
+            ],
+            [
+              2524.53,
+              2560.32
+            ],
+            [
+              2824.53,
+              2560.32
+            ],
+            [
+              2824.53,
+              2340.32
+            ]
+          ],
+          [
+            [
+              2373.55,
+              2729.35
+            ],
+            [
+              2373.55,
+              2949.35
+            ],
+            [
+              2673.55,
+              2949.35
+            ],
+            [
+              2673.55,
+              2729.35
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            2163.1,
+            2225.0
+          ],
+          [
+            3055.0,
+            2225.0
+          ],
+          [
+            3055.0,
+            3045.0
+          ],
+          [
+            2163.1,
+            3045.0
+          ],
+          [
+            2163.1,
+            2225.0
+          ]
+        ],
+        "target_center_xy_m": [
+          2609.05,
+          2635.0
+        ],
+        "granularity": "string_cluster",
+        "altitude_m": 34.27774579714911
+      },
+      "plan": {
+        "site": "007",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "9cf6e9705729c59ae4332d9caa3655085e10cbb8069cec7c4eda51073256c45a",
+        "tasks": [
+          "SYN-007-review"
+        ],
+        "visits": [
+          {
+            "task_id": "SYN-007-review",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 3216.6636818643774,
+            "end_s": 4149.9935815916115,
+            "ready_s": 4419.9935815916115,
+            "deadline_s": 86400.0,
+            "release_s": 3216.6636818643774,
+            "air_m": 7384.433915435008,
+            "flight_wh": 188.59049331514785,
+            "min_margin_wh": 758.609506684852,
+            "sorties": [
+              {
+                "air_m": 7384.433915435008,
+                "air_s": 843.3298997272343,
+                "flight_wh": 188.59049331514785,
+                "margin_wh": 758.609506684852,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 135.73186630920986,
+                "return_s": 114.2262676353635,
+                "return_leg_wh": 19.490584509024792,
+                "coverage_proxy": 1.0,
+                "altitude_m": 34.27774579714911,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "SYN-007-review",
+                "launch_s": 3306.6636818643774,
+                "land_s": 4149.9935815916115
+              }
+            ],
+            "score": 2.807701555685273,
+            "components": {
+              "drive": 0.0,
+              "air": 2.0676414963218024,
+              "time": 0.5185166109595745,
+              "risk": 0.0,
+              "deadline": 0.02244030934651871,
+              "battery": 0.19910313905737742,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-BLK-CM",
+                "score": 4.776213706013462,
+                "end_s": 4706.1019992955935,
+                "min_margin_wh": 791.1604389045858
+              },
+              {
+                "stop": "STOP-BLK-WM",
+                "score": 5.206312064568005,
+                "end_s": 4831.269676176703,
+                "min_margin_wh": 781.7581193791804
+              },
+              {
+                "stop": "STOP-BLK-EM-N",
+                "score": 4.938685719062337,
+                "end_s": 4746.742483235299,
+                "min_margin_wh": 781.5308045752729
+              },
+              {
+                "stop": "STOP-BLK-EM-S",
+                "score": 4.017699629086502,
+                "end_s": 4503.685200327197,
+                "min_margin_wh": 756.1469317691462
+              },
+              {
+                "stop": "STOP-BLK-SW",
+                "score": 4.579497160525477,
+                "end_s": 4642.3053122006895,
+                "min_margin_wh": 755.2435215109147
+              },
+              {
+                "stop": "STOP-BLK-SE-N",
+                "score": 4.302419283652132,
+                "end_s": 4582.710385377141,
+                "min_margin_wh": 749.6252530991509
+              },
+              {
+                "stop": "STOP-BLK-NC-S",
+                "score": 7.35771864934548,
+                "end_s": 5415.71276317405,
+                "min_margin_wh": 741.9809769793569
+              },
+              {
+                "stop": "STOP-BLK-SE-S",
+                "score": 5.017450329861113,
+                "end_s": 4767.938980688573,
+                "min_margin_wh": 720.0433586783874
+              },
+              {
+                "stop": "STOP-BLK-NW",
+                "score": 9.198523366284684,
+                "end_s": 5944.693484237569,
+                "min_margin_wh": 720.8960693751217
+              },
+              {
+                "stop": "STOP-BLK-NE",
+                "score": 8.850789435171807,
+                "end_s": 5830.750382603411,
+                "min_margin_wh": 721.2711263507313
+              },
+              {
+                "stop": "STOP-BLK-NC-N",
+                "score": 10.022779710522384,
+                "end_s": 6157.323933450072,
+                "min_margin_wh": 698.1483408276242
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N027"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 4419.9935815916115,
+        "simulation_only": true
+      },
+      "alternative_drafts": []
+    },
+    {
+      "case": {
+        "experiment": 19,
+        "site": "007",
+        "asset": "BLK-CM",
+        "source": "synthetic",
+        "name": "detail",
+        "risk": 0.9,
+        "confidence": 0.78,
+        "defect_m": 0.064,
+        "max_gsd_cm_px": 1.8,
+        "altitude_m": 21.415145627165522,
+        "gsd_cm_px": 1.561984,
+        "limit_cm_px": 1.6,
+        "max_spacing_m": 22.4925696,
+        "priority": 80,
+        "allowed": true,
+        "status": "planned",
+        "sorties": 1,
+        "area_m2": 25600.0,
+        "air_m": 3343.4826302853144,
+        "finish_s": 5181.747897114352,
+        "margin_wh": 836.0133789651507
+      },
+      "task": {
+        "task_id": "SYN-007-detail",
+        "asset_ids": [
+          "BLK-CM"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L2",
+        "priority": 80,
+        "release_time_s": 4419.9935815916115,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "required_sensors": [
+          "rgb"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-BLK-CM-S02",
+        "alarm_ids": [
+          "ALM-BLK-CM-S02",
+          "ALM-BLK-CM-S05"
+        ],
+        "alarm_kinds": [
+          "low_current_suspected",
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-BLK-CM-S02",
+            "string_id": "BLK-CM-S02",
+            "cluster_id": "BLK-CM-CL01",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.87,
+              "design_reference_current_a": 7.766,
+              "design_ratio": 0.7559,
+              "peer_median_current_a": 7.735,
+              "peer_ratio": 0.7589,
+              "drop_ratio": 0.2441,
+              "voltage_ratio": 0.84,
+              "irradiance_w_m2": 862.862,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          },
+          {
+            "alarm_id": "ALM-BLK-CM-S05",
+            "string_id": "BLK-CM-S05",
+            "cluster_id": "BLK-CM-CL02",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.25,
+              "design_reference_current_a": 7.766,
+              "design_ratio": 0.676,
+              "peer_median_current_a": 7.6905,
+              "peer_ratio": 0.6827,
+              "drop_ratio": 0.324,
+              "voltage_ratio": 1.0004,
+              "irradiance_w_m2": 862.862,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              2594.53,
+              2370.32
+            ],
+            [
+              2594.53,
+              2530.32
+            ],
+            [
+              2754.53,
+              2530.32
+            ],
+            [
+              2754.53,
+              2370.32
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            2594.53,
+            2370.32
+          ],
+          [
+            2594.53,
+            2530.32
+          ],
+          [
+            2754.53,
+            2530.32
+          ],
+          [
+            2754.53,
+            2370.32
+          ]
+        ],
+        "target_center_xy_m": [
+          2674.53,
+          2450.32
+        ],
+        "granularity": "string_cluster",
+        "target_polygons_with_holes": [
+          {
+            "exterior": [
+              [
+                2594.53,
+                2370.32
+              ],
+              [
+                2594.53,
+                2530.32
+              ],
+              [
+                2754.53,
+                2530.32
+              ],
+              [
+                2754.53,
+                2370.32
+              ]
+            ],
+            "interiors": []
+          }
+        ],
+        "target_area_m2": 25600.0,
+        "altitude_m": 21.415145627165522
+      },
+      "plan": {
+        "site": "007",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "eb62670721a007b5aefd8c6312bcf17d937e7624e430fa01af991a3aa8aeae03",
+        "tasks": [
+          "SYN-007-detail"
+        ],
+        "visits": [
+          {
+            "task_id": "SYN-007-detail",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 4419.9935815916115,
+            "end_s": 4911.747897114352,
+            "ready_s": 5181.747897114352,
+            "deadline_s": 86400.0,
+            "release_s": 4419.9935815916115,
+            "air_m": 3343.4826302853144,
+            "flight_wh": 111.1866210348492,
+            "min_margin_wh": 836.0133789651507,
+            "sorties": [
+              {
+                "air_m": 3343.4826302853144,
+                "air_s": 401.75431552274085,
+                "flight_wh": 111.1866210348492,
+                "margin_wh": 836.0133789651507,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 124.95940452282277,
+                "return_s": 76.1011824966047,
+                "return_leg_wh": 19.64291216644026,
+                "coverage_proxy": 1.0,
+                "altitude_m": 21.415145627165522,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "SYN-007-detail",
+                "launch_s": 4509.9935815916115,
+                "land_s": 4911.747897114352
+              }
+            ],
+            "score": 1.3387534351713726,
+            "components": {
+              "drive": 0.0,
+              "air": 0.9361751364798881,
+              "time": 0.273196841957078,
+              "risk": 0.0,
+              "deadline": 0.01199693283781735,
+              "battery": 0.11738452389658913,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-BLK-CM",
+                "score": 3.5635226163537346,
+                "end_s": 5537.46861528711,
+                "min_margin_wh": 859.8449911536328
+              },
+              {
+                "stop": "STOP-BLK-WM",
+                "score": 3.8968195362220603,
+                "end_s": 5634.501752020686,
+                "min_margin_wh": 852.0303076380615
+              },
+              {
+                "stop": "STOP-BLK-EM-N",
+                "score": 3.7296758484668238,
+                "end_s": 5579.614098350486,
+                "min_margin_wh": 850.7300235494076
+              },
+              {
+                "stop": "STOP-BLK-EM-S",
+                "score": 2.581658043376212,
+                "end_s": 5277.119699534245,
+                "min_margin_wh": 837.3891251371564
+              },
+              {
+                "stop": "STOP-BLK-SW",
+                "score": 3.103693341631073,
+                "end_s": 5400.8551573041,
+                "min_margin_wh": 831.0850251525005
+              },
+              {
+                "stop": "STOP-BLK-SE-N",
+                "score": 2.8583816442764265,
+                "end_s": 5353.331429581307,
+                "min_margin_wh": 829.6285101340195
+              },
+              {
+                "stop": "STOP-BLK-SE-S",
+                "score": 3.5606484742160407,
+                "end_s": 5531.130480962202,
+                "min_margin_wh": 790.4064186419598
+              },
+              {
+                "stop": "STOP-BLK-NC-S",
+                "score": 6.1404641528288995,
+                "end_s": 6248.66799156831,
+                "min_margin_wh": 819.4111217348857
+              },
+              {
+                "stop": "STOP-BLK-NW",
+                "score": 7.974564416315419,
+                "end_s": 6771.540394381318,
+                "min_margin_wh": 788.1464353473525
+              },
+              {
+                "stop": "STOP-BLK-NE",
+                "score": 7.635087340103213,
+                "end_s": 6663.79922593873,
+                "min_margin_wh": 797.6075301101928
+              },
+              {
+                "stop": "STOP-BLK-NC-N",
+                "score": 8.810430891495074,
+                "end_s": 6990.413131231235,
+                "min_margin_wh": 771.5315542906917
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N027"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 5181.747897114352,
+        "simulation_only": true
+      },
+      "alternative_drafts": [
+        {
+          "schema": "010.draft.1",
+          "channel": "repair_order",
+          "asset_id": "BLK-CM",
+          "site": "007",
+          "status": "human_approval_required",
+          "source": "synthetic",
+          "inverter_id": null,
+          "component_id": null,
+          "dispatchable": false,
+          "fault_hint": "hotspot",
+          "confidence_assumed": 0.78
+        },
+        {
+          "schema": "010.draft.1",
+          "channel": "area_cleaning_advice",
+          "asset_id": "BLK-CM",
+          "site": "007",
+          "status": "human_approval_required",
+          "source": "synthetic",
+          "inverter_id": null,
+          "component_id": null,
+          "dispatchable": false,
+          "fault_hint": "soiling",
+          "confidence_assumed": 0.78
+        },
+        {
+          "schema": "010.draft.1",
+          "channel": "human_review",
+          "asset_id": "BLK-CM",
+          "site": "007",
+          "status": "human_approval_required",
+          "source": "synthetic",
+          "inverter_id": null,
+          "component_id": null,
+          "dispatchable": false,
+          "fault_hint": "unresolved",
+          "confidence_assumed": 0.2
+        }
+      ]
+    },
+    {
+      "case": {
+        "experiment": 19,
+        "site": "007",
+        "asset": "BLK-CM",
+        "source": "synthetic",
+        "name": "post_repair",
+        "risk": 0.82,
+        "confidence": 0.92,
+        "defect_m": 0.075,
+        "max_gsd_cm_px": 2,
+        "altitude_m": 25.504301261394733,
+        "gsd_cm_px": 1.8602400000000001,
+        "limit_cm_px": 1.875,
+        "max_spacing_m": 26.787456,
+        "priority": 76,
+        "allowed": true,
+        "status": "planned",
+        "sorties": 1,
+        "area_m2": 25600.0,
+        "air_m": 3024.78242626268,
+        "finish_s": 7709.332373163277,
+        "margin_wh": 835.7338682634047
+      },
+      "task": {
+        "task_id": "SYN-007-post_repair",
+        "asset_ids": [
+          "BLK-CM"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L2",
+        "priority": 76,
+        "release_time_s": 6981.747897114352,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "required_sensors": [
+          "rgb"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-BLK-CM-S02",
+        "alarm_ids": [
+          "ALM-BLK-CM-S02",
+          "ALM-BLK-CM-S05"
+        ],
+        "alarm_kinds": [
+          "low_current_suspected",
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-BLK-CM-S02",
+            "string_id": "BLK-CM-S02",
+            "cluster_id": "BLK-CM-CL01",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.87,
+              "design_reference_current_a": 7.766,
+              "design_ratio": 0.7559,
+              "peer_median_current_a": 7.735,
+              "peer_ratio": 0.7589,
+              "drop_ratio": 0.2441,
+              "voltage_ratio": 0.84,
+              "irradiance_w_m2": 862.862,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          },
+          {
+            "alarm_id": "ALM-BLK-CM-S05",
+            "string_id": "BLK-CM-S05",
+            "cluster_id": "BLK-CM-CL02",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.25,
+              "design_reference_current_a": 7.766,
+              "design_ratio": 0.676,
+              "peer_median_current_a": 7.6905,
+              "peer_ratio": 0.6827,
+              "drop_ratio": 0.324,
+              "voltage_ratio": 1.0004,
+              "irradiance_w_m2": 862.862,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              2594.53,
+              2370.32
+            ],
+            [
+              2594.53,
+              2530.32
+            ],
+            [
+              2754.53,
+              2530.32
+            ],
+            [
+              2754.53,
+              2370.32
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            2594.53,
+            2370.32
+          ],
+          [
+            2594.53,
+            2530.32
+          ],
+          [
+            2754.53,
+            2530.32
+          ],
+          [
+            2754.53,
+            2370.32
+          ]
+        ],
+        "target_center_xy_m": [
+          2674.53,
+          2450.32
+        ],
+        "granularity": "string_cluster",
+        "target_polygons_with_holes": [
+          {
+            "exterior": [
+              [
+                2594.53,
+                2370.32
+              ],
+              [
+                2594.53,
+                2530.32
+              ],
+              [
+                2754.53,
+                2530.32
+              ],
+              [
+                2754.53,
+                2370.32
+              ]
+            ],
+            "interiors": []
+          }
+        ],
+        "target_area_m2": 25600.0,
+        "altitude_m": 25.504301261394733
+      },
+      "plan": {
+        "site": "007",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "d10b00401ba28b32e20cba23e0bce6b7fa3709da4bf06968b7642eddd93425de",
+        "tasks": [
+          "SYN-007-post_repair"
+        ],
+        "visits": [
+          {
+            "task_id": "SYN-007-post_repair",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 6981.747897114352,
+            "end_s": 7439.332373163277,
+            "ready_s": 7709.332373163277,
+            "deadline_s": 86400.0,
+            "release_s": 6981.747897114352,
+            "air_m": 3024.78242626268,
+            "flight_wh": 111.46613173659506,
+            "min_margin_wh": 835.7338682634047,
+            "sorties": [
+              {
+                "air_m": 3024.78242626268,
+                "air_s": 367.58447604892547,
+                "flight_wh": 111.46613173659506,
+                "margin_wh": 835.7338682634047,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 126.22288572864241,
+                "return_s": 76.8648535215947,
+                "return_leg_wh": 19.557323568106423,
+                "coverage_proxy": 1.0,
+                "altitude_m": 25.504301261394733,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "SYN-007-post_repair",
+                "launch_s": 7071.747897114352,
+                "land_s": 7439.332373163277
+              }
+            ],
+            "score": 1.2303557009735384,
+            "components": {
+              "drive": 0.0,
+              "air": 0.8469390793535505,
+              "time": 0.2542135978049585,
+              "risk": 0.0,
+              "deadline": 0.01152340838365792,
+              "battery": 0.1176796154313715,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-BLK-CM",
+                "score": 3.455944524511041,
+                "end_s": 8065.069734196198,
+                "min_margin_wh": 859.3063709278773
+              },
+              {
+                "stop": "STOP-BLK-WM",
+                "score": 3.789520623373917,
+                "end_s": 8162.068339481109,
+                "min_margin_wh": 851.1909895088827
+              },
+              {
+                "stop": "STOP-BLK-EM-N",
+                "score": 3.6222392019683807,
+                "end_s": 8107.2148588046575,
+                "min_margin_wh": 850.0879272206473
+              },
+              {
+                "stop": "STOP-BLK-EM-S",
+                "score": 2.473860805096728,
+                "end_s": 7804.696623073631,
+                "min_margin_wh": 836.7771179360475
+              },
+              {
+                "stop": "STOP-BLK-SW",
+                "score": 2.996565613938346,
+                "end_s": 7928.456236238623,
+                "min_margin_wh": 830.0184075917157
+              },
+              {
+                "stop": "STOP-BLK-SE-N",
+                "score": 2.751070124654505,
+                "end_s": 7880.914670491421,
+                "min_margin_wh": 828.6410817748617
+              },
+              {
+                "stop": "STOP-BLK-SE-S",
+                "score": 3.4531858196326937,
+                "end_s": 8058.724012856998,
+                "min_margin_wh": 789.7243042171555
+              },
+              {
+                "stop": "STOP-BLK-NC-S",
+                "score": 6.032955256227697,
+                "end_s": 8776.26981533049,
+                "min_margin_wh": 819.3329545189251
+              },
+              {
+                "stop": "STOP-BLK-NW",
+                "score": 7.867930367003513,
+                "end_s": 9299.138824827223,
+                "min_margin_wh": 787.624494352476
+              },
+              {
+                "stop": "STOP-BLK-NE",
+                "score": 7.528472845068185,
+                "end_s": 9191.40104827014,
+                "min_margin_wh": 796.9968629896132
+              },
+              {
+                "stop": "STOP-BLK-NC-N",
+                "score": 8.703470895123358,
+                "end_s": 9518.014951948357,
+                "min_margin_wh": 771.4878872777332
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N027"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 7709.332373163277,
+        "simulation_only": true
+      },
+      "alternative_drafts": [
+        {
+          "schema": "010.draft.1",
+          "channel": "post_repair_check",
+          "asset_id": "BLK-CM",
+          "site": "007",
+          "status": "human_approval_required",
+          "source": "synthetic",
+          "inverter_id": null,
+          "component_id": null,
+          "dispatchable": false,
+          "fault_hint": "hotspot",
+          "confidence_assumed": 0.92
+        }
+      ]
+    },
+    {
+      "case": {
+        "experiment": 19,
+        "site": "008",
+        "asset": "SBLK-NE-S1",
+        "source": "synthetic",
+        "name": "survey",
+        "risk": 0.25,
+        "confidence": 0.35,
+        "defect_m": 0.32,
+        "max_gsd_cm_px": 3.5,
+        "altitude_m": 47.050050452517624,
+        "gsd_cm_px": 3.43175,
+        "limit_cm_px": 3.5000000000000004,
+        "max_spacing_m": 49.4172,
+        "priority": 67,
+        "allowed": true,
+        "status": "planned",
+        "sorties": 4,
+        "area_m2": 4389500.0,
+        "air_m": 108226.50339135641,
+        "finish_s": 12438.072423652624,
+        "margin_wh": 11.73763574796385
+      },
+      "task": {
+        "task_id": "SYN-008-survey",
+        "asset_ids": [
+          "SBLK-NE-S1"
+        ],
+        "type": "routine_coverage",
+        "alarm_level": "L0",
+        "priority": 67,
+        "release_time_s": 0.0,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "service_s": 0.0,
+        "periodic_due": true,
+        "last_scan_age_days": 6.4,
+        "completion_condition": "effective_coverage>=0.98",
+        "altitude_m": 47.050050452517624
+      },
+      "plan": {
+        "site": "008",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "db11e54528e7e2b43d2b8143119c25bc006d660881747ac89ff5ca02abf0063a",
+        "tasks": [
+          "SYN-008-survey"
+        ],
+        "visits": [
+          {
+            "task_id": "SYN-008-survey",
+            "level": "L0",
+            "stop": "STOP-SBLK-NE-S1",
+            "node": "N098",
+            "road": {
+              "node_ids": [
+                "N004",
+                "N019",
+                "N036",
+                "N037",
+                "N038",
+                "N039",
+                "N098"
+              ],
+              "road_ids": [
+                "RD-HUB-RING",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR"
+              ],
+              "distance_m": 1266.1499209777166,
+              "travel_s": 512.754661,
+              "peak_deg": 3.571,
+              "slope_penalty_s": 3.582044,
+              "risk_penalty_s": 0.0,
+              "low_confidence_m": 980.3828654937086
+            },
+            "start_s": 0.0,
+            "end_s": 11655.317762652623,
+            "ready_s": 11925.317762652623,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 108226.50339135641,
+            "flight_wh": 3092.860540110174,
+            "min_margin_wh": 11.73763574796385,
+            "sorties": [
+              {
+                "air_m": 22397.970253342606,
+                "air_s": 2170.559300114053,
+                "flight_wh": 603.6994533409377,
+                "margin_wh": 343.50054665906214,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 128.30338182771868,
+                "return_s": 129.8777932890239,
+                "return_leg_wh": 14.756019552601677,
+                "coverage_proxy": 0.9999999999999999,
+                "altitude_m": 47.050050452517624,
+                "service_s": 0.0,
+                "piece": 1,
+                "split_grid": 4,
+                "part_id": "SYN-008-survey__P1",
+                "launch_s": 602.754661,
+                "land_s": 2773.3139611140527
+              },
+              {
+                "air_m": 25582.943735260815,
+                "air_s": 2484.177320098893,
+                "flight_wh": 815.0413213399252,
+                "margin_wh": 132.15867866007466,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 126.70066660278852,
+                "return_s": 129.88016651375534,
+                "return_leg_wh": 14.724677767583493,
+                "coverage_proxy": 0.997785074180054,
+                "altitude_m": 47.050050452517624,
+                "service_s": 0.0,
+                "piece": 2,
+                "split_grid": 4,
+                "part_id": "SYN-008-survey__P2",
+                "launch_s": 2953.3139611140527,
+                "land_s": 5437.491281212946
+              },
+              {
+                "air_m": 25091.71013357897,
+                "air_s": 2437.2510176591177,
+                "flight_wh": 738.6574011772755,
+                "margin_wh": 208.54259882272436,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 21.965581212511115,
+                "return_s": 187.76586580560036,
+                "return_leg_wh": 45.34672438704065,
+                "coverage_proxy": 0.9997267743062214,
+                "altitude_m": 47.050050452517624,
+                "service_s": 0.0,
+                "piece": 3,
+                "split_grid": 4,
+                "part_id": "SYN-008-survey__P3",
+                "launch_s": 5617.491281212946,
+                "land_s": 8054.742298872064
+              },
+              {
+                "air_m": 35153.879269174024,
+                "air_s": 3420.575463780559,
+                "flight_wh": 935.462364252036,
+                "margin_wh": 11.73763574796385,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 55.90911848156656,
+                "return_s": 321.5126273171721,
+                "return_leg_wh": 66.59917515447765,
+                "coverage_proxy": 0.9996389069995723,
+                "altitude_m": 47.050050452517624,
+                "service_s": 0.0,
+                "piece": 4,
+                "split_grid": 4,
+                "part_id": "SYN-008-survey__P4",
+                "launch_s": 8234.742298872065,
+                "land_s": 11655.317762652623
+              }
+            ],
+            "score": 39.55737450665558,
+            "components": {
+              "drive": 1.51937990517326,
+              "air": 30.3034209495798,
+              "time": 6.475176534807013,
+              "risk": 0.0019900244444444443,
+              "deadline": 0.2697990222836255,
+              "battery": 0.9876080703674368,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "HUB-CENTER",
+                "score": 44.61603025478532,
+                "end_s": 13819.698252484523,
+                "min_margin_wh": 370.5650769720597
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 46.531475054865155,
+                "end_s": 14414.104024941691,
+                "min_margin_wh": 353.9072488408192
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 45.56481531816354,
+                "end_s": 13342.29872590167,
+                "min_margin_wh": 17.880230356570337
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 53.4366539220567,
+                "end_s": 16108.35703933011,
+                "min_margin_wh": 312.90948987388924
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 56.43889445765929,
+                "end_s": 17121.18159406138,
+                "min_margin_wh": 273.9479618482851
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 60.22925149402786,
+                "end_s": 18299.243237993745,
+                "min_margin_wh": 287.35096641620635
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 62.77454394281278,
+                "end_s": 18696.213534874834,
+                "min_margin_wh": 255.427870716426
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 66.73680723645361,
+                "end_s": 19894.815115558093,
+                "min_margin_wh": 130.4265853076779
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 68.92426027229337,
+                "end_s": 20864.34477571523,
+                "min_margin_wh": 184.13636742267875
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 73.04961861079727,
+                "end_s": 21347.136786917443,
+                "min_margin_wh": 160.64822021289933
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 79.94845594903254,
+                "end_s": 23819.12159324684,
+                "min_margin_wh": 130.8618377791804
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 79.98414382568785,
+                "end_s": 23168.993928746957,
+                "min_margin_wh": 110.43979978649259
+              },
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 82.37492768378702,
+                "end_s": 23976.38981307221,
+                "min_margin_wh": 62.08755333620866
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N098",
+            "N039",
+            "N038",
+            "N037",
+            "N036",
+            "N019",
+            "N004"
+          ],
+          "road_ids": [
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-HUB-RING"
+          ],
+          "distance_m": 1266.1499209777169,
+          "travel_s": 512.754661,
+          "peak_deg": 3.571,
+          "slope_penalty_s": 3.582044,
+          "risk_penalty_s": 0.0,
+          "low_confidence_m": 980.3828654937086
+        },
+        "state": "planned",
+        "finish_s": 12438.072423652624,
+        "simulation_only": true
+      },
+      "alternative_drafts": []
+    },
+    {
+      "case": {
+        "experiment": 19,
+        "site": "008",
+        "asset": "SBLK-NE-S1",
+        "source": "synthetic",
+        "name": "review",
+        "risk": 0.8,
+        "confidence": 0.6,
+        "defect_m": 0.12,
+        "max_gsd_cm_px": 2.6,
+        "altitude_m": 34.27774579714911,
+        "gsd_cm_px": 2.50016,
+        "limit_cm_px": 2.6,
+        "max_spacing_m": 36.002304,
+        "priority": 80,
+        "allowed": true,
+        "status": "planned",
+        "sorties": 1,
+        "area_m2": 81600.0,
+        "air_m": 7485.579244856444,
+        "finish_s": 13543.616361250297,
+        "margin_wh": 685.0450708268212
+      },
+      "task": {
+        "task_id": "SYN-008-review",
+        "asset_ids": [
+          "SBLK-NE-S1"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L2",
+        "priority": 80,
+        "release_time_s": 12438.072423652624,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "required_sensors": [
+          "rgb"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-SBLK-NE-S1-S02",
+        "alarm_ids": [
+          "ALM-SBLK-NE-S1-S02"
+        ],
+        "alarm_kinds": [
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-SBLK-NE-S1-S02",
+            "string_id": "SBLK-NE-S1-S02",
+            "cluster_id": "SBLK-NE-S1-CL01",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.764,
+              "design_reference_current_a": 7.841,
+              "design_ratio": 0.7351,
+              "peer_median_current_a": 7.7385,
+              "peer_ratio": 0.7448,
+              "drop_ratio": 0.2649,
+              "voltage_ratio": 0.85,
+              "irradiance_w_m2": 871.247,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [
+          "SBLK-NE-S1-CL01"
+        ],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              6509.68,
+              6525.07
+            ],
+            [
+              6509.68,
+              6765.07
+            ],
+            [
+              6849.68,
+              6765.07
+            ],
+            [
+              6849.68,
+              6525.07
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            6022.47,
+            6145.0
+          ],
+          [
+            7545.0,
+            6145.0
+          ],
+          [
+            7545.0,
+            6950.0
+          ],
+          [
+            6022.47,
+            6950.0
+          ],
+          [
+            6022.47,
+            6145.0
+          ]
+        ],
+        "target_center_xy_m": [
+          6783.735,
+          6547.5
+        ],
+        "granularity": "string_cluster",
+        "altitude_m": 34.27774579714911
+      },
+      "plan": {
+        "site": "008",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "f40fc84f5f3163d0f19cd0773518e05e63209e7cc03b545ee4eaf2b43ce2a3fa",
+        "tasks": [
+          "SYN-008-review"
+        ],
+        "visits": [
+          {
+            "task_id": "SYN-008-review",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 12438.072423652624,
+            "end_s": 13273.616361250297,
+            "ready_s": 13543.616361250297,
+            "deadline_s": 86400.0,
+            "release_s": 12438.072423652624,
+            "air_m": 7485.579244856444,
+            "flight_wh": 262.15492917317863,
+            "min_margin_wh": 685.0450708268212,
+            "sorties": [
+              {
+                "air_m": 7485.579244856444,
+                "air_s": 745.5439375976725,
+                "flight_wh": 262.15492917317863,
+                "margin_wh": 685.0450708268212,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 176.24009374845974,
+                "return_s": 289.1729447394376,
+                "return_leg_wh": 39.28519631596211,
+                "coverage_proxy": 1.0,
+                "altitude_m": 34.27774579714911,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "SYN-008-review",
+                "launch_s": 12528.072423652624,
+                "land_s": 13273.616361250297
+              }
+            ],
+            "score": 2.85951545312613,
+            "components": {
+              "drive": 0.0,
+              "air": 2.0959621885598043,
+              "time": 0.46419107644315166,
+              "risk": 0.0,
+              "deadline": 0.022593892965679697,
+              "battery": 0.2767682951574944,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-SBLK-NE-S1",
+                "score": 3.952995945557929,
+                "end_s": 13611.154324535448,
+                "min_margin_wh": 738.8101840078125
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 3.9440926021186913,
+                "end_s": 13601.03029151468,
+                "min_margin_wh": 713.2897786091958
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 11.31381142180575,
+                "end_s": 15677.996620874332,
+                "min_margin_wh": 692.1300843852182
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 13.528168437352587,
+                "end_s": 16323.437083577905,
+                "min_margin_wh": 640.2459138716483
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 7.697928194644506,
+                "end_s": 14640.60228526573,
+                "min_margin_wh": 675.2189751591286
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 8.116738482752437,
+                "end_s": 14722.204701780187,
+                "min_margin_wh": 635.869820458161
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 8.794585217676618,
+                "end_s": 14950.063940742759,
+                "min_margin_wh": 657.4573403273248
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 14.900735940491595,
+                "end_s": 16633.70105812091,
+                "min_margin_wh": 614.9428511021143
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 9.537223784888257,
+                "end_s": 15145.148191381231,
+                "min_margin_wh": 616.0263069514259
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 17.248120477422884,
+                "end_s": 17261.518466510843,
+                "min_margin_wh": 556.9000478761197
+              },
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 18.751829366661745,
+                "end_s": 17732.07129207948,
+                "min_margin_wh": 560.1572453048757
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 10.76596910912029,
+                "end_s": 15501.156766166054,
+                "min_margin_wh": 562.7247517657729
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 17.00701486946706,
+                "end_s": 17275.843220466082,
+                "min_margin_wh": 559.6931450791042
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N004"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 13543.616361250297,
+        "simulation_only": true
+      },
+      "alternative_drafts": []
+    },
+    {
+      "case": {
+        "experiment": 19,
+        "site": "008",
+        "asset": "SBLK-NE-S1",
+        "source": "synthetic",
+        "name": "detail",
+        "risk": 0.9,
+        "confidence": 0.78,
+        "defect_m": 0.064,
+        "max_gsd_cm_px": 1.8,
+        "altitude_m": 21.415145627165522,
+        "gsd_cm_px": 1.561984,
+        "limit_cm_px": 1.6,
+        "max_spacing_m": 22.4925696,
+        "priority": 80,
+        "allowed": true,
+        "status": "planned",
+        "sorties": 1,
+        "area_m2": 25600.0,
+        "air_m": 6198.719971968786,
+        "finish_s": 14519.521941655335,
+        "margin_wh": 744.431127972997
+      },
+      "task": {
+        "task_id": "SYN-008-detail",
+        "asset_ids": [
+          "SBLK-NE-S1"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L2",
+        "priority": 80,
+        "release_time_s": 13543.616361250297,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "required_sensors": [
+          "rgb"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-SBLK-NE-S1-S02",
+        "alarm_ids": [
+          "ALM-SBLK-NE-S1-S02"
+        ],
+        "alarm_kinds": [
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-SBLK-NE-S1-S02",
+            "string_id": "SBLK-NE-S1-S02",
+            "cluster_id": "SBLK-NE-S1-CL01",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.764,
+              "design_reference_current_a": 7.841,
+              "design_ratio": 0.7351,
+              "peer_median_current_a": 7.7385,
+              "peer_ratio": 0.7448,
+              "drop_ratio": 0.2649,
+              "voltage_ratio": 0.85,
+              "irradiance_w_m2": 871.247,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              6599.68,
+              6565.07
+            ],
+            [
+              6599.68,
+              6725.07
+            ],
+            [
+              6759.68,
+              6725.07
+            ],
+            [
+              6759.68,
+              6565.07
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            6599.68,
+            6565.07
+          ],
+          [
+            6599.68,
+            6725.07
+          ],
+          [
+            6759.68,
+            6725.07
+          ],
+          [
+            6759.68,
+            6565.07
+          ]
+        ],
+        "target_center_xy_m": [
+          6679.68,
+          6645.07
+        ],
+        "granularity": "string_cluster",
+        "target_polygons_with_holes": [
+          {
+            "exterior": [
+              [
+                6599.68,
+                6565.07
+              ],
+              [
+                6599.68,
+                6725.07
+              ],
+              [
+                6759.68,
+                6725.07
+              ],
+              [
+                6759.68,
+                6565.07
+              ]
+            ],
+            "interiors": []
+          }
+        ],
+        "target_area_m2": 25600.0,
+        "altitude_m": 21.415145627165522
+      },
+      "plan": {
+        "site": "008",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "0d6a23217b669cebd0e1d90d59f8664985396a3d492148088ecf285f2ee14944",
+        "tasks": [
+          "SYN-008-detail"
+        ],
+        "visits": [
+          {
+            "task_id": "SYN-008-detail",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 13543.616361250297,
+            "end_s": 14249.521941655335,
+            "ready_s": 14519.521941655335,
+            "deadline_s": 86400.0,
+            "release_s": 13543.616361250297,
+            "air_m": 6198.719971968786,
+            "flight_wh": 202.7688720270028,
+            "min_margin_wh": 744.431127972997,
+            "sorties": [
+              {
+                "air_m": 6198.719971968786,
+                "air_s": 615.9055804050388,
+                "flight_wh": 202.7688720270028,
+                "margin_wh": 744.431127972997,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 170.82869664924482,
+                "return_s": 262.82456222756906,
+                "return_leg_wh": 35.6971374818372,
+                "coverage_proxy": 1.0,
+                "altitude_m": 21.415145627165522,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "SYN-008-detail",
+                "launch_s": 13633.616361250297,
+                "land_s": 14249.521941655335
+              }
+            ],
+            "score": 2.361261227803197,
+            "components": {
+              "drive": 0.0,
+              "air": 1.7356415921512602,
+              "time": 0.3921697668916881,
+              "risk": 0.0,
+              "deadline": 0.019378002177686808,
+              "battery": 0.2140718665825621,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-SBLK-NE-S1",
+                "score": 3.4441732500165663,
+                "end_s": 14583.651307227692,
+                "min_margin_wh": 796.6669810015071
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 3.4321024111882017,
+                "end_s": 14572.893903939115,
+                "min_margin_wh": 771.6823002874111
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 10.821100213159989,
+                "end_s": 16654.544751381218,
+                "min_margin_wh": 749.2533048579382
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 13.117265621942122,
+                "end_s": 17320.796849049788,
+                "min_margin_wh": 684.388192013367
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 7.264968993883084,
+                "end_s": 15634.318146947084,
+                "min_margin_wh": 727.6381802202145
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 7.644739963900354,
+                "end_s": 15705.448596338698,
+                "min_margin_wh": 693.8696566607732
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 8.365458378135019,
+                "end_s": 15945.400663037133,
+                "min_margin_wh": 711.5474880142103
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 14.404634592897443,
+                "end_s": 17615.552705308863,
+                "min_margin_wh": 691.8635037960942
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 9.01611646236229,
+                "end_s": 16117.444303062843,
+                "min_margin_wh": 685.0279953458289
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 16.754426111388007,
+                "end_s": 18245.494283991557,
+                "min_margin_wh": 637.9780892172469
+              },
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 18.33978875895127,
+                "end_s": 18724.96548223551,
+                "min_margin_wh": 591.5772284676524
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 10.241479937377111,
+                "end_s": 16471.57226935663,
+                "min_margin_wh": 627.9683140595764
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 16.486957346613817,
+                "end_s": 18246.94256830424,
+                "min_margin_wh": 624.0601177297364
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N004"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 14519.521941655335,
+        "simulation_only": true
+      },
+      "alternative_drafts": [
+        {
+          "schema": "010.draft.1",
+          "channel": "repair_order",
+          "asset_id": "SBLK-NE-S1",
+          "site": "008",
+          "status": "human_approval_required",
+          "source": "synthetic",
+          "inverter_id": null,
+          "component_id": null,
+          "dispatchable": false,
+          "fault_hint": "hotspot",
+          "confidence_assumed": 0.78
+        },
+        {
+          "schema": "010.draft.1",
+          "channel": "area_cleaning_advice",
+          "asset_id": "SBLK-NE-S1",
+          "site": "008",
+          "status": "human_approval_required",
+          "source": "synthetic",
+          "inverter_id": null,
+          "component_id": null,
+          "dispatchable": false,
+          "fault_hint": "soiling",
+          "confidence_assumed": 0.78
+        },
+        {
+          "schema": "010.draft.1",
+          "channel": "human_review",
+          "asset_id": "SBLK-NE-S1",
+          "site": "008",
+          "status": "human_approval_required",
+          "source": "synthetic",
+          "inverter_id": null,
+          "component_id": null,
+          "dispatchable": false,
+          "fault_hint": "unresolved",
+          "confidence_assumed": 0.2
+        }
+      ]
+    },
+    {
+      "case": {
+        "experiment": 19,
+        "site": "008",
+        "asset": "SBLK-NE-S1",
+        "source": "synthetic",
+        "name": "post_repair",
+        "risk": 0.82,
+        "confidence": 0.92,
+        "defect_m": 0.075,
+        "max_gsd_cm_px": 2,
+        "altitude_m": 25.504301261394733,
+        "gsd_cm_px": 1.8602400000000001,
+        "limit_cm_px": 1.875,
+        "max_spacing_m": 26.787456,
+        "priority": 76,
+        "allowed": true,
+        "status": "planned",
+        "sorties": 1,
+        "area_m2": 25600.0,
+        "air_m": 5880.122394823791,
+        "finish_s": 17265.61135428079,
+        "margin_wh": 745.1078724916372
+      },
+      "task": {
+        "task_id": "SYN-008-post_repair",
+        "asset_ids": [
+          "SBLK-NE-S1"
+        ],
+        "type": "anomaly_recheck",
+        "alarm_level": "L2",
+        "priority": 76,
+        "release_time_s": 16319.521941655335,
+        "deadline_s": 86400.0,
+        "sensor": "rgb",
+        "required_sensors": [
+          "rgb"
+        ],
+        "service_s": 45.0,
+        "alarm_id": "ALM-SBLK-NE-S1-S02",
+        "alarm_ids": [
+          "ALM-SBLK-NE-S1-S02"
+        ],
+        "alarm_kinds": [
+          "low_current_suspected"
+        ],
+        "alarm_evidence": [
+          {
+            "alarm_id": "ALM-SBLK-NE-S1-S02",
+            "string_id": "SBLK-NE-S1-S02",
+            "cluster_id": "SBLK-NE-S1-CL01",
+            "alarm_level": "L2",
+            "kind": "low_current_suspected",
+            "evidence": {
+              "current_a": 5.764,
+              "design_reference_current_a": 7.841,
+              "design_ratio": 0.7351,
+              "peer_median_current_a": 7.7385,
+              "peer_ratio": 0.7448,
+              "drop_ratio": 0.2649,
+              "voltage_ratio": 0.85,
+              "irradiance_w_m2": 871.247,
+              "rule": "stage0_cleaned + L0-L3 design/peer median, persistence gated"
+            }
+          }
+        ],
+        "completion_condition": "simulated_evidence_accepted",
+        "target_cluster_ids": [],
+        "target_cluster_polygons_xy_m": [
+          [
+            [
+              6599.68,
+              6565.07
+            ],
+            [
+              6599.68,
+              6725.07
+            ],
+            [
+              6759.68,
+              6725.07
+            ],
+            [
+              6759.68,
+              6565.07
+            ]
+          ]
+        ],
+        "target_polygon_xy_m": [
+          [
+            6599.68,
+            6565.07
+          ],
+          [
+            6599.68,
+            6725.07
+          ],
+          [
+            6759.68,
+            6725.07
+          ],
+          [
+            6759.68,
+            6565.07
+          ]
+        ],
+        "target_center_xy_m": [
+          6679.68,
+          6645.07
+        ],
+        "granularity": "string_cluster",
+        "target_polygons_with_holes": [
+          {
+            "exterior": [
+              [
+                6599.68,
+                6565.07
+              ],
+              [
+                6599.68,
+                6725.07
+              ],
+              [
+                6759.68,
+                6725.07
+              ],
+              [
+                6759.68,
+                6565.07
+              ]
+            ],
+            "interiors": []
+          }
+        ],
+        "target_area_m2": 25600.0,
+        "altitude_m": 25.504301261394733
+      },
+      "plan": {
+        "site": "008",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "7e16d58490db460f68d5c28134add8df89404ccd9393a7a93e2303fbdc47d957",
+        "tasks": [
+          "SYN-008-post_repair"
+        ],
+        "visits": [
+          {
+            "task_id": "SYN-008-post_repair",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 16319.521941655335,
+            "end_s": 16995.61135428079,
+            "ready_s": 17265.61135428079,
+            "deadline_s": 86400.0,
+            "release_s": 16319.521941655335,
+            "air_m": 5880.122394823791,
+            "flight_wh": 202.09212750836267,
+            "min_margin_wh": 745.1078724916372,
+            "sorties": [
+              {
+                "air_m": 5880.122394823791,
+                "air_s": 586.089412625452,
+                "flight_wh": 202.09212750836267,
+                "margin_wh": 745.1078724916372,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 171.60269558352778,
+                "return_s": 264.09060650810596,
+                "return_leg_wh": 35.66454043387303,
+                "coverage_proxy": 1.0,
+                "altitude_m": 25.504301261394733,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "SYN-008-post_repair",
+                "launch_s": 16409.521941655337,
+                "land_s": 16995.61135428079
+              }
+            ],
+            "score": 2.254691555469127,
+            "components": {
+              "drive": 0.0,
+              "air": 1.6464342705506618,
+              "time": 0.375605229236364,
+              "risk": 0.0,
+              "deadline": 0.019294657552495147,
+              "battery": 0.21335739812960589,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-SBLK-NE-S1",
+                "score": 3.338268983237085,
+                "end_s": 17329.731833706333,
+                "min_margin_wh": 797.0308179299336
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 3.326278359859559,
+                "end_s": 17318.97599602966,
+                "min_margin_wh": 771.9635328417112
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 10.71841888894712,
+                "end_s": 19400.633756275543,
+                "min_margin_wh": 748.7360765586509
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 13.015009644645973,
+                "end_s": 20066.883104803357,
+                "min_margin_wh": 684.1426469901314
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 7.159387099752334,
+                "end_s": 18380.408837135,
+                "min_margin_wh": 728.803839568023
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 7.540233573617417,
+                "end_s": 18451.54236833478,
+                "min_margin_wh": 694.1141105547022
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 8.2606034274389,
+                "end_s": 18691.490673620257,
+                "min_margin_wh": 712.3516926690045
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 14.30178806016657,
+                "end_s": 20361.64662827699,
+                "min_margin_wh": 692.4994476252235
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 8.91054242050608,
+                "end_s": 18863.532014731598,
+                "min_margin_wh": 686.6768532615831
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 16.652116187790398,
+                "end_s": 20991.58810605728,
+                "min_margin_wh": 638.7535397732034
+              },
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 18.23897225317476,
+                "end_s": 21471.057479342424,
+                "min_margin_wh": 591.4243006875254
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 10.137776350563273,
+                "end_s": 19217.659664405197,
+                "min_margin_wh": 628.216193083341
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 16.385359215748352,
+                "end_s": 20993.030661330296,
+                "min_margin_wh": 624.1459502216683
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N004"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 17265.61135428079,
+        "simulation_only": true
+      },
+      "alternative_drafts": [
+        {
+          "schema": "010.draft.1",
+          "channel": "post_repair_check",
+          "asset_id": "SBLK-NE-S1",
+          "site": "008",
+          "status": "human_approval_required",
+          "source": "synthetic",
+          "inverter_id": null,
+          "component_id": null,
+          "dispatchable": false,
+          "fault_hint": "hotspot",
+          "confidence_assumed": 0.92
+        }
+      ]
+    }
+  ]
+}
