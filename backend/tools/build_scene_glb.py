@@ -95,11 +95,17 @@ class MeshBuilder:
             y2 = x * math.sin(rz) + y1 * math.cos(rz)
             return (x2, y2, z1)
 
-        for idxs, normal in faces:
+        for idxs, _normal in faces:
             base = len(self.material_verts[mat])
+            p0, p1, p2 = rot(corners[idxs[0]]), rot(corners[idxs[1]]), rot(corners[idxs[2]])
+            ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+            vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
+            nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+            ln = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+            normal = (nx / ln, ny / ln, nz / ln)
             for i in idxs:
                 p = rot(corners[i])
-                self.material_verts[mat].append((p[0] + cx, p[1] + cy, p[2] + cz, *rot(normal)))
+                self.material_verts[mat].append((p[0] + cx, p[1] + cy, p[2] + cz, *normal))
             a, b, c, d = idxs
             self.material_tris[mat].extend([
                 (base, base + 1, base + 2), (base, base + 2, base + 3)
@@ -133,7 +139,7 @@ class MeshBuilder:
                 if e + step / subdiv > ex + step or n + step / subdiv > ny + step:
                     continue
                 a, b, c, d = vid(i, j), vid(i + 1, j), vid(i + 1, j + 1), vid(i, j + 1)
-                self.material_tris[mat].extend([(a, c, b), (a, d, c)])
+                self.material_tris[mat].extend([(a, b, c), (a, c, d)])
         _compute_normals(self.material_verts[mat], self.material_tris[mat], base)
 
 
@@ -169,8 +175,8 @@ def build_glb(builder: MeshBuilder, node_specs) -> bytes:
         views.append({"buffer": 0, "byteOffset": off, "byteLength": len(data), "target": target})
         return len(views) - 1
 
-    def add_accessor(view_idx, comptype, count, minmax=None):
-        acc = {"bufferView": view_idx, "componentType": comptype, "count": count, "type": "VEC3"}
+    def add_accessor(view_idx, comptype, count, minmax=None, kind="VEC3"):
+        acc = {"bufferView": view_idx, "componentType": comptype, "count": count, "type": kind}
         if minmax is not None:
             acc["min"], acc["max"] = minmax
         accessors.append(acc)
@@ -191,25 +197,23 @@ def build_glb(builder: MeshBuilder, node_specs) -> bytes:
         xs = [v[0] for v in verts]; ys = [v[1] for v in verts]; zs = [v[2] for v in verts]
         pa = add_accessor(pv, 5126, len(verts), ([min(xs), min(ys), min(zs)], [max(xs), max(ys), max(zs)]))
         na = add_accessor(nv, 5126, len(verts))
-        ia = add_accessor(iv, 5125, len(tris) * 3)
+        # 索引必须为 SCALAR / UNSIGNED_SHORT（与上方 "<3H" 打包一致）
+        ia = add_accessor(iv, 5123, len(tris) * 3, kind="SCALAR")
         mesh_prims.append({"mat": mat, "pa": pa, "na": na, "ia": ia})
 
-    meshes = []
-    prim_groups = [[p] for p in mesh_prims]  # 每个材质一个 mesh，节点直接引用
-    for group in prim_groups:
-        prims = []
-        for p in group:
-            prims.append({"attributes": {"POSITION": p["pa"], "NORMAL": p["na"]},
-                          "indices": p["ia"], "material": p["mat"]})
-        meshes.append({"primitives": prims})
+    # 所有材质分组进入同一个 mesh 的多个 primitive，避免节点引用不存在的 mesh 下标
+    prims = []
+    for p in mesh_prims:
+        prims.append({"attributes": {"POSITION": p["pa"], "NORMAL": p["na"]},
+                      "indices": p["ia"], "material": p["mat"]})
+    meshes = [{"primitives": prims}]
 
     nodes = []
-    mesh_node = 0
-    for (name, _prim_count_unused, translation) in node_specs:
-        nodes.append({"name": name, "mesh": mesh_node,
-                      "translation": [round(t, 3) for t in translation]})
-        mesh_node += 1
-    # 注意：node_specs 的 mesh 序号应与 prim_groups 顺序一致（由调用方保证）
+    for i, (name, _mesh_idx_unused, translation) in enumerate(node_specs):
+        node = {"name": name, "translation": [round(t, 3) for t in translation]}
+        if i == 0:
+            node["mesh"] = 0
+        nodes.append(node)
 
     gltf = {
         "asset": {"version": "2.0", "generator": "pv-om-loop procedural builder"},
@@ -218,7 +222,15 @@ def build_glb(builder: MeshBuilder, node_specs) -> bytes:
         "nodes": nodes,
         "meshes": meshes,
         "materials": [
-            {k: v for k, v in m.items() if k != "name"} | {"name": m["name"]} for m in MATERIALS
+            {
+                "name": m["name"],
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": m["baseColorFactor"],
+                    "roughnessFactor": m.get("roughnessFactor", 1.0),
+                    "metallicFactor": m.get("metallicFactor", 0.0),
+                },
+            }
+            for m in MATERIALS
         ],
         "accessors": accessors,
         "bufferViews": views,
