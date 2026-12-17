@@ -38,6 +38,7 @@
 
 - **Open-Meteo / ECMWF IFS / CAMS**：ECMWF 开放数据与 CAMS 大气监测数据经 Open-Meteo 转发，许可 CC BY 4.0；界面与接口返回中保留来源与归属说明。Open-Meteo 免费公共 API 面向非商业用途、有频率限制，商业部署应订阅或改用持证服务商。
 - **和风天气 / 天地图 / 高德天气**：仅在部署方配置各自 API Key 后按需调用，使用须遵守各服务商许可与署名要求；未配置 Key 时仅使用仓库内置离线样例（非实时），不发起网络请求。
+- **Copernicus Data Space / Sentinel-2**：CDSE 为可选遥感通道；Sentinel-2 L2A 数据由 ESA Copernicus 提供，开放访问条款下使用，派生地图/影像应保留 Copernicus/ESA 署名。OAuth 与 S3 凭据不进入仓库、接口响应或日志；配额、限速与商业使用边界以 CDSE 当时条款为准。
 - **生态环境部碳足迹因子、内蒙古电力代理购电价格表**：仅作为官方资料来源登记与人工复核对象，版权归原发布机构；资料表记录来源 URL、生效期、页面/文件哈希与复核状态，不改变原文件权属。
 
 第三方数据来源与署名见 [DATA_SOURCES.md](DATA_SOURCES.md)。

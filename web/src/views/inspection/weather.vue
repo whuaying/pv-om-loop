@@ -190,6 +190,26 @@
         <p class="pv-note">{{ cnServices?.boundary || '国内 Key 服务为可选辅助；样例非实时，城市/格点天气不替代站内气象站，行政区划地址不替代工程测绘坐标。' }}</p>
       </pv-panel-card>
 
+      <pv-panel-card class="pv-col-12" title="Copernicus Data Space · 遥感通道（可选）" tag="未配置凭据自动降级公开链路">
+        <template #extra>
+          <el-button size="small" :loading="cdseLoading" @click="loadCdse(true)">校验令牌</el-button>
+        </template>
+        <div v-if="cdse" class="cn-grid">
+          <div class="cn-item">
+            <div class="cn-head">
+              <b>CDSE 认证</b>
+              <el-tag :type="cdseTagType()" size="small" effect="light">{{ cdseStatusText() }}</el-tag>
+            </div>
+            <p class="pv-note">OAuth 客户端：{{ cdse.oauthConfigured ? '已配置' : '未配置' }} · S3 凭据：{{ cdse.s3Configured ? '已配置' : '未配置' }}</p>
+            <p class="pv-note">STAC：{{ cdse.stacUrl }}</p>
+            <p class="pv-note">S3：{{ cdse.s3Endpoint }}（桶：{{ cdse.s3Bucket }}）</p>
+            <p v-if="cdse.error" class="pv-note">最近校验错误：{{ cdse.error }}（当前仍使用公开 Element84/AWS COG 链路）</p>
+            <p class="pv-note">{{ cdse.boundary }}</p>
+          </div>
+        </div>
+        <p v-else class="pv-note">CDSE 通道加载中；未配置 OAuth/S3 凭据时不会发起匿名请求，现有遥感筛查链路不受影响。</p>
+      </pv-panel-card>
+
       <!-- 曲线：过去 24h + 未来 120h -->
       <pv-panel-card class="pv-col-6" title="辐照度" tag="过去 24h + 未来 120h · W/m²" flush>
         <pv-e-chart :option="ghiOption" :height="230" />
@@ -281,7 +301,7 @@
 import { ArrowDown } from '@element-plus/icons-vue'
 import useStationStore from '@/store/modules/station'
 import useUserStore from '@/store/modules/user'
-import { getWeatherSeries, getAirQuality, getCnServices, injectWeather, clearWeatherProcess } from '@/api/weather'
+import { getWeatherSeries, getAirQuality, getCnServices, getCdseHealth, injectWeather, clearWeatherProcess } from '@/api/weather'
 import { errorMessage } from '@/utils/request'
 import { PROCESS_KINDS, windLevel, alertTag, sourceLine, dailyRows } from '@/utils/weather'
 import { useChartTheme } from '@/utils/chartTheme'
@@ -295,6 +315,8 @@ const airQuality = ref(null)
 const airLoading = ref(false)
 const cnServices = ref(null)
 const cnLoading = ref(false)
+const cdse = ref(null)
+const cdseLoading = ref(false)
 const error = ref('')
 let timer = null
 
@@ -347,6 +369,31 @@ async function loadCn(refresh = false) {
   } finally {
     cnLoading.value = false
   }
+}
+
+async function loadCdse(refresh = false) {
+  cdseLoading.value = true
+  try {
+    const res = await getCdseHealth(refresh)
+    cdse.value = res.data
+  } catch {
+    if (refresh) cdse.value = null
+  } finally {
+    cdseLoading.value = false
+  }
+}
+
+function cdseStatusText() {
+  if (!cdse.value) return '加载中'
+  if (cdse.value.tokenReady) return cdse.value.tokenSource === 'online' ? '令牌在线可用' : '令牌缓存有效'
+  if (cdse.value.tokenSource === 'error') return '令牌校验失败 · 已降级'
+  return cdse.value.oauthConfigured ? '已配置 · 未校验令牌' : '未配置 OAuth 凭据'
+}
+
+function cdseTagType() {
+  if (cdse.value?.tokenReady) return 'success'
+  if (cdse.value?.tokenSource === 'error') return 'danger'
+  return 'warning'
 }
 
 const cur = computed(() => series.value?.current || {})
@@ -410,6 +457,7 @@ onMounted(() => {
   load()
   loadAir()
   loadCn()
+  loadCdse()
   timer = setInterval(load, 60000)
 })
 onUnmounted(() => {
@@ -420,6 +468,7 @@ onActivated(() => {
   load()
   loadAir()
   loadCn()
+  loadCdse()
 })
 
 /* ---------- 图表 ---------- */

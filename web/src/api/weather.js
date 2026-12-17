@@ -34,3 +34,8 @@ export function reviewReferenceData(payload) {
 export function getCnServices(refresh = false) {
   return get(refresh ? '/api/cn-services?refresh=1' : '/api/cn-services')
 }
+
+/** CDSE OAuth/S3 配置与令牌健康摘要；refresh=1 时在线换取短时令牌，不回显密钥 */
+export function getCdseHealth(refresh = false) {
+  return get(refresh ? '/api/cdse/health?refresh=1' : '/api/cdse/health')
+}

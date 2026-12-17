@@ -17,7 +17,8 @@
 | 空气质量 / 沙尘辅助 | `backend/air_quality.py`、`GET /api/air-quality` | Open-Meteo Air Quality（CAMS，CC BY 4.0），免 Key；含 PM10 / PM2.5 / 沙尘 / 欧洲 AQI 与风险分级，约 11 km 区域模式，仅辅助不替代站内传感器/IV 证据；无网络回退内置样例并标注非实时。`PVOM_AQ_MODE=auto|sample|off`，`PVOM_AQ_URL` 可换企业网关 |
 | 电价与碳因子官方资料表 | `backend/reference_data.py`、`GET /api/reference-data`、`POST /api/reference-data/review`（管理员） | 记录来源 URL、生效期、文件 SHA-256、适用电压等级、人工复核状态与边界。碳因子 0.5777 kgCO₂e/kWh（生态环境部 2024 年全国电力平均，已核验正文并登记页面哈希）；内蒙古电力 2026-12 代理购电价格表已按察右中旗、察哈尔右翼前旗政府官网转载公告图人工核读，录入单一制/两部制共 10 档电度电价、分时电价、容需量电价、1.5 倍表与代理购电价格明细并登记公告图 SHA-256（集团官网原始 PDF 直链下载仍受限，`originalSourceSha256` 暂缺），通过加减关系复算校验；仅作购电侧目录参考，**不得直接作为光伏上网电价或清洗结算电价**。清洗决策页提供电压等级、用电分类、峰平谷与 1.5 倍表选择，需人工点击“填入有效电价”，不静默覆盖测算假设。总览 KPI 不写死碳减排量；仅在录入带凭证的核验电量后计算 `carbonAvoidedEstimateT` 电网平均替代排放估算，`carbonReductionT` 仍保持 `null`，不冒充核证减排量 |
 | 国内需 Key 服务（可选） | `backend/cn_services.py`、`GET /api/cn-services` | 和风天气（实况）、天地图（地址反查）、高德天气（城市实况）；环境变量 `PVOM_QWEATHER_KEY` / `PVOM_TIANDITU_KEY` / `PVOM_AMAP_KEY`（可配 `*_BASE` 与企业网关），`PVOM_AMAP_ADCODE` 默认 150600；未配置 Key 时不联网，直接回退内置样例并标注“非实时”；`PVOM_CN_MODE=auto|sample|off`。仅在页面显式“刷新”且已配置 Key 时才尝试在线；空气质量与国内服务摘要均返回最近更新、缓存、过期和错误状态 |
-| 验证 | — | 后端 `python -B -m unittest discover -s backend` **120 项通过（1 skipped）**；前端 `cd web; npm test` **42 项通过**；`npm run check` 与 `npm run build` 成功（`web/dist` 已更新）；巡检仿真包 **84 项通过**；`py_compile` 与 `git diff --check` 通过 |
+| Copernicus Data Space（可选） | `backend/cdse.py`、`GET /api/cdse/health` | 零第三方依赖的 OAuth `client_credentials` 适配器，提供短时 Bearer 令牌缓存、CDSE STAC Sentinel-2 L2A 检索与健康摘要；S3 凭据仅用于后续对象存储下载。环境变量 `PVOM_CDSE_OAUTH_CLIENT_ID` / `PVOM_CDSE_OAUTH_SECRET` / `PVOM_CDSE_S3_ACCESS_KEY` / `PVOM_CDSE_S3_SECRET_KEY`，写入被 Git 忽略的 `.env.local`；未配置、断网或坏报文时不阻塞现有 Element84/AWS 公开 COG 链路。STAC 资产键名、下载鉴权和配额限速仍需在线联调后固化 |
+| 验证 | — | 后端 `python -B -m unittest discover -s backend` **129 项通过（1 skipped）**；前端 `cd web; npm test` **42 项通过**；`npm run check` 与 `npm run build` 成功（`web/dist` 已更新）；巡检仿真包 **84 项通过**；`py_compile` 与 `git diff --check` 通过 |
 
 **数据边界：** 空气质量与国内 Key 服务均为辅助参考；电价未复核、碳减排量未核证前不进入经营结论；站点坐标为公开遥感估算，不能用于现场导航或施工放样。
 
@@ -241,6 +242,7 @@ python backend\server.py
 | GET | `/api/reference-data` | 电价与碳因子官方资料表（来源、生效期、哈希、复核状态、适用边界） |
 | POST | `/api/reference-data/review` | 人工复核/更正资料条目（仅 admin/local；未录入电价不得复核通过；碳电量基线必须附凭证） |
 | GET | `/api/cn-services` | 国内可选 Key 服务汇总（和风天气/天地图/高德天气；`?refresh=1` 且已配置 Key 时才联网） |
+| GET | `/api/cdse/health` | CDSE OAuth/S3 配置与令牌健康摘要（`?refresh=1` 时在线换取令牌；不回显密钥） |
 | GET | `/api/planner/health`、`/api/planner/schema`、`/api/planner/results` | 规划 API 健康检查（`storage: "sqlite"`）、v1.0 契约与结果摘要列表 |
 | GET / POST | `/api/planner/environment`、`GET /api/planner/environment/{id}` | 登记/读取规划环境（写入 `planner_environments`） |
 | POST | `/api/planner/plan`、`/api/planner/replan`、`/api/planner/optimize-fleet` | 规划、重规划（版本递增）与机队对比 |
@@ -340,12 +342,13 @@ node backend\capture_screens.mjs http://127.0.0.1:8000
 
 ## 七、环境变量与安全边界
 
-复制 `.env.example` 后按需配置；当前启动脚本不会自动加载 `.env`，可在 PowerShell 中通过 `$env:PVOM_WEBHOOK_SECRET="..."` 设置。
+复制 `.env.example` 后按需配置；后端启动时会零依赖读取仓库根目录 `.env` 与被 Git 忽略的 `.env.local`，`.env.local` 同名键优先；已有进程环境变量不被覆盖。
 
 - `PVOM_HOST`：监听地址，默认 `127.0.0.1`；局域网演示设为 `0.0.0.0`。
 - `PVOM_DB`：SQLite 路径，默认 `data/demo.db`。
 - `PVOM_WEBHOOK_SECRET`：配置后校验 `X-Signature: sha256=<HMAC-SHA256(raw body)>`。
 - `PVOM_WEBHOOK_TOKEN`：配置后也允许使用 `X-Demo-Token`。
+- CDSE 可选凭据：`PVOM_CDSE_OAUTH_CLIENT_ID`、`PVOM_CDSE_OAUTH_SECRET`、`PVOM_CDSE_S3_ACCESS_KEY`、`PVOM_CDSE_S3_SECRET_KEY`；密钥只落本机 `.env.local`，不写入 Git、接口响应、日志或令牌缓存。
 
 本地回环默认免登录。设置 PVOM_ADMIN 后启用登录：浏览器进入登录页，使用会话令牌；脚本和旧版 `/legacy/` 界面仍可用 PVOM_ADMIN、PVOM_OPERATOR、PVOM_VIEWER 的 Basic 认证。PVOM_CAPTCHA=1 时登录页启用验证码。请求角色与路径记录在 audit 表，可在“平台管理 → 操作日志”查看。禁止直接暴露到公网，跨设备使用需要受信任网络和 HTTPS。
 

@@ -27,6 +27,8 @@ import reference_data as reference_data_mod
 import cn_services as cn_services_mod
 import history as history_mod
 import remote_sensing as remote_sensing_mod
+import cdse as cdse_mod
+import local_env
 import os
 import random
 import socket
@@ -41,10 +43,12 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+local_env.load()
 FRONTEND_DIR = BASE_DIR / "frontend"
 DATA_DIR = BASE_DIR / "data"
 DB_PATH = Path(os.environ.get("PVOM_DB", str(DATA_DIR / "demo.db")))
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
 
 # Confirmed project facts supplied for this deployment profile. Site layout,
 # wind/PV split, field telemetry and imagery remain explicitly unverified.
@@ -1786,6 +1790,7 @@ def apply_weather():
         operational={"flight": op["flight"], "cleaning": op["cleaning"], "note": op["note"]},
         alerts=[{k: a[k] for k in ("key", "name", "color", "level", "title", "detail")} for a in alerts],
         airQuality=air_quality_mod.summary(),
+        cdse=cdse_mod.summary(),
         ts=ts(),
     )
     # 实时 PR：按辐照归一的组串电流比（辐照不足时为 None）
@@ -2086,6 +2091,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"code": 0, "data": data})
             if path == "/api/reference-data":
                 return self._json({"code": 0, "data": reference_data_mod.summary()})
+            if path == "/api/cdse/health":
+                query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                return self._json({"code": 0, "data": cdse_mod.summary(check=(query.get("refresh") == "1"))})
             if path == "/api/cn-services":
                 query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
                 refresh = query.get("refresh") == "1"
@@ -2097,6 +2105,7 @@ class Handler(BaseHTTPRequestHandler):
                     STATE["station"]["airQuality"] = air_quality_mod.summary()
                     STATE["station"]["referenceData"] = reference_data_mod.summary()
                     STATE["station"]["cnServices"] = cn_services_mod.summary()
+                    STATE["station"]["cdse"] = cdse_mod.summary()
                     body=json.dumps({"code":0,"data":STATE},ensure_ascii=False).encode()
                 tag='"'+hashlib.sha256(body).hexdigest()+'"'
                 if self.headers.get("If-None-Match")==tag:
