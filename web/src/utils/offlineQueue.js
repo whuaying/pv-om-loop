@@ -2,8 +2,9 @@
  * 离线待办队列：断网时把写操作暂存本机，联网后按顺序补发。
  * 存储键与旧版原生前端共用，两套界面可互相补发。
  */
-const LEGACY_KEY = 'pvom-pending-v3'
-const SCOPE_KEY = 'pvom-offline-scope-v1'
+import { roleDemo } from './auth'
+const LEGACY_KEY = roleDemo ? 'pvom-role-legacy-' + roleDemo.run : 'pvom-pending-v3'
+const SCOPE_KEY = roleDemo ? 'pvom-role-scope-' + roleDemo.run : 'pvom-offline-scope-v1'
 let identityProvider = () => ({ username: 'anonymous', siteId: 'KQ-SIM' })
 
 export function setQueueIdentityProvider(provider) {
