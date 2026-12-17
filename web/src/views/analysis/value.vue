@@ -66,7 +66,29 @@
             {{ t.reviewStatus || (t.verified ? '已核验' : '待人工复核') }}
           </el-tag>
           <span>{{ t.name }} · 生效月份 {{ t.effectiveMonth }} · 适用电压等级 {{ (t.voltageLevels || []).join(' / ') || '—' }}</span>
-          <span class="pv-note">
+          <template v-if="t.verified && t.rows?.length">
+            <div class="value-tariff-wrap">
+              <table class="value-tariff-table" aria-label="代理购电工商业用户电价表（元/千瓦时，电度用电价格）">
+                <thead>
+                  <tr>
+                    <th scope="col">用电分类</th>
+                    <th v-for="v in t.voltageLevels" :key="v" scope="col">{{ v }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="u in t.usageTypes" :key="u">
+                    <th scope="row">{{ usageLabel(u) }}</th>
+                    <td v-for="v in t.voltageLevels" :key="v">{{ tierPrice(t, u, v) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <span class="pv-note">
+              电度用电价格（元/kWh）· 来源：{{ t.sourceTitle }}；原始 PDF 直链暂未取得，已按政府官网转载公告图核读并与集团原件索引摘录比对。
+            </span>
+            <span class="pv-note">{{ t.boundary }}</span>
+          </template>
+          <span v-else class="pv-note">
             {{ t.priceCnyPerKwh != null && t.verified ? `复核电价 ${t.priceCnyPerKwh} ${t.unit}` : '电价数值未复核，不参与测算（当前测算仍为演示假设）' }}
           </span>
         </div>
@@ -191,6 +213,14 @@ function setParam(i, val) {
   params.value[i][1] = val
 }
 
+function usageLabel(u) {
+  return String(u || '').replace('工商业用电（', '').replace('）', '') || '—'
+}
+function tierPrice(t, usage, voltage) {
+  const row = (t.rows || []).find(r => r.usageType === usage && r.voltageLevel === voltage)
+  return row && row.energyPriceCnyPerKwh != null ? Number(row.energyPriceCnyPerKwh).toFixed(6) : '—'
+}
+
 /* ---------- 官方参考数据（电价与碳因子） ---------- */
 const refData = ref(null)
 async function loadReference() {
@@ -253,6 +283,39 @@ function stepOf(name) {
 .value-ref-tariff {
   padding-top: var(--space-2);
   border-top: 1px solid var(--border-light, rgba(128, 128, 128, 0.16));
+}
+
+.value-tariff-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: var(--space-2) 0;
+}
+
+.value-tariff-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--pv-small, 12px);
+  color: var(--text-regular);
+
+  th,
+  td {
+    padding: 6px 8px;
+    border: 1px solid var(--border-light, rgba(128, 128, 128, 0.18));
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  thead th,
+  tbody th {
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--fill-light, rgba(128, 128, 128, 0.08));
+  }
+
+  td {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .stat-grid {

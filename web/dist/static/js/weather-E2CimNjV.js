@@ -1,0 +1,1 @@
+import{i as e}from"./index-Du6pmHgA.js";function i(){return e("/api/weather/series")}function t(r=!1){return e(r?"/api/air-quality?refresh=1":"/api/air-quality")}function n(){return e("/api/reference-data")}function s(r=!1){return e(r?"/api/cn-services?refresh=1":"/api/cn-services")}export{t as a,s as b,n as c,i as g};

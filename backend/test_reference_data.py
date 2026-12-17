@@ -49,17 +49,60 @@ class ReferenceDataModelTest(unittest.TestCase):
         self.assertIn("mee.gov.cn", carbon["sourceUrl"])
         self.assertIn("全国", carbon["scope"])
 
-    def test_tariff_seed_is_unverified_and_blocks_settlement_use(self):
+    def test_tariff_seed_verified_from_gov_reprints(self):
         data = ref.list_all()
+        self.assertEqual(data["schemaVersion"], 2)
         tariff = data["tariffs"][0]
         self.assertEqual(tariff["effectiveMonth"], "2026-12")
-        self.assertFalse(tariff["verified"])
-        self.assertIsNone(tariff["priceCnyPerKwh"])
-        self.assertIsNone(tariff["sourceSha256"])
+        self.assertTrue(tariff["verified"])
+        self.assertIsNone(tariff["priceCnyPerKwh"])  # 多档电价不使用单一价格
+        self.assertEqual(len(tariff["sourceSha256"]), 64)
+        self.assertEqual(len(tariff["originalSourceSha256"] or ""), 0)
         self.assertIn("1~10(20)千伏", tariff["voltageLevels"])
-        self.assertIn("impc.com.cn", tariff["sourceUrl"])
+        self.assertIn("cyzq.gov.cn", tariff["sourceUrl"])
+        self.assertIn("impc.com.cn", tariff["originalSourceUrl"])
+        self.assertEqual(len(tariff["reprintSources"]), 2)
+        for src in tariff["reprintSources"]:
+            self.assertEqual(len(src["imageSha256"]), 64)
+            self.assertIn("gov.cn", src["pageUrl"])
         self.assertIn("不得直接", tariff["boundary"])
-        self.assertIsNone(ref.active_tariff())
+        active = ref.active_tariff()
+        self.assertIsNotNone(active)
+        self.assertEqual(active["id"], "tariff-impc-2026-12")
+        rows = tariff["rows"]
+        self.assertEqual(len(rows), 10)
+        pick = {(r["usageType"], r["voltageLevel"]): r for r in rows}
+        self.assertEqual(pick[("工商业用电（单一制）", "1~10(20)千伏")]["energyPriceCnyPerKwh"], 0.486125)
+        self.assertEqual(pick[("工商业用电（两部制）", "110千伏")]["energyPriceCnyPerKwh"], 0.409225)
+        self.assertEqual(pick[("工商业用电（两部制）", "110千伏")]["maxDemandCnyPerKwMonth"], 31.2)
+        self.assertEqual(pick[("工商业用电（两部制）", "110千伏")]["transformerCapacityCnyPerKvaMonth"], 19.5)
+        self.assertIsNone(pick[("工商业用电（单一制）", "110千伏")]["maxDemandCnyPerKwMonth"])
+        self.assertEqual(len(tariff["onePointFiveRows"]), 10)
+        pick15 = {(r["usageType"], r["voltageLevel"]): r for r in tariff["onePointFiveRows"]}
+        self.assertEqual(pick15[("工商业用电（单一制）", "1~10(20)千伏")]["energyPriceCnyPerKwh"], 0.637625)
+        self.assertEqual(pick15[("工商业用电（两部制）", "220千伏及以上")]["energyPriceCnyPerKwh"], 0.551625)
+        self.assertEqual(len(tariff["purchasePriceBreakdown"]), 16)
+
+    def test_tariff_rows_are_arithmetically_consistent(self):
+        tariff = ref.list_all()["tariffs"][0]
+        for name, rows in (("rows", tariff["rows"]), ("onePointFiveRows", tariff["onePointFiveRows"])):
+            for r in rows:
+                common = (r["agentPurchasePriceCnyPerKwh"] + r["lineLossFeeCnyPerKwh"]
+                          + r["transmissionDistributionPriceCnyPerKwh"] + r["systemOperationFeeCnyPerKwh"]
+                          + r["govFundFeeCnyPerKwh"])
+                self.assertAlmostEqual(common, r["energyPriceCnyPerKwh"], places=6, msg=f"{name} {r['voltageLevel']}")
+                self.assertAlmostEqual(r["peakCnyPerKwh"], round(r["agentPurchasePriceCnyPerKwh"] * 1.68 + r["lineLossFeeCnyPerKwh"] + r["transmissionDistributionPriceCnyPerKwh"] + r["systemOperationFeeCnyPerKwh"] + r["govFundFeeCnyPerKwh"], 6), places=5, msg=f"{name} peak {r['voltageLevel']}")
+                self.assertAlmostEqual(r["flatCnyPerKwh"], r["energyPriceCnyPerKwh"], places=6)
+                self.assertAlmostEqual(r["valleyCnyPerKwh"], round(r["agentPurchasePriceCnyPerKwh"] * 0.48 + r["lineLossFeeCnyPerKwh"] + r["transmissionDistributionPriceCnyPerKwh"] + r["systemOperationFeeCnyPerKwh"] + r["govFundFeeCnyPerKwh"], 6), places=5, msg=f"{name} valley {r['voltageLevel']}")
+        breakdown = {x["item"]: x["value"] for x in tariff["purchasePriceBreakdown"]}
+        self.assertAlmostEqual(breakdown["工商业代理购电价格"],
+                               breakdown["当月平均上网电价"] + breakdown["历史偏差电费折合度电水平"], places=6)
+        sys_sum = sum(breakdown[k] for k in (
+            "抽水蓄能容量电费度电水平", "上网环节线损代理采购损益度电水平",
+            "保障居民农业用电价格稳定的新增损益折合度电水平", "煤电容量电费度电水平",
+            "燃气容量电费度电水平", "辅助服务分摊费用度电水平",
+            "新能源可持续发展价格结算机制差价结算费用度电水平", "功率因数调整电费损益度电水平"))
+        self.assertAlmostEqual(sys_sum, breakdown["系统运行费用折合度电水平"], places=6)
 
     def test_kpi_fields_replace_demo_constant(self):
         fields = ref.kpi_fields()
@@ -71,6 +114,14 @@ class ReferenceDataModelTest(unittest.TestCase):
         self.assertIsNone(kpi["carbonReductionT"])
 
     def test_review_requires_price_before_verifying_tariff(self):
+        # 模拟一个尚未录入任何电价数值的条目：不得直接复核通过
+        data = ref._load()
+        seed = next(x for x in data["tariffs"] if x["id"] == "tariff-impc-2026-12")
+        seed["rows"] = []
+        seed["priceCnyPerKwh"] = None
+        seed["verified"] = False
+        before = len(seed.get("reviewHistory") or [])
+        ref._save(data)
         with self.assertRaises(ValueError):
             ref.review("tariff", "tariff-impc-2026-12", {"verified": True}, "tester")
         ref.review("tariff", "tariff-impc-2026-12",
@@ -84,7 +135,7 @@ class ReferenceDataModelTest(unittest.TestCase):
         self.assertEqual(tariff["verifiedBy"], "tester")
         self.assertEqual(summary["computed"]["tariffCnyPerKwh"], 0.486125)
         self.assertTrue(summary["computed"]["tariffVerified"])
-        self.assertEqual(len(tariff["reviewHistory"]), 3)
+        self.assertEqual(len(tariff["reviewHistory"]), before + 2)
 
     def test_review_rejects_bad_input(self):
         with self.assertRaises(ValueError):
@@ -130,7 +181,10 @@ class ReferenceDataApiTest(unittest.TestCase):
         self.assertEqual(body["code"], 0)
         self.assertIsNotNone(body["data"]["activeCarbon"])
         self.assertEqual(body["data"]["computed"]["carbonFactorKgPerKwh"], 0.5777)
-        self.assertIsNone(body["data"]["activeTariff"])
+        self.assertIsNotNone(body["data"]["activeTariff"])
+        self.assertTrue(body["data"]["computed"]["tariffVerified"])
+        self.assertEqual(body["data"]["computed"]["tariffTierCount"], 10)
+        self.assertEqual(body["data"]["activeTariff"]["effectiveMonth"], "2026-12")
         with urllib.request.urlopen(self.base + "/api/state", timeout=5) as resp:
             state = json.loads(resp.read().decode("utf-8"))
         self.assertEqual(state["data"]["kpi"]["carbonFactorKgPerKwh"], 0.5777)
