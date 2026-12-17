@@ -1,0 +1,54 @@
+# -*- coding: utf-8 -*-
+"""V4.6 新工作台入口：验证 /sim/real-station 与 /sim/baseline 可公开访问且返回离线 HTML。"""
+import os
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+_TMP_DIR = Path(tempfile.mkdtemp(prefix="pvom-sim-entry-"))
+os.environ["PVOM_DB"] = str(_TMP_DIR / "simentry.db")
+
+import server as s  # noqa: E402
+
+
+class SimConsoleEntryTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        s.reset_state()
+        cls.srv = s.ThreadingHTTPServer(("127.0.0.1", 0), s.Handler)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.base = "http://127.0.0.1:%d" % cls.srv.server_port
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+
+    def _get(self, path):
+        with urlopen(self.base + path, timeout=30) as resp:
+            return resp.status, resp.headers.get("Content-Type", ""), resp.read()
+
+    def test_real_station_console_is_served_publicly(self):
+        status, ctype, body = self._get("/sim/real-station")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn(b"<!DOCTYPE HTML>", body[:512].upper())
+        self.assertIn(b"SIMULATED THERMAL", body)
+
+    def test_baseline_console_is_served_publicly(self):
+        status, ctype, body = self._get("/sim/baseline")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn(b"<!DOCTYPE HTML>", body[:512].upper())
+
+    def test_unknown_sim_asset_returns_404(self):
+        with self.assertRaises(HTTPError) as ctx:
+            self._get("/sim/not-a-console.html")
+        self.assertEqual(ctx.exception.code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

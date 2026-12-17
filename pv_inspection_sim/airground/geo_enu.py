@@ -92,13 +92,13 @@ class KubuqiENUFrame:
                              transform: rasterio.Affine) -> Tuple[float, float]:
         """Map local ENU (x_m, y_m) to continuous raster (col, row) edge coordinates."""
         e, n = self.enu_to_utm(x_m, y_m)
-        col, row = ~transform * (e, n)
+        col, row = ~transform @ (e, n)
         return float(col), float(row)
 
     def raster_pixel_center_to_enu(self, col: float, row: float,
                                    transform: rasterio.Affine) -> Tuple[float, float]:
         """Map raster pixel center (col+0.5, row+0.5) to local ENU (x_m, y_m)."""
-        e, n = transform * (float(col) + 0.5, float(row) + 0.5)
+        e, n = transform @ (float(col) + 0.5, float(row) + 0.5)
         return self.utm_to_enu(e, n)
 
     def enu_to_crop_uv(self, x_m: float, y_m: float) -> Tuple[float, float]:
@@ -385,8 +385,8 @@ def verify_enu_alignment(
         cx, cy = cell["center_xy_m"]
         ue, un = frame.enu_to_utm(cx, cy)
         # Round-trip via satellite affine
-        scol, srow = ~frame.sat_transform * (ue, un)
-        ue2, un2 = frame.sat_transform * (scol, srow)
+        scol, srow = ~frame.sat_transform @ (ue, un)
+        ue2, un2 = frame.sat_transform @ (scol, srow)
         cx2, cy2 = frame.utm_to_enu(ue2, un2)
         max_poly_err = max(max_poly_err, float(np.hypot(cx - cx2, cy - cy2)))
 

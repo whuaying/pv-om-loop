@@ -1,0 +1,37 @@
+# 第三方组件与许可声明
+
+本仓库原创代码与文档按根目录 `LICENSE`（MIT）发布。下列第三方组件随仓库源码、构建产物或离线 HTML 一并分发，其许可归各自作者所有。
+
+## 前端主站（`web/`，经 npm 安装，运行时打包进 `web/dist`）
+
+| 组件 | 版本 | 许可 |
+|---|---|---|
+| Vue 3 / Vue Router / Pinia | 3.5.26 / 4.6.4 / 3.0.4 | MIT |
+| Element Plus / @element-plus/icons-vue | 2.13.1 / 2.3.2 | MIT |
+| ECharts | 5.6.0 | Apache-2.0 |
+| js-cookie | 3.0.5 | MIT |
+| nprogress / @vueuse/core | 0.2.0 / 14.1.0 | MIT |
+| sortablejs | ^1.15.6 | MIT |
+| Vite / @vitejs/plugin-vue / sass-embedded | 6.4.1 / 5.2.4 / 1.97.2 | MIT |
+| unplugin-auto-import / unplugin-vue-setup-extend-plus / vite-plugin-svg-icons | 0.18.6 / 1.0.1 / 2.0.1 | MIT |
+
+完整依赖树与版本以 `web/package-lock.json` 为准。
+
+## 仿真包与离线三维工作台（`pv_inspection_sim/`、`deliverables/`）
+
+| 组件 | 版本 | 许可 | 用途 |
+|---|---|---|---|
+| Three.js | 0.170.0 | MIT | 内联打包于 `pv_inspection_sim/airground/vendor/three_bundle.min.js` 及两份离线工作台 HTML |
+| esbuild | — | MIT | 构建期打包 Three.js（输出物随仓库分发） |
+| numpy / scipy / rasterio / shapely / pyproj | 见 `pv_inspection_sim/requirements.txt` | BSD-3-Clause 系 | 栅格、几何与数值计算 |
+| Pillow | 12.2.0 | HPND | 图像读写 |
+| opencv-python | 5.0.0.93 | Apache-2.0 | 图像分割（`environment/real_site.py`） |
+| playwright-core | 1.56.1 | Apache-2.0 | 仅浏览器自动化审计（`audit/browser`），不进入运行时产物 |
+
+## 仅用于离线生成（不随仓库运行）
+
+| 工具 | 版本 | 许可 | 说明 |
+|---|---|---|---|
+| Blender | 5.3.1 | GPLv3 | 仅作为离线建模/渲染引擎，输出的 PNG/GLB 资产不继承 GPL；仓库不含 Blender 可执行文件 |
+
+第三方数据来源与署名见 [DATA_SOURCES.md](DATA_SOURCES.md)。

@@ -1,4 +1,4 @@
-# 库布其光伏巡检 V4.5 · 沙戈荒巡检策略与验收加固
+# 库布其光伏巡检 V4.6 · 双子系统合并与验收加固
 
 ## 工程档案与模型边界
 
@@ -6,6 +6,25 @@
 - 风电/光伏容量拆分、实际方阵/风机台账、道路与机巢位置、工程边界和实测运行数据尚未提供；系统不按总容量比例推导这些信息。
 - 当前巡检业务仍运行在六个示范方阵、120 MW 光伏模型和模拟运行数据上。GIS 中的 ENU 坐标、道路、围栏和机巢均为演示布局，不能用于现场导航、成本结算或设备作业。
 - 将此系统转为该工程现场系统前，需导入实际风光容量拆分、场界及坐标基准、方阵/设备编码、机巢与道路测绘资料、运维班组出发点、气象与运行数据接口，并校核用户权限及现场操作规程。
+
+## V4.6 · 两套子系统与口径总表
+
+仓库现由两套**解耦并存、通过只读入口连接**的子系统组成：
+
+| 子系统 | 位置 | 当前口径 | 入口 / 命令 |
+|---|---|---|---|
+| 主站演示系统（V4.5.2） | `backend/`、`web/` | 6 个示范方阵、120 MW 光伏演示模型、72 路组串；模拟运行数据 | `start-demo.bat` → `http://127.0.0.1:8000` |
+| 巡检仿真包（005/007） | `pv_inspection_sim/`、`deliverables/` | 005：六方阵合成基线；007：公开遥感估算 12.445 km²、11 个自然方阵 / 42 子簇，边界 `unverified_boundary` | 主站启动后访问 `/sim/real-station`、`/sim/baseline`，或见 `pv_inspection_sim/README.md` |
+
+口径与边界速查：
+
+- **1000 MW**：项目方登记的工程总装机，不是演示模型容量。
+- **120 MW / 6 方阵**：主站业务演示模型，不代表现场。
+- **12.445 km² / 11 方阵**：007 基于 Sentinel-2 10 m 影像 + Copernicus DEM 30 m 自动提取的真实电站估算布局，边界未经官方测绘确认，仅用于方阵级三维重构与空地协同仿真。
+- 007 热红外视图全程为 `SIMULATED THERMAL` 模拟着色；电参量、热斑温度为确定性仿真；CAPEX/OPEX 为可配置工程示意单价，非企业报价。
+- 规划 API（`pv_inspection_sim/integration/api.py`）仍为独立内存 Mock，尚未与主站业务库正式联调。
+
+第三方许可与数据署名见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)、[DATA_SOURCES.md](DATA_SOURCES.md)。
 
 当前主线在 V4.4 可配置多源诊断上补齐“策略选择—覆盖验收—清洗工艺—多期对比—价值核验—弱网作业”：
 
@@ -18,11 +37,18 @@
 验收命令（均使用临时数据库，不影响 `data/demo.db`）：
 
 ```powershell
-python -B -m unittest discover -s backend   # 34 项后端测试
+python -B -m unittest discover -s backend   # 37 项后端测试
 cd web; npm test                            # 21 项前端逻辑测试
+python -B -m unittest discover -s pv_inspection_sim -t .   # 84 项仿真包测试（需先安装 pv_inspection_sim/requirements.txt）
 python -B backend\check_v43.py              # 清洗、工单、覆盖与策略浏览器验收
 python -B backend\check_fusion.py           # 多源诊断浏览器验收
 python -B backend\check_web.py              # 21 条路由、权限与闭环巡演
+```
+
+或使用根目录一键脚本（见 `verify-all.ps1 -?` 注释）：
+
+```powershell
+pwsh -File .\verify-all.ps1 -SimPython "C:\path\to\python.exe"
 ```
 
 演示话术与单人操作路径见 [demo-script.md](demo-script.md)。
@@ -218,11 +244,19 @@ python backend\smoke_test.py http://127.0.0.1:8000
 
 该脚本会自动执行“重置 → 异常注入 → 巡检 → AI 缺陷 → 工单流转 → 复飞 → 关闭 → 报告校验”。
 
-后端单元测试共 34 项（状态机、网关、平台鉴权、融合去重、里程原点、清洗约束、工程容量档案与静态托管），使用临时数据库，不影响演示数据：
+后端单元测试共 37 项（状态机、网关、平台鉴权、融合去重、里程原点、清洗约束、工程容量档案、静态托管与新工作台入口），使用临时数据库，不影响演示数据：
 
 ```powershell
 python -B -m unittest discover -s backend
 ```
+
+仿真包单元测试 84 项（需先 `pip install -r pv_inspection_sim/requirements.txt`）：
+
+```powershell
+python -B -m unittest discover -s pv_inspection_sim -t .
+```
+
+主站服务启动后，还可直接打开新合并的离线三维双光工作台（只读静态页面）：`/sim/real-station`（007 真实电站估算布局）与 `/sim/baseline`（005 六方阵基线），GIS 页顶部亦有入口按钮。
 
 `test_gateway.py` 验证网关拉取、幂等确认、签名校验和未配置通道保持模拟；`test_admin.py` 验证会话登录、角色权限、用户管理约束、公告、参数与操作日志。
 
@@ -307,6 +341,13 @@ pv-om-demo/
 │  ├─ lab.js             # 调度测算与排程沙盘
 │  ├─ pilot.js           # 数据接入与诊断回放
 │  └─ sw.js              # 弱网缓存
+├─ pv_inspection_sim/     # 独立仿真包：地形规划、遥感分割、空地协同、真实电站布局、v1.0 契约与内存 Mock
+├─ deliverables/          # 005 六方阵与 007 真实电站交付物（报告、离线 3D 双光工作台 HTML、截图、测试汇总）
+├─ audit/browser/         # 离线工作台 Playwright 审计脚本（浏览器路径自动探测）
+├─ .github/workflows/     # CI：后端 37 + 前端 21 + 仿真 84 项测试与生产构建
+├─ verify-all.ps1         # 本地一键复核脚本
+├─ THIRD_PARTY_NOTICES.md # 第三方组件许可
+├─ DATA_SOURCES.md        # 数据来源、署名与边界
 ├─ docs/
 │  ├─ V3.md              # 升级说明与验收方法
 │  ├─ preview-web/       # 新版前端截图
@@ -326,4 +367,4 @@ pv-om-demo/
 
 ## 十、许可
 
-MIT License，详见 `LICENSE`。项目中的场站名称、设备编码、接口地址和坐标均为演示占位数据，不代表任何真实电站。
+MIT License，详见 `LICENSE`；第三方组件与数据署名见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)、[DATA_SOURCES.md](DATA_SOURCES.md)。主站演示模型中的场站名称、设备编码、接口地址和坐标为演示占位数据；007 真实电站布局基于公开遥感自动提取的 `unverified_boundary` 估算边界，不代表官方测绘或现场实测结果。

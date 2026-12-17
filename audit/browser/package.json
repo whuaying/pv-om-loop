@@ -1,4 +1,12 @@
 {
+  "name": "pv-om-audit",
+  "private": true,
+  "description": "Offline Playwright audits for the pv_inspection_sim console HTML deliverables",
+  "scripts": {
+    "audit:real-station": "node audit_real_station.cjs",
+    "audit:round2": "node audit_round2.cjs",
+    "audit:baseline": "node audit.cjs"
+  },
   "dependencies": {
     "playwright-core": "^1.56.1"
   }

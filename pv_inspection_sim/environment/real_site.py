@@ -10,11 +10,16 @@ import numpy as np
 import rasterio
 from rasterio.features import rasterize, shapes
 from rasterio.warp import transform_geom
+from shapely import transform as shapely_transform_coords
 from shapely.geometry import box, mapping, shape
-from shapely.ops import transform as shapely_transform
 from pyproj import Transformer
 
 from ..core import _validate_scenario, generate_scenario
+
+
+def _shapely_xy(geom, fn):
+    """Apply a vectorised (x, y) -> (x, y) coordinate function to a 2D geometry."""
+    return shapely_transform_coords(geom, lambda coords: np.column_stack(fn(coords[:, 0], coords[:, 1])))
 
 
 def _read_boundary(path, target_crs):
@@ -52,7 +57,7 @@ def _manual_units(path,target_crs,local_origin):
         else: polys=[poly]
         for j,p in enumerate(polys):
             if p.is_empty or p.area<1: continue
-            local=shapely_transform(lambda x,y,z=None:(x-local_origin[0],local_origin[1]-y),p)
+            local=_shapely_xy(p,lambda x,y:(x-local_origin[0],local_origin[1]-y))
             units.append({"geometry":local,"source":"manual_correction_geojson",
                           "unit_id":str(feature.get("properties",{}).get("asset_id",feature.get("id",f"MANUAL-{i+1:03d}")))+
                                    (f"-{j+1:02d}" if len(polys)>1 else ""),
@@ -107,7 +112,7 @@ def build_real_site(data_dir,output_dir,*,manual_units_path=None,cell_size_m=300
         if manual_units_path:
             units,manual_crs=_manual_units(manual_units_path,img_ds.crs,local_origin)
         if not units:
-            local_boundary=shapely_transform(lambda x,y,z=None:(x-local_origin[0],y-local_origin[1]),boundary)
+            local_boundary=_shapely_xy(boundary,lambda x,y:(x-local_origin[0],y-local_origin[1]))
             height,width=candidate.shape
             local_candidate_transform=rasterio.Affine(img_ds.res[0],0,0,0,-img_ds.res[1],0)
             # Planner cells are clipped to the estimated boundary. A cell is
@@ -192,7 +197,7 @@ def build_real_site(data_dir,output_dir,*,manual_units_path=None,cell_size_m=300
                 "completion_condition":"coverage_proxy","data_source":unit["source"]})
             # Keep local ENU geometry in the planner scene and export this
             # feature in projected EPSG:32648 coordinates for GIS clients.
-            utm_geom=shapely_transform(lambda x,y,z=None:(x+local_origin[0],y+local_origin[1]),geom)
+            utm_geom=_shapely_xy(geom,lambda x,y:(x+local_origin[0],y+local_origin[1]))
             array_features.append({"type":"Feature","id":aid,"properties":{"asset_id":aid,
                 "candidate_status":"unverified_satellite_candidate","source":unit["source"],**unit["properties"]},
                 "geometry":mapping(utm_geom)})

@@ -32,8 +32,14 @@ from pyproj import Transformer
 from rasterio.features import rasterize, shapes as raster_shapes
 from rasterio.windows import from_bounds
 from scipy import ndimage
+from shapely import transform as shapely_transform_coords
 from shapely.geometry import MultiPolygon, Point, Polygon, box, shape
-from shapely.ops import transform as shapely_transform, unary_union
+from shapely.ops import unary_union
+
+
+def _shapely_xy(geom, fn):
+    """Apply a vectorised (x, y) -> (x, y) coordinate function to a 2D geometry."""
+    return shapely_transform_coords(geom, lambda coords: np.column_stack(fn(coords[:, 0], coords[:, 1])))
 
 from .geo_enu import (
     KubuqiENUFrame,
@@ -85,7 +91,7 @@ def _extract_white_facilities(
             continue
         ys, xs = np.where(sub)
         cx_px, cy_px = float(xs.mean()), float(ys.mean())
-        ux, uy = frame.sat_transform * (cx_px + 0.5, cy_px + 0.5)
+        ux, uy = frame.sat_transform @ (cx_px + 0.5, cy_px + 0.5)
         ex, ey = frame.utm_to_enu(ux, uy)
         x0, x1 = float(xs.min() * 10.0), float((xs.max() + 1) * 10.0)
         y0 = float(frame.height_m - (ys.max() + 1) * 10.0)
@@ -142,8 +148,8 @@ def load_real_station_rasters(
         sat_tf = sat_ds.window_transform(sat_win)
         sat_rgb = np.stack([sat_ds.read(i, window=sat_win) for i in (1, 2, 3)], axis=-1)
         crs_str = str(sat_ds.crs)
-        actual_min_e, actual_max_n = sat_tf * (0, 0)
-        actual_max_e, actual_min_n = sat_tf * (sat_rgb.shape[1], sat_rgb.shape[0])
+        actual_min_e, actual_max_n = sat_tf @ (0, 0)
+        actual_max_e, actual_min_n = sat_tf @ (sat_rgb.shape[1], sat_rgb.shape[0])
 
     with rasterio.open(paths["dem"]) as dem_ds:
         dem_full = dem_ds.read(1).astype(np.float64)
@@ -177,10 +183,10 @@ def load_real_station_rasters(
     gj = json.loads(paths["boundary"].read_text(encoding="utf-8"))
     geom_wgs = shape(gj["features"][0]["geometry"])
     tf_wgs_utm = Transformer.from_crs("EPSG:4326", crs_str, always_xy=True)
-    geom_utm = shapely_transform(tf_wgs_utm.transform, geom_wgs)
-    geom_enu = shapely_transform(
-        lambda x, y, z=None: (x - frame.origin_utm_e, y - frame.origin_utm_n),
+    geom_utm = _shapely_xy(geom_wgs, tf_wgs_utm.transform)
+    geom_enu = _shapely_xy(
         geom_utm,
+        lambda x, y: (x - frame.origin_utm_e, y - frame.origin_utm_n),
     )
 
     h, w = sat_rgb.shape[:2]
@@ -531,9 +537,9 @@ def _mask_to_clean_polygon(mask_bool: np.ndarray, frame: KubuqiENUFrame, simplif
             continue
         # raster_shapes returns pixel (col, row) coordinates -> convert to ENU (x, y)
         g = shape(geom_dict)
-        g_enu = shapely_transform(
-            lambda cx, cy, z=None: (cx * 10.0, frame.height_m - cy * 10.0),
+        g_enu = _shapely_xy(
             g,
+            lambda cx, cy: (cx * 10.0, frame.height_m - cy * 10.0),
         )
         if not g_enu.is_valid:
             g_enu = g_enu.buffer(0)

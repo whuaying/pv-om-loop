@@ -8,8 +8,9 @@ const { pathToFileURL } = require('node:url');
 
 const folder = path.resolve(process.argv[2]);
 const dest = path.resolve(process.argv[3]);
-const edge = process.argv[4] || process.env.PV_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-const pageFile = path.join(folder, 'inspection_console.html');
+const { resolveBrowser, resolveConsole } = require('./browser_path.cjs');
+const edge = resolveBrowser(process.argv[4]);
+const pageFile = resolveConsole(folder);
 const plan = JSON.parse(fs.readFileSync(path.join(folder, 'plan_D.json'), 'utf8'));
 const scene = JSON.parse(fs.readFileSync(path.join(folder, 'scenario.json'), 'utf8'));
 const hash = b => crypto.createHash('sha256').update(b).digest('hex');

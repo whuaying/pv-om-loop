@@ -1,0 +1,10 @@
+# pv_inspection_sim 运行与测试依赖（Python 3.11 / 3.12；下列版本已在本地验证）
+# 安装：python -m pip install -r pv_inspection_sim/requirements.txt
+# 说明：主站 backend/web 仍为零第三方依赖；本文件只服务仿真包、真实电站布局重建与单元测试。
+numpy==2.4.6
+scipy==1.17.1
+rasterio==1.4.4
+shapely==2.2.0
+pyproj==3.7.2
+Pillow==12.2.0
+opencv-python==5.0.0.93

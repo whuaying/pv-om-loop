@@ -3,17 +3,15 @@ const path = require('path');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const { chromium } = require('playwright-core');
+const { resolveBrowser, resolveConsole } = require('./browser_path.cjs');
 
-const edge = [
-  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-].find(p => fs.existsSync(p));
-if (!edge) throw new Error('Edge executable not found');
-
+const edge = resolveBrowser();
 const sceneDir = path.resolve(process.argv[2]);
 const outDir = path.resolve(process.argv[3]);
 fs.mkdirSync(outDir, { recursive: true });
-const pageFile = path.join(sceneDir, 'inspection_console.html');
+// Optional 4th argument selects the console HTML; otherwise auto-detect.
+const pageArg = process.argv[4];
+const pageFile = pageArg ? path.resolve(sceneDir, pageArg) : resolveConsole(sceneDir);
 const url = pathToFileURL(pageFile).href;
 const hash = buf => crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12);
 

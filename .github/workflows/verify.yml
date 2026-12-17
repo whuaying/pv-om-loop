@@ -1,0 +1,42 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install simulation dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y libgl1 libglib2.0-0
+          python -m pip install -r pv_inspection_sim/requirements.txt
+
+      - name: Backend unit tests
+        run: python -B -m unittest discover -s backend
+
+      - name: Simulation unit tests
+        run: python -B -m unittest discover -s pv_inspection_sim -t .
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Frontend unit tests
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+
+      - name: Frontend production build
+        working-directory: web
+        run: npm run build

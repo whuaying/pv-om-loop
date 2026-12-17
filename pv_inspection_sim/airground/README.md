@@ -4,8 +4,10 @@
 
 ## 运行
 
+在仓库根目录执行（需先安装 `pv_inspection_sim/requirements.txt`）：
+
 ```powershell
-D:\ANACONDA\envs\pv-inspection-stage3\python.exe -m pv_inspection_sim airground --output-dir outputs/airground
+python -B -m pv_inspection_sim airground --output-dir outputs/airground
 ```
 
 导出：`scenario.json`、`plan_A/B/C/D/D_VTOL.json`、`plan_D_evidence_rework.json`、
@@ -36,22 +38,21 @@ VTOL 60 m 只做常规粗扫，不能替代多旋翼近距复核与地面线缆/
 ## 测试
 
 ```powershell
-D:\ANACONDA\envs\pv-inspection-stage3\python.exe -m unittest pv_inspection_sim.test_core pv_inspection_sim.environment.test_environment pv_inspection_sim.airground.test_airground
+python -B -m unittest discover -s pv_inspection_sim -t .
 ```
 
-71 测试。覆盖调度、故障重规划、证据闭环和离线巡检工作台导出。
+当前全包 **84 项**（含 005 六方阵基线 81 项与 007 真实电站 3 项）。覆盖调度、故障重规划、证据闭环、遥感对齐和离线巡检工作台导出。
 
 ## Blender 三维场景与巡检工作台
 
 需要本机安装 Blender 5.x。执行以下命令可一并生成六候选方阵地形、GLB、鸟瞰与斜视预览、策略 D 数据和离线 HTML 工作台：
 
 ```powershell
-D:\ANACONDA\envs\pv-inspection-stage3\python.exe -m pv_inspection_sim blender-scene --data-dir pv_inspection_sim/data --output-dir outputs/blender_kubuqi --strategy S4
+python -B -m pv_inspection_sim blender-scene --data-dir pv_inspection_sim/data --output-dir outputs/blender_kubuqi --strategy S4
 ```
 
 用浏览器打开 `outputs/blender_kubuqi/inspection_console.html`。鸟瞰地图随时间轴更新无人机、车辆、方阵任务和证据状态；三维视图显示 Blender 斜视预览；相机墙为每个参与任务的 UAV 提供同步模拟窗格，点选可放大。相机窗格来自 10 m 影像按仿真轨迹裁切，不含真实机载视频。具体输入来源和误差边界见 `KUBUQI_REFERENCE_PILOT.md`。
 
 ## 与团队仓库的关系
 
-尚未交接。交接时迁移本子包 + `__main__` 的 `airground` 子命令，不修改团队既有接口；
-团队版 `teamkit/terrain` 为固定机巢六数组简化集成，本子包为其空地协同扩展候选。
+已随 V4.6 合入 `main`，与主站 `backend/web` 解耦共存：主站服务启动后通过 `/sim/baseline` 与 `/sim/real-station` 直接提供两份离线工作台，GIS 页有入口按钮。规划 API（`integration/api.py`）仍为独立内存 Mock，尚未与主站业务库正式联调，字段映射见 `integration/DATA_CONTRACT.md`。

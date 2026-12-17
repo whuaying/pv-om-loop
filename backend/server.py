@@ -1656,6 +1656,11 @@ admin.sync_env_accounts(ROLES)
 
 # 新前端（web/ 构建产物）挂在 /，旧版原生前端（frontend/）保留在 /legacy/ 及其根路径静态文件
 WEB_DIST = BASE_DIR / "web" / "dist"
+# V4.6：独立仿真包（pv_inspection_sim）产出的离线三维工作台，以只读静态入口暴露，不复制 30 MB 产物进 web/dist
+SIM_CONSOLE_FILES = {
+    "/sim/real-station": BASE_DIR / "deliverables" / "007_kubuqi_real_station_layout" / "m3_real_station_console_3d_dual.html",
+    "/sim/baseline": BASE_DIR / "deliverables" / "005_kubuqi_pv_inspection_round2" / "m3_console_3d_dual.html",
+}
 LEGACY_FILES = {name: "application/javascript; charset=utf-8" for name in
                 ("/app.js", "/cleaning.js", "/decision.js", "/lab.js", "/assets.js", "/pilot.js", "/sw.js")}
 LEGACY_FILES["/styles.css"] = "text/css; charset=utf-8"
@@ -1832,6 +1837,15 @@ class Handler(BaseHTTPRequestHandler):
                 # 未知接口返回 JSON 404，不能落到页面兜底
                 return self._json({"code":404,"message":"接口不存在"},404)
             # ---- 静态资源：/ 为新前端（未构建时回退旧版），/legacy/ 为旧版原生前端 ----
+            if path == "/sim":
+                self.send_response(302)
+                self.send_header("Location", "/sim/real-station")
+                self.end_headers()
+                return
+            if path in SIM_CONSOLE_FILES:
+                # 离线三维工作台为只读公开页面（纯静态仿真视图，无接口与写操作）
+                self._file(SIM_CONSOLE_FILES[path], "text/html; charset=utf-8", "public, max-age=3600")
+                return
             if path == "/legacy":
                 self.send_response(302)
                 self.send_header("Location", "/legacy/")
