@@ -1,0 +1,3828 @@
+{
+  "evidence": "simulation_only",
+  "config_hash": "7bffef12ea312d9c8b9a220ce2b22d955724ccb3477f1322b2a441788c4c3a1a",
+  "runs": [
+    {
+      "experiment": 17,
+      "condition": "weather",
+      "requested_strategy": "fixed",
+      "requested_model": "directional",
+      "max_grid": 12,
+      "evidence": "simulation_only",
+      "plan": {
+        "site": "007",
+        "strategy": "fixed",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "bc0a9876512c9c003b0b8cd5808993880fe4c0864b43de94537aa3b4be2e1ba6",
+        "tasks": [
+          "RECHECK-BLK-NC-S",
+          "RECHECK-BLK-CM",
+          "ROUTINE-BLK-CM",
+          "RECHECK-BLK-EM-N",
+          "RECHECK-BLK-SE-N"
+        ],
+        "visits": [
+          {
+            "task_id": "RECHECK-BLK-NC-S",
+            "level": "L1",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 0.0,
+            "end_s": 1082.4893586631415,
+            "ready_s": 1262.4893586631415,
+            "deadline_s": 7200.0,
+            "release_s": 0.0,
+            "air_m": 9916.127023467141,
+            "flight_wh": 237.15345724421053,
+            "min_margin_wh": 710.0465427557892,
+            "sorties": [
+              {
+                "air_m": 9916.127023467141,
+                "air_s": 1082.4893586631415,
+                "flight_wh": 237.15345724421053,
+                "margin_wh": 710.0465427557892,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 356.30732048252355,
+                "return_s": 228.44576213274775,
+                "return_leg_wh": 45.50271747551689,
+                "coverage_proxy": 0.9999047792041307,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-NC-S",
+                "launch_s": 0.0,
+                "land_s": 1082.4893586631415
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-BLK-CM",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 1262.4893586631415,
+            "end_s": 2028.347911881011,
+            "ready_s": 2208.347911881011,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 6672.509006242228,
+            "flight_wh": 190.19523688119176,
+            "min_margin_wh": 757.0047631188081,
+            "sorties": [
+              {
+                "air_m": 6672.509006242228,
+                "air_s": 765.8585532178694,
+                "flight_wh": 190.19523688119176,
+                "margin_wh": 757.0047631188081,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 136.83819384064327,
+                "return_s": 114.40410206193094,
+                "return_leg_wh": 24.98044013746234,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-CM",
+                "launch_s": 1262.4893586631415,
+                "land_s": 2028.347911881011
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-BLK-EM-N",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 2208.347911881011,
+            "end_s": 2807.924813337284,
+            "ready_s": 2987.924813337284,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 5354.823732722351,
+            "flight_wh": 167.29579343041806,
+            "min_margin_wh": 779.9042065695818,
+            "sorties": [
+              {
+                "air_m": 5354.823732722351,
+                "air_s": 599.5769014562732,
+                "flight_wh": 167.29579343041806,
+                "margin_wh": 779.9042065695818,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 172.22661229212787,
+                "return_s": 164.7089667888768,
+                "return_leg_wh": 32.36309778592563,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-EM-N",
+                "launch_s": 2208.347911881011,
+                "land_s": 2807.924813337284
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-BLK-SE-N",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 2987.924813337284,
+            "end_s": 3273.7712041375057,
+            "ready_s": 3453.7712041375057,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 2143.462860548144,
+            "flight_wh": 109.78642605334802,
+            "min_margin_wh": 837.4135739466518,
+            "sorties": [
+              {
+                "air_m": 2143.462860548144,
+                "air_s": 285.8463908002218,
+                "flight_wh": 109.78642605334802,
+                "margin_wh": 837.4135739466518,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 35.057662029806366,
+                "return_s": 41.32485521144166,
+                "return_leg_wh": 3.6279903474292636,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-SE-N",
+                "launch_s": 2987.924813337284,
+                "land_s": 3273.7712041375057
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "ROUTINE-BLK-CM",
+            "level": "L0",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 3453.7712041375057,
+            "end_s": 6746.482917044593,
+            "ready_s": 6926.482917044593,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 30053.07170876526,
+            "flight_wh": 612.0311141938037,
+            "min_margin_wh": 335.16888580619616,
+            "sorties": [
+              {
+                "air_m": 30053.07170876526,
+                "air_s": 3292.711712907087,
+                "flight_wh": 612.0311141938037,
+                "margin_wh": 335.16888580619616,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 107.48997437774987,
+                "return_s": 190.82278050095502,
+                "return_leg_wh": 40.54951870006353,
+                "coverage_proxy": 0.9992966974953198,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "ROUTINE-BLK-CM",
+                "launch_s": 3453.7712041375057,
+                "land_s": 6746.482917044593
+              }
+            ],
+            "rejected": {}
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N027"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 6926.482917044593,
+        "simulation_only": true
+      },
+      "audit": {
+        "audit_directional_ok": true,
+        "audit_min_margin_wh": 335.16888580619616,
+        "audit_negative_legs": 0,
+        "audit_late_tasks": 0,
+        "audit_infeasible": ""
+      }
+    },
+    {
+      "experiment": 17,
+      "condition": "weather",
+      "requested_strategy": "nearest",
+      "requested_model": "directional",
+      "max_grid": 12,
+      "evidence": "simulation_only",
+      "plan": {
+        "site": "007",
+        "strategy": "nearest",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "bc0a9876512c9c003b0b8cd5808993880fe4c0864b43de94537aa3b4be2e1ba6",
+        "tasks": [
+          "RECHECK-BLK-NC-S",
+          "RECHECK-BLK-CM",
+          "ROUTINE-BLK-CM",
+          "RECHECK-BLK-EM-N",
+          "RECHECK-BLK-SE-N"
+        ],
+        "visits": [
+          {
+            "task_id": "RECHECK-BLK-NC-S",
+            "level": "L1",
+            "stop": "STOP-BLK-NC-S",
+            "node": "N054",
+            "road": {
+              "node_ids": [
+                "N027",
+                "N026",
+                "N025",
+                "N024",
+                "N023",
+                "N058",
+                "N022",
+                "N051",
+                "N003",
+                "N054"
+              ],
+              "road_ids": [
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-NS-SPINE",
+                "CORR-NS-SPINE"
+              ],
+              "distance_m": 2850.521665322915,
+              "travel_s": 1144.698736,
+              "peak_deg": 3.301,
+              "slope_penalty_s": 1.745415,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 0.0,
+            "end_s": 1906.389632724662,
+            "ready_s": 2176.389632724662,
+            "deadline_s": 7200.0,
+            "release_s": 0.0,
+            "air_m": 5632.025224482766,
+            "flight_wh": 167.24639311497893,
+            "min_margin_wh": 779.9536068850209,
+            "sorties": [
+              {
+                "air_m": 5632.025224482766,
+                "air_s": 671.690896724662,
+                "flight_wh": 167.24639311497893,
+                "margin_wh": 779.9536068850209,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 140.02763541890937,
+                "return_s": 33.926985257882436,
+                "return_leg_wh": 7.33929901719249,
+                "coverage_proxy": 0.9999047792041307,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-NC-S",
+                "launch_s": 1234.698736,
+                "land_s": 1906.389632724662
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-BLK-CM",
+            "level": "L2",
+            "stop": "STOP-BLK-CM",
+            "node": "N057",
+            "road": {
+              "node_ids": [
+                "N054",
+                "N003",
+                "N051",
+                "N022",
+                "N004",
+                "N057"
+              ],
+              "road_ids": [
+                "CORR-NS-SPINE",
+                "CORR-NS-SPINE",
+                "CORR-EAST-STEPPED",
+                "CORR-NS-SPINE",
+                "CORR-NS-SPINE"
+              ],
+              "distance_m": 1445.557734475649,
+              "travel_s": 578.805529,
+              "peak_deg": 1.582,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 2176.389632724662,
+            "end_s": 3463.0015775346683,
+            "ready_s": 3733.0015775346683,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 5217.168754676233,
+            "flight_wh": 155.6080943873341,
+            "min_margin_wh": 791.5919056126658,
+            "sorties": [
+              {
+                "air_m": 5217.168754676233,
+                "air_s": 617.8064158100058,
+                "flight_wh": 155.6080943873341,
+                "margin_wh": 791.5919056126658,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 78.3453528042142,
+                "return_s": 24.844805690496333,
+                "return_leg_wh": 5.607320379366786,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-CM",
+                "launch_s": 2845.1951617246623,
+                "land_s": 3463.0015775346683
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-BLK-EM-N",
+            "level": "L2",
+            "stop": "STOP-BLK-EM-N",
+            "node": "N058",
+            "road": {
+              "node_ids": [
+                "N057",
+                "N004",
+                "N022",
+                "N058"
+              ],
+              "road_ids": [
+                "CORR-NS-SPINE",
+                "CORR-NS-SPINE",
+                "CORR-EAST-STEPPED"
+              ],
+              "distance_m": 703.2381103029968,
+              "travel_s": 281.848579,
+              "peak_deg": 1.582,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 3733.0015775346683,
+            "end_s": 4434.304173029737,
+            "ready_s": 4704.304173029737,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 2499.55711351451,
+            "flight_wh": 119.32510109967055,
+            "min_margin_wh": 827.8748989003293,
+            "sorties": [
+              {
+                "air_m": 2499.55711351451,
+                "air_s": 329.45401649506886,
+                "flight_wh": 119.32510109967055,
+                "margin_wh": 827.8748989003293,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 22.627263893539276,
+                "return_s": 44.18543022626106,
+                "return_leg_wh": 6.29369534841736,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-EM-N",
+                "launch_s": 4104.850156534669,
+                "land_s": 4434.304173029737
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-BLK-SE-N",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N058",
+                "N023",
+                "N024",
+                "N025",
+                "N026",
+                "N027"
+              ],
+              "road_ids": [
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED"
+              ],
+              "distance_m": 1712.0122496512895,
+              "travel_s": 689.26587,
+              "peak_deg": 3.301,
+              "slope_penalty_s": 1.745415,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 4704.304173029737,
+            "end_s": 5769.41643382996,
+            "ready_s": 6039.41643382996,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 2143.462860548144,
+            "flight_wh": 109.78642605334802,
+            "min_margin_wh": 837.4135739466518,
+            "sorties": [
+              {
+                "air_m": 2143.462860548144,
+                "air_s": 285.8463908002218,
+                "flight_wh": 109.78642605334802,
+                "margin_wh": 837.4135739466518,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 35.057662029806366,
+                "return_s": 41.32485521144166,
+                "return_leg_wh": 3.6279903474292636,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-SE-N",
+                "launch_s": 5483.5700430297375,
+                "land_s": 5769.41643382996
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "ROUTINE-BLK-CM",
+            "level": "L0",
+            "stop": "STOP-BLK-CM",
+            "node": "N057",
+            "road": {
+              "node_ids": [
+                "N027",
+                "N026",
+                "N025",
+                "N005",
+                "N057"
+              ],
+              "road_ids": [
+                "CORR-EAST-STEPPED",
+                "CORR-EAST-STEPPED",
+                "CORR-MID-SOUTH-HUB",
+                "CORR-NS-SPINE"
+              ],
+              "distance_m": 1753.3332617132069,
+              "travel_s": 710.787401,
+              "peak_deg": 3.818,
+              "slope_penalty_s": 6.350633,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 6039.41643382996,
+            "end_s": 9995.301555016627,
+            "ready_s": 10265.301555016627,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 28693.01147905818,
+            "flight_wh": 587.8598480124425,
+            "min_margin_wh": 359.3401519875573,
+            "sorties": [
+              {
+                "air_m": 28693.01147905818,
+                "air_s": 3155.0977201866676,
+                "flight_wh": 587.8598480124425,
+                "margin_wh": 359.3401519875573,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 79.85046137996824,
+                "return_s": 80.84830077831752,
+                "return_leg_wh": 18.45338671855459,
+                "coverage_proxy": 0.9992966974953198,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "ROUTINE-BLK-CM",
+                "launch_s": 6840.203834829959,
+                "land_s": 9995.301555016627
+              }
+            ],
+            "rejected": {}
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N057",
+            "N005",
+            "N025",
+            "N026",
+            "N027"
+          ],
+          "road_ids": [
+            "CORR-NS-SPINE",
+            "CORR-MID-SOUTH-HUB",
+            "CORR-EAST-STEPPED",
+            "CORR-EAST-STEPPED"
+          ],
+          "distance_m": 1753.333261713207,
+          "travel_s": 710.787401,
+          "peak_deg": 3.818,
+          "slope_penalty_s": 6.350633,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 10976.088956016627,
+        "simulation_only": true
+      },
+      "audit": {
+        "audit_directional_ok": true,
+        "audit_min_margin_wh": 359.3401519875573,
+        "audit_negative_legs": 0,
+        "audit_late_tasks": 0,
+        "audit_infeasible": ""
+      }
+    },
+    {
+      "experiment": 17,
+      "condition": "weather",
+      "requested_strategy": "joint",
+      "requested_model": "directional",
+      "max_grid": 12,
+      "evidence": "simulation_only",
+      "plan": {
+        "site": "007",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "bc0a9876512c9c003b0b8cd5808993880fe4c0864b43de94537aa3b4be2e1ba6",
+        "tasks": [
+          "RECHECK-BLK-NC-S",
+          "RECHECK-BLK-CM",
+          "ROUTINE-BLK-CM",
+          "RECHECK-BLK-EM-N",
+          "RECHECK-BLK-SE-N"
+        ],
+        "visits": [
+          {
+            "task_id": "RECHECK-BLK-NC-S",
+            "level": "L1",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 0.0,
+            "end_s": 1172.4893586631415,
+            "ready_s": 1442.4893586631415,
+            "deadline_s": 7200.0,
+            "release_s": 0.0,
+            "air_m": 9916.127023467141,
+            "flight_wh": 237.15345724421053,
+            "min_margin_wh": 710.0465427557892,
+            "sorties": [
+              {
+                "air_m": 9916.127023467141,
+                "air_s": 1082.4893586631415,
+                "flight_wh": 237.15345724421053,
+                "margin_wh": 710.0465427557892,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 356.30732048252355,
+                "return_s": 228.44576213274775,
+                "return_leg_wh": 45.50271747551689,
+                "coverage_proxy": 0.9999047792041307,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-NC-S",
+                "launch_s": 90.0,
+                "land_s": 1172.4893586631415
+              }
+            ],
+            "score": 3.2039631922207685,
+            "components": {
+              "drive": 0.0,
+              "air": 2.7765155665708,
+              "time": 0.6513829770350786,
+              "risk": 0.0,
+              "deadline": 0.3256914885175393,
+              "battery": 0.25037316009735067,
+              "coverage": -0.8
+            },
+            "other_possible_task_ids": [
+              "RECHECK-BLK-CM",
+              "ROUTINE-BLK-CM",
+              "RECHECK-BLK-EM-N",
+              "RECHECK-BLK-SE-N"
+            ],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-BLK-NC-S",
+                "score": 6.163790013001168,
+                "end_s": 1906.389632724662,
+                "min_margin_wh": 779.9536068850209
+              },
+              {
+                "stop": "STOP-BLK-NW",
+                "score": 8.180065470811467,
+                "end_s": 2328.643705527097,
+                "min_margin_wh": 778.2748091648589
+              },
+              {
+                "stop": "STOP-BLK-EM-N",
+                "score": 4.6018420444940045,
+                "end_s": 1547.178510109822,
+                "min_margin_wh": 763.8833239926767
+              },
+              {
+                "stop": "STOP-BLK-NE",
+                "score": 7.993009227781948,
+                "end_s": 2271.4106226881177,
+                "min_margin_wh": 761.0616982207913
+              },
+              {
+                "stop": "STOP-BLK-WM",
+                "score": 5.06923843749151,
+                "end_s": 1656.6532764650146,
+                "min_margin_wh": 747.1474672356649
+              },
+              {
+                "stop": "STOP-BLK-CM",
+                "score": 4.855494831971122,
+                "end_s": 1610.1485650096608,
+                "min_margin_wh": 748.0985890660231
+              },
+              {
+                "stop": "STOP-BLK-NC-N",
+                "score": 9.405276214675366,
+                "end_s": 2583.9696187641252,
+                "min_margin_wh": 736.7582163490573
+              },
+              {
+                "stop": "STOP-BLK-EM-S",
+                "score": 4.413604140385842,
+                "end_s": 1499.6914729680261,
+                "min_margin_wh": 705.1784348021307
+              },
+              {
+                "stop": "STOP-BLK-SW",
+                "score": 5.264758521178112,
+                "end_s": 1649.745932901351,
+                "min_margin_wh": 698.547734673243
+              },
+              {
+                "stop": "STOP-BLK-SE-N",
+                "score": 4.748922109997588,
+                "end_s": 1587.0103053395646,
+                "min_margin_wh": 698.3093463106957
+              },
+              {
+                "stop": "STOP-BLK-SE-S",
+                "score": 5.966714573485675,
+                "end_s": 1791.1558378784146,
+                "min_margin_wh": 677.4443227414388
+              }
+            ]
+          },
+          {
+            "task_id": "RECHECK-BLK-CM",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 1442.4893586631415,
+            "end_s": 2298.347911881011,
+            "ready_s": 2568.347911881011,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 6672.509006242228,
+            "flight_wh": 190.19523688119176,
+            "min_margin_wh": 757.0047631188081,
+            "sorties": [
+              {
+                "air_m": 6672.509006242228,
+                "air_s": 765.8585532178694,
+                "flight_wh": 190.19523688119176,
+                "margin_wh": 757.0047631188081,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 136.83819384064327,
+                "return_s": 114.40410206193094,
+                "return_leg_wh": 24.98044013746234,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-CM",
+                "launch_s": 1532.4893586631415,
+                "land_s": 2298.347911881011
+              }
+            ],
+            "score": 1.9977793299523263,
+            "components": {
+              "drive": 0.0,
+              "air": 1.868302521747824,
+              "time": 0.4754769740099275,
+              "risk": 0.0,
+              "deadline": 0.05320249796020859,
+              "battery": 0.20079733623436635,
+              "coverage": -0.6000000000000001
+            },
+            "other_possible_task_ids": [
+              "ROUTINE-BLK-CM",
+              "RECHECK-BLK-EM-N",
+              "RECHECK-BLK-SE-N"
+            ],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-BLK-CM",
+                "score": 3.986953942268608,
+                "end_s": 2861.083175473147,
+                "min_margin_wh": 791.5919056126658
+              },
+              {
+                "stop": "STOP-BLK-WM",
+                "score": 4.234359240094898,
+                "end_s": 2930.0222168661257,
+                "min_margin_wh": 791.431161786468
+              },
+              {
+                "stop": "STOP-BLK-EM-N",
+                "score": 4.124249212600574,
+                "end_s": 2893.950409077819,
+                "min_margin_wh": 780.8529879723553
+              },
+              {
+                "stop": "STOP-BLK-EM-S",
+                "score": 3.233801164034352,
+                "end_s": 2661.7101787029505,
+                "min_margin_wh": 758.2984783306794
+              },
+              {
+                "stop": "STOP-BLK-SW",
+                "score": 3.9121986013423955,
+                "end_s": 2772.7838540430857,
+                "min_margin_wh": 759.7204971746716
+              },
+              {
+                "stop": "STOP-BLK-SE-N",
+                "score": 3.5115496414677385,
+                "end_s": 2739.010498459511,
+                "min_margin_wh": 752.8877906802422
+              },
+              {
+                "stop": "STOP-BLK-NC-S",
+                "score": 6.699594733263005,
+                "end_s": 3549.7308585379524,
+                "min_margin_wh": 746.3974824083457
+              },
+              {
+                "stop": "STOP-BLK-SE-S",
+                "score": 4.6132820386727955,
+                "end_s": 2917.163722443064,
+                "min_margin_wh": 714.9470876813398
+              },
+              {
+                "stop": "STOP-BLK-NW",
+                "score": 8.687226323503735,
+                "end_s": 4060.1330077958646,
+                "min_margin_wh": 725.4576462578178
+              },
+              {
+                "stop": "STOP-BLK-NE",
+                "score": 8.393786880620654,
+                "end_s": 3963.8619236612917,
+                "min_margin_wh": 721.9245687334571
+              },
+              {
+                "stop": "STOP-BLK-NC-N",
+                "score": 9.768301218123181,
+                "end_s": 4289.992530671283,
+                "min_margin_wh": 695.0093127994568
+              }
+            ]
+          },
+          {
+            "task_id": "RECHECK-BLK-EM-N",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 2568.347911881011,
+            "end_s": 3257.924813337284,
+            "ready_s": 3527.924813337284,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 5354.823732722351,
+            "flight_wh": 167.29579343041806,
+            "min_margin_wh": 779.9042065695818,
+            "sorties": [
+              {
+                "air_m": 5354.823732722351,
+                "air_s": 599.5769014562732,
+                "flight_wh": 167.29579343041806,
+                "margin_wh": 779.9042065695818,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 172.22661229212787,
+                "return_s": 164.7089667888768,
+                "return_leg_wh": 32.36309778592563,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-EM-N",
+                "launch_s": 2658.347911881011,
+                "land_s": 3257.924813337284
+              }
+            ],
+            "score": 1.7344852535209176,
+            "components": {
+              "drive": 0.0,
+              "air": 1.4993506451622587,
+              "time": 0.3830982785868183,
+              "risk": 0.0,
+              "deadline": 0.07541492623465935,
+              "battery": 0.17662140353718125,
+              "coverage": -0.4
+            },
+            "other_possible_task_ids": [
+              "ROUTINE-BLK-CM",
+              "RECHECK-BLK-SE-N"
+            ],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-BLK-EM-N",
+                "score": 3.1823098382457595,
+                "end_s": 3677.06779837608,
+                "min_margin_wh": 827.8748989003293
+              },
+              {
+                "stop": "STOP-BLK-CM",
+                "score": 3.385590583061512,
+                "end_s": 3736.360442907962,
+                "min_margin_wh": 821.5603246648706
+              },
+              {
+                "stop": "STOP-BLK-WM",
+                "score": 3.9660538283944873,
+                "end_s": 3904.5847518920027,
+                "min_margin_wh": 800.0895629992668
+              },
+              {
+                "stop": "STOP-BLK-NC-S",
+                "score": 5.676414833852002,
+                "end_s": 4312.66616775304,
+                "min_margin_wh": 802.2363653418656
+              },
+              {
+                "stop": "STOP-BLK-EM-S",
+                "score": 2.769900220281748,
+                "end_s": 3557.7817406932445,
+                "min_margin_wh": 784.9381110791849
+              },
+              {
+                "stop": "STOP-BLK-NE",
+                "score": 7.357972240975795,
+                "end_s": 4724.624521000747,
+                "min_margin_wh": 783.9097991253514
+              },
+              {
+                "stop": "STOP-BLK-SE-N",
+                "score": 3.090874744871673,
+                "end_s": 3647.103806515165,
+                "min_margin_wh": 776.4594736910569
+              },
+              {
+                "stop": "STOP-BLK-NW",
+                "score": 7.681706921063483,
+                "end_s": 4896.538933604824,
+                "min_margin_wh": 776.7599880850792
+              },
+              {
+                "stop": "STOP-BLK-SW",
+                "score": 3.6466692462216224,
+                "end_s": 3795.461496306017,
+                "min_margin_wh": 764.2667245716683
+              },
+              {
+                "stop": "STOP-BLK-SE-S",
+                "score": 4.105423214416304,
+                "end_s": 3868.0528562913146,
+                "min_margin_wh": 756.6102156393142
+              },
+              {
+                "stop": "STOP-BLK-NC-N",
+                "score": 8.530864021355294,
+                "end_s": 5050.176695937218,
+                "min_margin_wh": 756.9581053295872
+              }
+            ]
+          },
+          {
+            "task_id": "RECHECK-BLK-SE-N",
+            "level": "L2",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 3527.924813337284,
+            "end_s": 3903.7712041375057,
+            "ready_s": 4173.771204137505,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 2143.462860548144,
+            "flight_wh": 109.78642605334802,
+            "min_margin_wh": 837.4135739466518,
+            "sorties": [
+              {
+                "air_m": 2143.462860548144,
+                "air_s": 285.8463908002218,
+                "flight_wh": 109.78642605334802,
+                "margin_wh": 837.4135739466518,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 35.057662029806366,
+                "return_s": 41.32485521144166,
+                "return_leg_wh": 3.6279903474292636,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-BLK-SE-N",
+                "launch_s": 3617.924813337284,
+                "land_s": 3903.7712041375057
+              }
+            ],
+            "score": 0.8152445030735438,
+            "components": {
+              "drive": 0.0,
+              "air": 0.6001696009534803,
+              "time": 0.20880355044456766,
+              "risk": 0.0,
+              "deadline": 0.09036507416984967,
+              "battery": 0.11590627750564617,
+              "coverage": -0.2
+            },
+            "other_possible_task_ids": [
+              "ROUTINE-BLK-CM"
+            ],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-BLK-EM-S",
+                "score": 2.0696196124047144,
+                "end_s": 4259.901289885059,
+                "min_margin_wh": 828.2559345634812
+              },
+              {
+                "stop": "STOP-BLK-SE-N",
+                "score": 2.1604451198654835,
+                "end_s": 4289.797582719181,
+                "min_margin_wh": 828.833015374539
+              },
+              {
+                "stop": "STOP-BLK-SE-S",
+                "score": 2.8870190132114604,
+                "end_s": 4428.28524435667,
+                "min_margin_wh": 819.8616831987072
+              },
+              {
+                "stop": "STOP-BLK-SW",
+                "score": 2.8279664145894228,
+                "end_s": 4483.406883609735,
+                "min_margin_wh": 815.1894921818359
+              },
+              {
+                "stop": "STOP-BLK-CM",
+                "score": 4.310467224611535,
+                "end_s": 4885.999870891739,
+                "min_margin_wh": 796.1304895630358
+              },
+              {
+                "stop": "STOP-BLK-WM",
+                "score": 4.713926035523701,
+                "end_s": 5001.328091076413,
+                "min_margin_wh": 771.18263381739
+              },
+              {
+                "stop": "STOP-BLK-EM-N",
+                "score": 4.444556834839033,
+                "end_s": 4916.827120994777,
+                "min_margin_wh": 787.2510708228335
+              },
+              {
+                "stop": "STOP-BLK-NC-S",
+                "score": 6.858538420247835,
+                "end_s": 5585.8376201860765,
+                "min_margin_wh": 751.8700619434138
+              },
+              {
+                "stop": "STOP-BLK-NW",
+                "score": 8.765612940413996,
+                "end_s": 6136.848793166846,
+                "min_margin_wh": 726.3944575446944
+              },
+              {
+                "stop": "STOP-BLK-NE",
+                "score": 8.544940388959692,
+                "end_s": 5998.436973247333,
+                "min_margin_wh": 730.694262405998
+              },
+              {
+                "stop": "STOP-BLK-NC-N",
+                "score": 9.720269874425133,
+                "end_s": 6323.793307689397,
+                "min_margin_wh": 700.9416246431915
+              }
+            ]
+          },
+          {
+            "task_id": "ROUTINE-BLK-CM",
+            "level": "L0",
+            "stop": "HUB-SOUTH",
+            "node": "N027",
+            "road": {
+              "node_ids": [
+                "N027"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 4173.771204137505,
+            "end_s": 7556.482917044592,
+            "ready_s": 7826.482917044592,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 30053.07170876526,
+            "flight_wh": 612.0311141938037,
+            "min_margin_wh": 335.16888580619616,
+            "sorties": [
+              {
+                "air_m": 30053.07170876526,
+                "air_s": 3292.711712907087,
+                "flight_wh": 612.0311141938037,
+                "margin_wh": 335.16888580619616,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 107.48997437774987,
+                "return_s": 190.82278050095502,
+                "return_leg_wh": 40.54951870006353,
+                "coverage_proxy": 0.9992966974953198,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "ROUTINE-BLK-CM",
+                "launch_s": 4263.771204137505,
+                "land_s": 7556.482917044592
+              }
+            ],
+            "score": 11.115210662910096,
+            "components": {
+              "drive": 0.0,
+              "air": 8.414860078454273,
+              "time": 1.8792842849483815,
+              "risk": 0.0,
+              "deadline": 0.1749185860426989,
+              "battery": 0.6461477134647422,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-BLK-CM",
+                "score": 13.14810076537667,
+                "end_s": 8129.656325324173,
+                "min_margin_wh": 359.3401519875573
+              },
+              {
+                "stop": "STOP-BLK-WM",
+                "score": 13.427374316953314,
+                "end_s": 8205.390135502821,
+                "min_margin_wh": 354.12892357564715
+              },
+              {
+                "stop": "STOP-BLK-EM-N",
+                "score": 13.11860082087288,
+                "end_s": 8120.1670364003,
+                "min_margin_wh": 359.52800251581493
+              },
+              {
+                "stop": "STOP-BLK-NC-S",
+                "score": 15.133957663069689,
+                "end_s": 8678.620653134161,
+                "min_margin_wh": 340.6254524668906
+              },
+              {
+                "stop": "STOP-BLK-EM-S",
+                "score": 12.321043451650699,
+                "end_s": 7908.864664220149,
+                "min_margin_wh": 332.50413566115844
+              },
+              {
+                "stop": "STOP-BLK-SW",
+                "score": 12.883400356617926,
+                "end_s": 8045.730721454176,
+                "min_margin_wh": 327.4006623788905
+              },
+              {
+                "stop": "STOP-BLK-SE-N",
+                "score": 12.608427918127939,
+                "end_s": 7988.384721307402,
+                "min_margin_wh": 324.6864655220086
+              },
+              {
+                "stop": "STOP-BLK-NW",
+                "score": 16.890116093135795,
+                "end_s": 9181.421862400031,
+                "min_margin_wh": 329.3273456491654
+              },
+              {
+                "stop": "STOP-BLK-NE",
+                "score": 16.599811811725917,
+                "end_s": 9084.699477640215,
+                "min_margin_wh": 320.9688548331543
+              },
+              {
+                "stop": "STOP-BLK-SE-S",
+                "score": 13.327124279172809,
+                "end_s": 8175.465332324408,
+                "min_margin_wh": 297.08560338754137
+              },
+              {
+                "stop": "STOP-BLK-NC-N",
+                "score": 17.76622444381122,
+                "end_s": 9408.571142817606,
+                "min_margin_wh": 295.7131950213279
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N027"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 7826.482917044592,
+        "simulation_only": true
+      },
+      "audit": {
+        "audit_directional_ok": true,
+        "audit_min_margin_wh": 335.16888580619616,
+        "audit_negative_legs": 0,
+        "audit_late_tasks": 0,
+        "audit_infeasible": ""
+      }
+    },
+    {
+      "experiment": 17,
+      "condition": "weather",
+      "requested_strategy": "fixed",
+      "requested_model": "directional",
+      "max_grid": 12,
+      "evidence": "simulation_only",
+      "plan": {
+        "site": "008",
+        "strategy": "fixed",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "a34bfd79c006a86b9d17ff00da70406c300c9ca261d3741a5455c2d0586d94e6",
+        "tasks": [
+          "RECHECK-SBLK-NW-ANNEX",
+          "RECHECK-SBLK-NE-S1",
+          "ROUTINE-SBLK-NE-S1",
+          "RECHECK-SBLK-CENTER",
+          "RECHECK-SBLK-W-M",
+          "RECHECK-SBLK-SE-NW",
+          "RECHECK-SBLK-SE-SE"
+        ],
+        "visits": [
+          {
+            "task_id": "RECHECK-SBLK-SE-NW",
+            "level": "L1",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 0.0,
+            "end_s": 1433.7958382313182,
+            "ready_s": 1613.7958382313182,
+            "deadline_s": 7200.0,
+            "release_s": 0.0,
+            "air_m": 15185.731831594792,
+            "flight_wh": 398.7553892154235,
+            "min_margin_wh": 548.4446107845763,
+            "sorties": [
+              {
+                "air_m": 15185.731831594792,
+                "air_s": 1433.7958382313182,
+                "flight_wh": 398.7553892154235,
+                "margin_wh": 548.4446107845763,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 411.5107811746034,
+                "return_s": 474.34716641363707,
+                "return_leg_wh": 86.68514442757628,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-SE-NW",
+                "launch_s": 0.0,
+                "land_s": 1433.7958382313182
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-SBLK-W-M",
+            "level": "L1",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 1613.7958382313182,
+            "end_s": 3110.96295129147,
+            "ready_s": 3290.96295129147,
+            "deadline_s": 7200.0,
+            "release_s": 0.0,
+            "air_m": 15350.422144820333,
+            "flight_wh": 408.8511408706763,
+            "min_margin_wh": 538.3488591293235,
+            "sorties": [
+              {
+                "air_m": 15350.422144820333,
+                "air_s": 1497.167113060152,
+                "flight_wh": 408.8511408706763,
+                "margin_wh": 538.3488591293235,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 650.7264899055793,
+                "return_s": 280.3080752708336,
+                "return_leg_wh": 92.73170501805566,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-W-M",
+                "launch_s": 1613.7958382313182,
+                "land_s": 3110.96295129147
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-SBLK-CENTER",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 3290.96295129147,
+            "end_s": 3979.716297803919,
+            "ready_s": 4159.71629780392,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 6898.820996315314,
+            "flight_wh": 185.66688976749765,
+            "min_margin_wh": 761.5331102325022,
+            "sorties": [
+              {
+                "air_m": 6898.820996315314,
+                "air_s": 688.7533465124493,
+                "flight_wh": 185.66688976749765,
+                "margin_wh": 761.5331102325022,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 254.9030412301455,
+                "return_s": 153.71940617252858,
+                "return_leg_wh": 28.88246041150191,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-CENTER",
+                "launch_s": 3290.96295129147,
+                "land_s": 3979.716297803919
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-SBLK-NE-S1",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 4159.71629780392,
+            "end_s": 4907.1212354015925,
+            "ready_s": 5087.1212354015925,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 7493.0230715172465,
+            "flight_wh": 267.8604958398443,
+            "min_margin_wh": 679.3395041601555,
+            "sorties": [
+              {
+                "air_m": 7493.0230715172465,
+                "air_s": 747.4049375976726,
+                "flight_wh": 267.8604958398443,
+                "margin_wh": 679.3395041601555,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 177.17059374845974,
+                "return_s": 290.1034447394376,
+                "return_leg_wh": 39.34572964929514,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-NE-S1",
+                "launch_s": 4159.71629780392,
+                "land_s": 4907.1212354015925
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-SBLK-NW-ANNEX",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 5087.1212354015925,
+            "end_s": 5646.221974525348,
+            "ready_s": 5826.221974525348,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 5166.432275200174,
+            "flight_wh": 184.76788260825174,
+            "min_margin_wh": 762.4321173917481,
+            "sorties": [
+              {
+                "air_m": 5166.432275200174,
+                "air_s": 559.1007391237554,
+                "flight_wh": 184.76788260825174,
+                "margin_wh": 762.4321173917481,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 259.39771133247274,
+                "return_s": 99.66228889969395,
+                "return_leg_wh": 30.927652593313045,
+                "coverage_proxy": 0.9978127071408307,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-NW-ANNEX",
+                "launch_s": 5087.1212354015925,
+                "land_s": 5646.221974525348
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-SBLK-SE-SE",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 5826.221974525348,
+            "end_s": 7605.955202507709,
+            "ready_s": 7785.955202507709,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 19281.79529354921,
+            "flight_wh": 520.3453818654896,
+            "min_margin_wh": 426.85461813451025,
+            "sorties": [
+              {
+                "air_m": 19281.79529354921,
+                "air_s": 1779.733227982361,
+                "flight_wh": 520.3453818654896,
+                "margin_wh": 426.85461813451025,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 613.7797761320717,
+                "return_s": 841.9476464304827,
+                "return_leg_wh": 183.35834309536443,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-SE-SE",
+                "launch_s": 5826.221974525348,
+                "land_s": 7605.955202507709
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "ROUTINE-SBLK-NE-S1",
+            "level": "L0",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 7785.955202507709,
+            "end_s": 23508.32011683465,
+            "ready_s": 23688.32011683465,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 149296.77701720732,
+            "flight_wh": 4351.541660955123,
+            "min_margin_wh": 282.9029615669183,
+            "sorties": [
+              {
+                "air_m": 14739.386006087883,
+                "air_s": 1397.9854451976312,
+                "flight_wh": 410.335029679842,
+                "margin_wh": 536.8649703201578,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 209.22649699094973,
+                "return_s": 199.85495961599133,
+                "return_leg_wh": 23.96766397439942,
+                "coverage_proxy": 0.9999999999999998,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 1,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P1",
+                "launch_s": 7785.955202507709,
+                "land_s": 9183.94064770534
+              },
+              {
+                "air_m": 16862.207392175413,
+                "air_s": 1608.323434811089,
+                "flight_wh": 595.7790623207392,
+                "margin_wh": 351.42093767926065,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 205.46393650678027,
+                "return_s": 248.17569727283876,
+                "return_leg_wh": 42.0810464848554,
+                "coverage_proxy": 0.9945025305087459,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 2,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P2",
+                "launch_s": 9363.94064770534,
+                "land_s": 10972.264082516429
+              },
+              {
+                "air_m": 18524.595358442708,
+                "air_s": 1787.972970131983,
+                "flight_wh": 501.8526980087977,
+                "margin_wh": 445.34730199120213,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 146.04346935908052,
+                "return_s": 196.42186192174503,
+                "return_leg_wh": 36.35529079478243,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 3,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P3",
+                "launch_s": 11152.264082516429,
+                "land_s": 12940.237052648412
+              },
+              {
+                "air_m": 19911.244925607214,
+                "air_s": 1928.5559422134763,
+                "flight_wh": 586.8158961475621,
+                "margin_wh": 360.38410385243776,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 146.18979814397946,
+                "return_s": 324.4235196837793,
+                "return_leg_wh": 38.948734645584295,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 4,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P4",
+                "launch_s": 13120.237052648412,
+                "land_s": 15048.792994861888
+              },
+              {
+                "air_m": 21833.241530149688,
+                "air_s": 2125.8830764962513,
+                "flight_wh": 664.2970384330815,
+                "margin_wh": 282.9029615669183,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 83.54800679128924,
+                "return_s": 167.67787975505647,
+                "return_leg_wh": 23.84452531700302,
+                "coverage_proxy": 0.9998391135351586,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 5,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P5",
+                "launch_s": 15228.792994861888,
+                "land_s": 17354.67607135814
+              },
+              {
+                "air_m": 25015.583403177567,
+                "air_s": 2440.549102205671,
+                "flight_wh": 652.0122734803792,
+                "margin_wh": 295.1877265196206,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 95.16848169288495,
+                "return_s": 307.1302623115122,
+                "return_leg_wh": 40.543850820768014,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 6,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P6",
+                "launch_s": 17534.67607135814,
+                "land_s": 19975.22517356381
+              },
+              {
+                "air_m": 10618.25427980544,
+                "air_s": 1042.1466019698623,
+                "flight_wh": 313.27444013132435,
+                "margin_wh": 633.9255598686755,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 28.555289613830087,
+                "return_s": 160.87561937097271,
+                "return_leg_wh": 27.03454129139825,
+                "coverage_proxy": 0.9991655987025473,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 7,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P7",
+                "launch_s": 20155.22517356381,
+                "land_s": 21197.371775533673
+              },
+              {
+                "air_m": 21792.2641217614,
+                "air_s": 2130.948341300976,
+                "flight_wh": 627.1752227533972,
+                "margin_wh": 320.02477724660264,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 68.05039842722383,
+                "return_s": 313.083595964281,
+                "return_leg_wh": 62.00223973095183,
+                "coverage_proxy": 0.9995828232330022,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 8,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P8",
+                "launch_s": 21377.371775533673,
+                "land_s": 23508.32011683465
+              }
+            ],
+            "rejected": {}
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N004"
+          ],
+          "road_ids": [],
+          "distance_m": 0.0,
+          "travel_s": 0.0,
+          "peak_deg": 0.0,
+          "slope_penalty_s": 0.0,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 23688.32011683465,
+        "simulation_only": true
+      },
+      "audit": {
+        "audit_directional_ok": true,
+        "audit_min_margin_wh": 282.9029615669183,
+        "audit_negative_legs": 0,
+        "audit_late_tasks": 0,
+        "audit_infeasible": ""
+      }
+    },
+    {
+      "experiment": 17,
+      "condition": "weather",
+      "requested_strategy": "nearest",
+      "requested_model": "directional",
+      "max_grid": 12,
+      "evidence": "simulation_only",
+      "plan": {
+        "site": "008",
+        "strategy": "nearest",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "a34bfd79c006a86b9d17ff00da70406c300c9ca261d3741a5455c2d0586d94e6",
+        "tasks": [
+          "RECHECK-SBLK-NW-ANNEX",
+          "RECHECK-SBLK-NE-S1",
+          "ROUTINE-SBLK-NE-S1",
+          "RECHECK-SBLK-CENTER",
+          "RECHECK-SBLK-W-M",
+          "RECHECK-SBLK-SE-NW",
+          "RECHECK-SBLK-SE-SE"
+        ],
+        "visits": [
+          {
+            "task_id": "RECHECK-SBLK-SE-NW",
+            "level": "L1",
+            "stop": "STOP-SBLK-SE-NW",
+            "node": "N103",
+            "road": {
+              "node_ids": [
+                "N004",
+                "N019",
+                "N036",
+                "N037",
+                "N038",
+                "N039",
+                "N098",
+                "N040",
+                "N041",
+                "N042",
+                "N043",
+                "N044",
+                "N059",
+                "N058",
+                "N057",
+                "N056",
+                "N055",
+                "N054",
+                "N053",
+                "N052",
+                "N051",
+                "N050",
+                "N049",
+                "N048",
+                "N047",
+                "N046",
+                "N045",
+                "N025",
+                "N026",
+                "N103"
+              ],
+              "road_ids": [
+                "RD-HUB-RING",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-WEST-CORR",
+                "RD-WEST-CORR"
+              ],
+              "distance_m": 5784.617114393733,
+              "travel_s": 2366.565463,
+              "peak_deg": 4.188,
+              "slope_penalty_s": 17.550986,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 0.0,
+            "end_s": 3253.7679112157894,
+            "ready_s": 3523.7679112157894,
+            "deadline_s": 7200.0,
+            "release_s": 0.0,
+            "air_m": 7691.523537686218,
+            "flight_wh": 246.8023298810531,
+            "min_margin_wh": 700.3976701189467,
+            "sorties": [
+              {
+                "air_m": 7691.523537686218,
+                "air_s": 797.2024482157892,
+                "flight_wh": 246.8023298810531,
+                "margin_wh": 700.3976701189467,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 39.93640077659947,
+                "return_s": 209.32815679611215,
+                "return_leg_wh": 34.839710453073806,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-SE-NW",
+                "launch_s": 2456.565463,
+                "land_s": 3253.7679112157894
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-SBLK-W-M",
+            "level": "L1",
+            "stop": "STOP-SBLK-SE-NW",
+            "node": "N103",
+            "road": {
+              "node_ids": [
+                "N103"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 3523.7679112157894,
+            "end_s": 4874.81213681827,
+            "ready_s": 5144.81213681827,
+            "deadline_s": 7200.0,
+            "release_s": 0.0,
+            "air_m": 12493.12011984347,
+            "flight_wh": 349.91711504016575,
+            "min_margin_wh": 597.2828849598341,
+            "sorties": [
+              {
+                "air_m": 12493.12011984347,
+                "air_s": 1261.0442256024808,
+                "flight_wh": 349.91711504016575,
+                "margin_wh": 597.2828849598341,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 544.2346940513033,
+                "return_s": 150.6769836674386,
+                "return_leg_wh": 70.30163224449598,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-W-M",
+                "launch_s": 3613.7679112157894,
+                "land_s": 4874.81213681827
+              }
+            ],
+            "rejected": {
+              "late_before_launch": 1,
+              "deadline": 1
+            }
+          },
+          {
+            "task_id": "RECHECK-SBLK-CENTER",
+            "level": "L2",
+            "stop": "STOP-SBLK-CENTER",
+            "node": "N017",
+            "road": {
+              "node_ids": [
+                "N103",
+                "N026",
+                "N025",
+                "N045",
+                "N046",
+                "N047",
+                "N048",
+                "N049",
+                "N050",
+                "N051",
+                "N052",
+                "N053",
+                "N054",
+                "N055",
+                "N056",
+                "N057",
+                "N058",
+                "N059",
+                "N044",
+                "N043",
+                "N042",
+                "N041",
+                "N040",
+                "N098",
+                "N039",
+                "N038",
+                "N037",
+                "N036",
+                "N019",
+                "N018",
+                "N017"
+              ],
+              "road_ids": [
+                "RD-WEST-CORR",
+                "RD-WEST-CORR",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-HUB-RING",
+                "RD-HUB-RING"
+              ],
+              "distance_m": 6133.935288858064,
+              "travel_s": 2506.873866,
+              "peak_deg": 4.188,
+              "slope_penalty_s": 17.550986,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 5144.81213681827,
+            "end_s": 8273.735861402065,
+            "ready_s": 8543.735861402065,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 5139.681079504497,
+            "flight_wh": 159.54499057225294,
+            "min_margin_wh": 787.6550094277469,
+            "sorties": [
+              {
+                "air_m": 5139.681079504497,
+                "air_s": 532.0498585837951,
+                "flight_wh": 159.54499057225294,
+                "margin_wh": 787.6550094277469,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 156.48007981661567,
+                "return_s": 95.43887965740421,
+                "return_leg_wh": 19.43959197716039,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-CENTER",
+                "launch_s": 7741.68600281827,
+                "land_s": 8273.735861402065
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-SBLK-NE-S1",
+            "level": "L2",
+            "stop": "STOP-SBLK-NE-S1",
+            "node": "N098",
+            "road": {
+              "node_ids": [
+                "N017",
+                "N018",
+                "N019",
+                "N036",
+                "N037",
+                "N038",
+                "N039",
+                "N098"
+              ],
+              "road_ids": [
+                "RD-HUB-RING",
+                "RD-HUB-RING",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR"
+              ],
+              "distance_m": 1615.4680954420478,
+              "travel_s": 653.063064,
+              "peak_deg": 3.571,
+              "slope_penalty_s": 3.582044,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 8543.735861402065,
+            "end_s": 9858.987665284889,
+            "ready_s": 10128.987665284889,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 5465.25476379649,
+            "flight_wh": 214.09991599218688,
+            "min_margin_wh": 733.1000840078129,
+            "sorties": [
+              {
+                "air_m": 5465.25476379649,
+                "air_s": 572.1887398828239,
+                "flight_wh": 214.09991599218688,
+                "margin_wh": 733.1000840078129,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 97.9439990882819,
+                "return_s": 194.11384168476678,
+                "return_leg_wh": 14.325422778984114,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-NE-S1",
+                "launch_s": 9286.798925402065,
+                "land_s": 9858.987665284889
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-SBLK-NW-ANNEX",
+            "level": "L2",
+            "stop": "STOP-SBLK-NW-ANNEX",
+            "node": "N095",
+            "road": {
+              "node_ids": [
+                "N098",
+                "N039",
+                "N038",
+                "N037",
+                "N036",
+                "N019",
+                "N004",
+                "N003",
+                "N108",
+                "N002",
+                "N094",
+                "N076",
+                "N095"
+              ],
+              "road_ids": [
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-HUB-RING",
+                "RD-MAIN-EW",
+                "RD-MAIN-EW",
+                "RD-MAIN-EW",
+                "RD-MAIN-EW",
+                "RD-NORTH-PERIM",
+                "RD-NORTH-PERIM"
+              ],
+              "distance_m": 5074.462272123428,
+              "travel_s": 2047.405034,
+              "peak_deg": 3.571,
+              "slope_penalty_s": 3.582044,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 10128.987665284889,
+            "end_s": 12571.322294688056,
+            "ready_s": 12841.322294688056,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 2604.6073698036325,
+            "flight_wh": 129.68113969354576,
+            "min_margin_wh": 817.518860306454,
+            "sorties": [
+              {
+                "air_m": 2604.6073698036325,
+                "air_s": 304.92959540316804,
+                "flight_wh": 129.68113969354576,
+                "margin_wh": 817.518860306454,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 40.53302077336576,
+                "return_s": 64.35583573821353,
+                "return_leg_wh": 7.855889049214165,
+                "coverage_proxy": 0.9978127071408307,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-NW-ANNEX",
+                "launch_s": 12266.392699284888,
+                "land_s": 12571.322294688056
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "RECHECK-SBLK-SE-SE",
+            "level": "L2",
+            "stop": "STOP-SBLK-SE-SE",
+            "node": "N105",
+            "road": {
+              "node_ids": [
+                "N095",
+                "N076",
+                "N094",
+                "N002",
+                "N020",
+                "N021",
+                "N022",
+                "N023",
+                "N024",
+                "N025",
+                "N045",
+                "N046",
+                "N047",
+                "N048",
+                "N049",
+                "N050",
+                "N051",
+                "N052",
+                "N053",
+                "N054",
+                "N055",
+                "N056",
+                "N057",
+                "N058",
+                "N059",
+                "N044",
+                "N060",
+                "N061",
+                "N062",
+                "N063",
+                "N089",
+                "N090",
+                "N091",
+                "N104",
+                "N092",
+                "N105"
+              ],
+              "road_ids": [
+                "RD-NORTH-PERIM",
+                "RD-NORTH-PERIM",
+                "RD-MAIN-EW",
+                "RD-WEST-CORR",
+                "RD-WEST-CORR",
+                "RD-WEST-CORR",
+                "RD-WEST-CORR",
+                "RD-WEST-CORR",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP"
+              ],
+              "distance_m": 12876.873973980071,
+              "travel_s": 5340.821562,
+              "peak_deg": 5.425,
+              "slope_penalty_s": 302.602821,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 12841.322294688056,
+            "end_s": 18852.15633208533,
+            "ready_s": 19122.15633208533,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 5549.9801786046955,
+            "flight_wh": 187.39649835981913,
+            "min_margin_wh": 759.8035016401807,
+            "sorties": [
+              {
+                "air_m": 5549.9801786046955,
+                "air_s": 580.0124753972746,
+                "flight_wh": 187.39649835981913,
+                "margin_wh": 759.8035016401807,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 171.36796569540866,
+                "return_s": 84.63870428205894,
+                "return_leg_wh": 18.938580285470646,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-SE-SE",
+                "launch_s": 18272.143856688057,
+                "land_s": 18852.15633208533
+              }
+            ],
+            "rejected": {}
+          },
+          {
+            "task_id": "ROUTINE-SBLK-NE-S1",
+            "level": "L0",
+            "stop": "STOP-SBLK-NE-S1",
+            "node": "N098",
+            "road": {
+              "node_ids": [
+                "N105",
+                "N092",
+                "N104",
+                "N091",
+                "N090",
+                "N089",
+                "N063",
+                "N062",
+                "N061",
+                "N060",
+                "N044",
+                "N043",
+                "N042",
+                "N041",
+                "N040",
+                "N098"
+              ],
+              "road_ids": [
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP",
+                "RD-EAST-DUNE-LOOP",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-MID-EW",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR"
+              ],
+              "distance_m": 8334.00257699241,
+              "travel_s": 3462.567886,
+              "peak_deg": 5.425,
+              "slope_penalty_s": 198.71323,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 19122.15633208533,
+            "end_s": 37716.65056900728,
+            "ready_s": 37986.65056900728,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 141862.51654683804,
+            "flight_wh": 4188.501090061463,
+            "min_margin_wh": 286.8515590271593,
+            "sorties": [
+              {
+                "air_m": 12560.906847649314,
+                "air_s": 1207.7867671989432,
+                "flight_wh": 374.2101178132627,
+                "margin_wh": 572.9898821867371,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 126.45069144905756,
+                "return_s": 92.43208715919553,
+                "return_leg_wh": 7.078639143946525,
+                "coverage_proxy": 0.9999999999999998,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 1,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P1",
+                "launch_s": 22674.72421808533,
+                "land_s": 23882.510985284276
+              },
+              {
+                "air_m": 14792.50160969929,
+                "air_s": 1429.0766435174633,
+                "flight_wh": 538.7317762344986,
+                "margin_wh": 408.4682237655012,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 124.69866443426895,
+                "return_s": 149.69417805172404,
+                "return_leg_wh": 10.456611870115253,
+                "coverage_proxy": 0.9945025305087459,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 2,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P2",
+                "launch_s": 24062.510985284276,
+                "land_s": 25491.58762880174
+              },
+              {
+                "air_m": 16786.742034881932,
+                "air_s": 1636.6211280899163,
+                "flight_wh": 458.56007520599456,
+                "margin_wh": 488.63992479400525,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 63.46485885721922,
+                "return_s": 127.64863038153976,
+                "return_leg_wh": 14.187408692102775,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 3,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P3",
+                "launch_s": 25671.58762880174,
+                "land_s": 27308.208756891654
+              },
+              {
+                "air_m": 18425.263775631596,
+                "air_s": 1799.3480256468747,
+                "flight_wh": 540.1875350431243,
+                "margin_wh": 407.01246495687553,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 73.2410896308116,
+                "return_s": 268.1643116303454,
+                "return_leg_wh": 26.87912077535667,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 4,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P4",
+                "launch_s": 27488.208756891654,
+                "land_s": 29287.55678253853
+              },
+              {
+                "air_m": 21049.020961054055,
+                "air_s": 2051.579114592619,
+                "flight_wh": 660.3484409728405,
+                "margin_wh": 286.8515590271593,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 19.203997163543704,
+                "return_s": 157.71792747916925,
+                "return_leg_wh": 37.39752849861132,
+                "coverage_proxy": 0.9998391135351586,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 5,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P5",
+                "launch_s": 29467.55678253853,
+                "land_s": 31519.13589713115
+              },
+              {
+                "air_m": 24315.781398499,
+                "air_s": 2374.9755478827337,
+                "flight_wh": 628.7767031921828,
+                "margin_wh": 318.423296807817,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 53.59220363864725,
+                "return_s": 283.1329860428125,
+                "return_leg_wh": 46.01503240285359,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 6,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P6",
+                "launch_s": 31699.13589713115,
+                "land_s": 34074.111445013885
+              },
+              {
+                "air_m": 11715.735966508413,
+                "air_s": 1127.5319066618363,
+                "flight_wh": 346.40929377745647,
+                "margin_wh": 600.7907062225433,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 87.32994727705885,
+                "return_s": 187.48626639971795,
+                "return_leg_wh": 44.57658442664854,
+                "coverage_proxy": 0.9991655987025473,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 7,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P7",
+                "launch_s": 34254.111445013885,
+                "land_s": 35381.643351675724
+              },
+              {
+                "air_m": 22216.56395291444,
+                "air_s": 2155.007217331554,
+                "flight_wh": 641.2771478221034,
+                "margin_wh": 305.9228521778964,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 85.655973675531,
+                "return_s": 319.5368967465517,
+                "return_leg_wh": 67.35695978310342,
+                "coverage_proxy": 0.9995828232330022,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 8,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P8",
+                "launch_s": 35561.643351675724,
+                "land_s": 37716.65056900728
+              }
+            ],
+            "rejected": {}
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N098",
+            "N039",
+            "N038",
+            "N037",
+            "N036",
+            "N019",
+            "N004"
+          ],
+          "road_ids": [
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-HUB-RING"
+          ],
+          "distance_m": 1266.1499209777169,
+          "travel_s": 512.754661,
+          "peak_deg": 3.571,
+          "slope_penalty_s": 3.582044,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 38499.40523000728,
+        "simulation_only": true
+      },
+      "audit": {
+        "audit_directional_ok": true,
+        "audit_min_margin_wh": 286.8515590271593,
+        "audit_negative_legs": 0,
+        "audit_late_tasks": 0,
+        "audit_infeasible": ""
+      }
+    },
+    {
+      "experiment": 17,
+      "condition": "weather",
+      "requested_strategy": "joint",
+      "requested_model": "directional",
+      "max_grid": 12,
+      "evidence": "simulation_only",
+      "plan": {
+        "site": "008",
+        "strategy": "joint",
+        "mode": "directional",
+        "weather": {
+          "wind_mps": 6,
+          "towards_deg": 90,
+          "temperature_c": 5,
+          "soc": 1,
+          "condition": "clear"
+        },
+        "contract": "a34bfd79c006a86b9d17ff00da70406c300c9ca261d3741a5455c2d0586d94e6",
+        "tasks": [
+          "RECHECK-SBLK-NW-ANNEX",
+          "RECHECK-SBLK-NE-S1",
+          "ROUTINE-SBLK-NE-S1",
+          "RECHECK-SBLK-CENTER",
+          "RECHECK-SBLK-W-M",
+          "RECHECK-SBLK-SE-NW",
+          "RECHECK-SBLK-SE-SE"
+        ],
+        "visits": [
+          {
+            "task_id": "RECHECK-SBLK-SE-NW",
+            "level": "L1",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 0.0,
+            "end_s": 1523.7958382313182,
+            "ready_s": 1793.7958382313182,
+            "deadline_s": 7200.0,
+            "release_s": 0.0,
+            "air_m": 15185.731831594792,
+            "flight_wh": 398.7553892154235,
+            "min_margin_wh": 548.4446107845763,
+            "sorties": [
+              {
+                "air_m": 15185.731831594792,
+                "air_s": 1433.7958382313182,
+                "flight_wh": 398.7553892154235,
+                "margin_wh": 548.4446107845763,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 411.5107811746034,
+                "return_s": 474.34716641363707,
+                "return_leg_wh": 86.68514442757628,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-SE-NW",
+                "launch_s": 90.0,
+                "land_s": 1523.7958382313182
+              }
+            ],
+            "score": 5.542818085910321,
+            "components": {
+              "drive": 0.0,
+              "air": 4.252004912846543,
+              "time": 0.8465532434618435,
+              "risk": 0.0,
+              "deadline": 0.42327662173092173,
+              "battery": 0.42098330787101307,
+              "coverage": -0.4
+            },
+            "other_possible_task_ids": [
+              "RECHECK-SBLK-NW-ANNEX",
+              "ROUTINE-SBLK-NE-S1"
+            ],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 12.076950827137502,
+                "end_s": 3253.7679112157894,
+                "min_margin_wh": 700.3976701189467
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 15.263856387462766,
+                "end_s": 4070.206625466378,
+                "min_margin_wh": 682.8213183689074
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 17.560613473382187,
+                "end_s": 4702.167795999297,
+                "min_margin_wh": 644.7792643333783
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 15.602251087047149,
+                "end_s": 4200.731221924015,
+                "min_margin_wh": 640.6489764050655
+              },
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 19.944416538577528,
+                "end_s": 5359.695483933373,
+                "min_margin_wh": 563.7244709377754
+              },
+              {
+                "stop": "STOP-SBLK-NE-S1",
+                "score": 6.494550905157227,
+                "end_s": 1850.6745798716224,
+                "min_margin_wh": 589.1548387418916
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 6.2506521627492555,
+                "end_s": 1777.7091883819276,
+                "min_margin_wh": 570.8373572412054
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 18.519828868003177,
+                "end_s": 4973.526857551396,
+                "min_margin_wh": 536.0147410299064
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 12.386829659846649,
+                "end_s": 3257.946113146554,
+                "min_margin_wh": 484.00061725689255
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 11.467023750541575,
+                "end_s": 2959.3845566558493,
+                "min_margin_wh": 437.1269954896099
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 13.195085377842508,
+                "end_s": 3448.1697560996045,
+                "min_margin_wh": 473.56339086002555
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 11.827138436487422,
+                "end_s": 3030.611686271547,
+                "min_margin_wh": 439.49002658189517
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 12.64342709268266,
+                "end_s": 3257.6629500646723,
+                "min_margin_wh": 380.33991146235496
+              }
+            ]
+          },
+          {
+            "task_id": "RECHECK-SBLK-W-M",
+            "level": "L1",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 1793.7958382313182,
+            "end_s": 3380.96295129147,
+            "ready_s": 3650.96295129147,
+            "deadline_s": 7200.0,
+            "release_s": 0.0,
+            "air_m": 15350.422144820333,
+            "flight_wh": 408.8511408706763,
+            "min_margin_wh": 538.3488591293235,
+            "sorties": [
+              {
+                "air_m": 15350.422144820333,
+                "air_s": 1497.167113060152,
+                "flight_wh": 408.8511408706763,
+                "margin_wh": 538.3488591293235,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 650.7264899055793,
+                "return_s": 280.3080752708336,
+                "return_leg_wh": 92.73170501805566,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-W-M",
+                "launch_s": 1883.7958382313182,
+                "land_s": 3380.96295129147
+              }
+            ],
+            "score": 6.150675912630583,
+            "components": {
+              "drive": 0.0,
+              "air": 4.298118200549694,
+              "time": 0.8817595072556398,
+              "risk": 0.0,
+              "deadline": 0.9391563753587416,
+              "battery": 0.43164182946650803,
+              "coverage": -0.4
+            },
+            "other_possible_task_ids": [
+              "RECHECK-SBLK-NW-ANNEX",
+              "ROUTINE-SBLK-NE-S1"
+            ],
+            "rejected": {
+              "deadline": 1
+            },
+            "alternatives": [
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 16.63369534079048,
+                "end_s": 6101.585224282844,
+                "min_margin_wh": 689.5852391298979
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 11.280062183976504,
+                "end_s": 4621.752206112886,
+                "min_margin_wh": 590.5424500745625
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 14.415072044071575,
+                "end_s": 5511.405526833799,
+                "min_margin_wh": 597.2828849598341
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 6.753061022199986,
+                "end_s": 3599.8563745876295,
+                "min_margin_wh": 551.5697673762465
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 11.604249894385658,
+                "end_s": 4743.623399843762,
+                "min_margin_wh": 569.2008540258353
+              },
+              {
+                "stop": "STOP-SBLK-NE-S1",
+                "score": 7.559140360204283,
+                "end_s": 3830.4659041646273,
+                "min_margin_wh": 571.772139671113
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 18.214877550359645,
+                "end_s": 6482.937166548081,
+                "min_margin_wh": 556.0320048455474
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 20.473754186537413,
+                "end_s": 7115.439981523523,
+                "min_margin_wh": 544.8188411805193
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 12.559094433283448,
+                "end_s": 4933.869334778712,
+                "min_margin_wh": 456.54357256350727
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 19.179049138284878,
+                "end_s": 6770.224645401144,
+                "min_margin_wh": 450.7393040553422
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 13.148710941942188,
+                "end_s": 5110.071044434117,
+                "min_margin_wh": 407.6072855198137
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 14.41852146312824,
+                "end_s": 5443.212277156787,
+                "min_margin_wh": 385.61501220496825
+              }
+            ]
+          },
+          {
+            "task_id": "RECHECK-SBLK-CENTER",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 3650.96295129147,
+            "end_s": 4429.71629780392,
+            "ready_s": 4699.71629780392,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 6898.820996315314,
+            "flight_wh": 185.66688976749765,
+            "min_margin_wh": 761.5331102325022,
+            "sorties": [
+              {
+                "air_m": 6898.820996315314,
+                "air_s": 688.7533465124493,
+                "flight_wh": 185.66688976749765,
+                "margin_wh": 761.5331102325022,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 254.9030412301455,
+                "return_s": 153.71940617252858,
+                "return_leg_wh": 28.88246041150191,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-CENTER",
+                "launch_s": 3740.96295129147,
+                "land_s": 4429.71629780392
+              }
+            ],
+            "score": 2.2628669205126153,
+            "components": {
+              "drive": 0.0,
+              "air": 1.931669878968288,
+              "time": 0.4326407480624721,
+              "risk": 0.0,
+              "deadline": 0.10253972911583147,
+              "battery": 0.19601656436602374,
+              "coverage": -0.4
+            },
+            "other_possible_task_ids": [
+              "RECHECK-SBLK-NW-ANNEX",
+              "ROUTINE-SBLK-NE-S1"
+            ],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 2.970564133877593,
+                "end_s": 4641.934856875265,
+                "min_margin_wh": 787.6550094277469
+              },
+              {
+                "stop": "STOP-SBLK-NE-S1",
+                "score": 3.5854538625983765,
+                "end_s": 4829.248009249188,
+                "min_margin_wh": 786.9928068694867
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 11.172364696754784,
+                "end_s": 6837.48049080742,
+                "min_margin_wh": 741.7915282322709
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 8.359737691240758,
+                "end_s": 6068.64800044709,
+                "min_margin_wh": 701.0550215229589
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 9.417940483970407,
+                "end_s": 6333.1541084035925,
+                "min_margin_wh": 668.469630792524
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 15.786124351139662,
+                "end_s": 8138.742942168576,
+                "min_margin_wh": 658.3033654748592
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 8.301892706478135,
+                "end_s": 5990.771543281751,
+                "min_margin_wh": 683.0815662006493
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 15.071699974307851,
+                "end_s": 7887.862981686769,
+                "min_margin_wh": 649.9809247069819
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 8.644761398803299,
+                "end_s": 6111.520695584649,
+                "min_margin_wh": 636.7681163137881
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 14.797370661942033,
+                "end_s": 7887.344694436938,
+                "min_margin_wh": 622.2807749903026
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 17.300220213317573,
+                "end_s": 8546.354016687921,
+                "min_margin_wh": 603.7157130402377
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 9.817630142442953,
+                "end_s": 6442.81452118374,
+                "min_margin_wh": 619.2970034738488
+              },
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 19.513566569422988,
+                "end_s": 9203.668521408339,
+                "min_margin_wh": 510.2941318588758
+              }
+            ]
+          },
+          {
+            "task_id": "RECHECK-SBLK-NE-S1",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 4699.71629780392,
+            "end_s": 5537.1212354015925,
+            "ready_s": 5807.1212354015925,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 7493.0230715172465,
+            "flight_wh": 267.8604958398443,
+            "min_margin_wh": 679.3395041601555,
+            "sorties": [
+              {
+                "air_m": 7493.0230715172465,
+                "air_s": 747.4049375976726,
+                "flight_wh": 267.8604958398443,
+                "margin_wh": 679.3395041601555,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 177.17059374845974,
+                "return_s": 290.1034447394376,
+                "return_leg_wh": 39.34572964929514,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-NE-S1",
+                "launch_s": 4789.71629780392,
+                "land_s": 5537.1212354015925
+              }
+            ],
+            "score": 2.5742374366429037,
+            "components": {
+              "drive": 0.0,
+              "air": 2.0980464600248294,
+              "time": 0.4652249653320405,
+              "risk": 0.0,
+              "deadline": 0.12817410267133317,
+              "battery": 0.28279190861470055,
+              "coverage": -0.4
+            },
+            "other_possible_task_ids": [
+              "RECHECK-SBLK-NW-ANNEX",
+              "ROUTINE-SBLK-NE-S1"
+            ],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-SBLK-NE-S1",
+                "score": 3.8664096300173663,
+                "end_s": 5874.6596986867435,
+                "min_margin_wh": 733.1000840078129
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 3.657541638366222,
+                "end_s": 5864.535165665975,
+                "min_margin_wh": 707.5827119425305
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 11.41917773364376,
+                "end_s": 7941.501995025627,
+                "min_margin_wh": 686.421484385219
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 13.631022907652902,
+                "end_s": 8586.941957729201,
+                "min_margin_wh": 634.5358472049813
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 7.807338405138088,
+                "end_s": 6904.107159417026,
+                "min_margin_wh": 669.5044084924588
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 8.225816677444627,
+                "end_s": 6985.709575931483,
+                "min_margin_wh": 630.1687537914963
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 8.902779580053156,
+                "end_s": 7213.568814894055,
+                "min_margin_wh": 651.7532736606584
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 15.002381000498023,
+                "end_s": 8897.205932272207,
+                "min_margin_wh": 609.2342844354491
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 9.444660342561951,
+                "end_s": 7408.653065532527,
+                "min_margin_wh": 610.3207402847576
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 17.14732793714114,
+                "end_s": 9525.023340662137,
+                "min_margin_wh": 551.1854812094516
+              },
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 18.64920444311268,
+                "end_s": 9995.576666230774,
+                "min_margin_wh": 554.4441453048768
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 10.872015020134308,
+                "end_s": 7764.661640317348,
+                "min_margin_wh": 557.0236850991045
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 17.106157061547517,
+                "end_s": 9539.348094617377,
+                "min_margin_wh": 553.9875784124365
+              }
+            ]
+          },
+          {
+            "task_id": "RECHECK-SBLK-NW-ANNEX",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 5807.1212354015925,
+            "end_s": 6456.221974525348,
+            "ready_s": 6726.221974525348,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 5166.432275200174,
+            "flight_wh": 184.76788260825174,
+            "min_margin_wh": 762.4321173917481,
+            "sorties": [
+              {
+                "air_m": 5166.432275200174,
+                "air_s": 559.1007391237554,
+                "flight_wh": 184.76788260825174,
+                "margin_wh": 762.4321173917481,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 259.39771133247274,
+                "return_s": 99.66228889969395,
+                "return_leg_wh": 30.927652593313045,
+                "coverage_proxy": 0.9978127071408307,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-NW-ANNEX",
+                "launch_s": 5897.1212354015925,
+                "land_s": 6456.221974525348
+              }
+            ],
+            "score": 1.9517295851671335,
+            "components": {
+              "drive": 0.0,
+              "air": 1.446601037056049,
+              "time": 0.36061152173541966,
+              "risk": 0.0,
+              "deadline": 0.1494495827436423,
+              "battery": 0.19506744363202255,
+              "coverage": -0.2
+            },
+            "other_possible_task_ids": [
+              "ROUTINE-SBLK-NE-S1"
+            ],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 6.687254048327432,
+                "end_s": 7736.70120280476,
+                "min_margin_wh": 817.518860306454
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 3.1697952074566538,
+                "end_s": 6785.989468421079,
+                "min_margin_wh": 758.8249209320327
+              },
+              {
+                "stop": "STOP-SBLK-NE-S1",
+                "score": 4.196743964707373,
+                "end_s": 7071.632178286265,
+                "min_margin_wh": 725.6814145410201
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 8.429901808166191,
+                "end_s": 8207.606415069735,
+                "min_margin_wh": 727.2670292887901
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 7.401635229500031,
+                "end_s": 7929.760665159757,
+                "min_margin_wh": 726.5950103494547
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 8.416670151963459,
+                "end_s": 8210.952859948762,
+                "min_margin_wh": 620.1423576301888
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 12.502277623004003,
+                "end_s": 9297.829024291477,
+                "min_margin_wh": 634.6651782740057
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 16.09131835487646,
+                "end_s": 10321.489406702867,
+                "min_margin_wh": 651.7728201132463
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 9.618672694633416,
+                "end_s": 8548.898083919488,
+                "min_margin_wh": 599.8698182321431
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 16.40291238481317,
+                "end_s": 10350.03429374485,
+                "min_margin_wh": 547.1070561771157
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 15.922500030777465,
+                "end_s": 10287.297591919614,
+                "min_margin_wh": 496.7768007654642
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 18.64148148272407,
+                "end_s": 11009.187652345947,
+                "min_margin_wh": 493.50768960371045
+              },
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 20.783347956034426,
+                "end_s": 11652.83169870598,
+                "min_margin_wh": 421.6629723130394
+              }
+            ]
+          },
+          {
+            "task_id": "RECHECK-SBLK-SE-SE",
+            "level": "L2",
+            "stop": "HUB-CENTER",
+            "node": "N004",
+            "road": {
+              "node_ids": [
+                "N004"
+              ],
+              "road_ids": [],
+              "distance_m": 0.0,
+              "travel_s": 0.0,
+              "peak_deg": 0.0,
+              "slope_penalty_s": 0.0,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 6726.221974525348,
+            "end_s": 8595.955202507708,
+            "ready_s": 8865.955202507708,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 19281.79529354921,
+            "flight_wh": 520.3453818654896,
+            "min_margin_wh": 426.85461813451025,
+            "sorties": [
+              {
+                "air_m": 19281.79529354921,
+                "air_s": 1779.733227982361,
+                "flight_wh": 520.3453818654896,
+                "margin_wh": 426.85461813451025,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 613.7797761320717,
+                "return_s": 841.9476464304827,
+                "return_leg_wh": 183.35834309536443,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 45.0,
+                "piece": 1,
+                "split_grid": 1,
+                "part_id": "RECHECK-SBLK-SE-SE",
+                "launch_s": 6816.221974525348,
+                "land_s": 8595.955202507708
+              }
+            ],
+            "score": 6.985974929966011,
+            "components": {
+              "drive": 0.0,
+              "air": 5.398902682193779,
+              "time": 1.0387406822124226,
+              "risk": 0.0,
+              "deadline": 0.19898044450249325,
+              "battery": 0.549351121057316,
+              "coverage": -0.2
+            },
+            "other_possible_task_ids": [
+              "ROUTINE-SBLK-NE-S1"
+            ],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 16.228378463585802,
+                "end_s": 11371.556997922622,
+                "min_margin_wh": 759.8035016401807
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 15.409791743002796,
+                "end_s": 11120.059608242134,
+                "min_margin_wh": 742.9356084855466
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 14.395477489360339,
+                "end_s": 10811.052764737782,
+                "min_margin_wh": 695.4333740525046
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 14.185835417957929,
+                "end_s": 10725.894095912208,
+                "min_margin_wh": 653.3119164408738
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 12.882512827543813,
+                "end_s": 10352.590174231798,
+                "min_margin_wh": 643.0256508862365
+              },
+              {
+                "stop": "STOP-SBLK-NE-S1",
+                "score": 8.053518928829249,
+                "end_s": 8918.942906754828,
+                "min_margin_wh": 457.2672485846995
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 7.857712255960764,
+                "end_s": 8874.213660083597,
+                "min_margin_wh": 495.2013574294489
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 18.664276257004524,
+                "end_s": 11977.712943297423,
+                "min_margin_wh": 525.3303002818604
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 11.748965971498107,
+                "end_s": 9852.01099398797,
+                "min_margin_wh": 345.165364635825
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 12.65365247636545,
+                "end_s": 10111.197173065795,
+                "min_margin_wh": 354.62192823063856
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 13.508045670343977,
+                "end_s": 10378.078904153177,
+                "min_margin_wh": 394.75189615814224
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 12.523737726160807,
+                "end_s": 10052.38986411424,
+                "min_margin_wh": 322.1062796940705
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 14.019023611090615,
+                "end_s": 10558.955513611272,
+                "min_margin_wh": 396.6153053276041
+              }
+            ]
+          },
+          {
+            "task_id": "ROUTINE-SBLK-NE-S1",
+            "level": "L0",
+            "stop": "STOP-SBLK-NE-S1",
+            "node": "N098",
+            "road": {
+              "node_ids": [
+                "N004",
+                "N019",
+                "N036",
+                "N037",
+                "N038",
+                "N039",
+                "N098"
+              ],
+              "road_ids": [
+                "RD-HUB-RING",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR",
+                "RD-CENTER-EAST-CORR"
+              ],
+              "distance_m": 1266.1499209777166,
+              "travel_s": 512.754661,
+              "peak_deg": 3.571,
+              "slope_penalty_s": 3.582044,
+              "risk_penalty_s": 0,
+              "low_confidence_m": 0
+            },
+            "start_s": 8865.955202507708,
+            "end_s": 24510.63621442965,
+            "ready_s": 24780.63621442965,
+            "deadline_s": 86400.0,
+            "release_s": 0.0,
+            "air_m": 141862.51654683804,
+            "flight_wh": 4188.501090061463,
+            "min_margin_wh": 286.8515590271593,
+            "sorties": [
+              {
+                "air_m": 12560.906847649314,
+                "air_s": 1207.7867671989432,
+                "flight_wh": 374.2101178132627,
+                "margin_wh": 572.9898821867371,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 126.45069144905756,
+                "return_s": 92.43208715919553,
+                "return_leg_wh": 7.078639143946525,
+                "coverage_proxy": 0.9999999999999998,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 1,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P1",
+                "launch_s": 9468.709863507709,
+                "land_s": 10676.496630706652
+              },
+              {
+                "air_m": 14792.50160969929,
+                "air_s": 1429.0766435174633,
+                "flight_wh": 538.7317762344986,
+                "margin_wh": 408.4682237655012,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 124.69866443426895,
+                "return_s": 149.69417805172404,
+                "return_leg_wh": 10.456611870115253,
+                "coverage_proxy": 0.9945025305087459,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 2,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P2",
+                "launch_s": 10856.496630706652,
+                "land_s": 12285.573274224114
+              },
+              {
+                "air_m": 16786.742034881932,
+                "air_s": 1636.6211280899163,
+                "flight_wh": 458.56007520599456,
+                "margin_wh": 488.63992479400525,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 63.46485885721922,
+                "return_s": 127.64863038153976,
+                "return_leg_wh": 14.187408692102775,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 3,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P3",
+                "launch_s": 12465.573274224114,
+                "land_s": 14102.194402314031
+              },
+              {
+                "air_m": 18425.263775631596,
+                "air_s": 1799.3480256468747,
+                "flight_wh": 540.1875350431243,
+                "margin_wh": 407.01246495687553,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 73.2410896308116,
+                "return_s": 268.1643116303454,
+                "return_leg_wh": 26.87912077535667,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 4,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P4",
+                "launch_s": 14282.194402314031,
+                "land_s": 16081.542427960907
+              },
+              {
+                "air_m": 21049.020961054055,
+                "air_s": 2051.579114592619,
+                "flight_wh": 660.3484409728405,
+                "margin_wh": 286.8515590271593,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 19.203997163543704,
+                "return_s": 157.71792747916925,
+                "return_leg_wh": 37.39752849861132,
+                "coverage_proxy": 0.9998391135351586,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 5,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P5",
+                "launch_s": 16261.542427960907,
+                "land_s": 18313.121542553527
+              },
+              {
+                "air_m": 24315.781398499,
+                "air_s": 2374.9755478827337,
+                "flight_wh": 628.7767031921828,
+                "margin_wh": 318.423296807817,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 53.59220363864725,
+                "return_s": 283.1329860428125,
+                "return_leg_wh": 46.01503240285359,
+                "coverage_proxy": 1.0,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 6,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P6",
+                "launch_s": 18493.121542553527,
+                "land_s": 20868.097090436262
+              },
+              {
+                "air_m": 11715.735966508413,
+                "air_s": 1127.5319066618363,
+                "flight_wh": 346.40929377745647,
+                "margin_wh": 600.7907062225433,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 87.32994727705885,
+                "return_s": 187.48626639971795,
+                "return_leg_wh": 44.57658442664854,
+                "coverage_proxy": 0.9991655987025473,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 7,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P7",
+                "launch_s": 21048.097090436262,
+                "land_s": 22175.628997098098
+              },
+              {
+                "air_m": 22216.56395291444,
+                "air_s": 2155.007217331554,
+                "flight_wh": 641.2771478221034,
+                "margin_wh": 305.9228521778964,
+                "budget_wh": 947.1999999999998,
+                "outbound_s": 85.655973675531,
+                "return_s": 319.5368967465517,
+                "return_leg_wh": 67.35695978310342,
+                "coverage_proxy": 0.9995828232330022,
+                "altitude_m": 38,
+                "service_s": 0.0,
+                "piece": 8,
+                "split_grid": 8,
+                "part_id": "ROUTINE-SBLK-NE-S1__P8",
+                "launch_s": 22355.628997098098,
+                "land_s": 24510.63621442965
+              }
+            ],
+            "score": 51.19889825684037,
+            "components": {
+              "drive": 1.51937990517326,
+              "air": 39.721504633114655,
+              "time": 8.691489451067746,
+              "risk": 0.0019900244444444443,
+              "deadline": 0.5673758382969827,
+              "battery": 0.6971584047432862,
+              "coverage": -0.0
+            },
+            "other_possible_task_ids": [],
+            "rejected": {},
+            "alternatives": [
+              {
+                "stop": "HUB-CENTER",
+                "score": 51.860329259388266,
+                "end_s": 24678.32011683465,
+                "min_margin_wh": 282.9029615669183
+              },
+              {
+                "stop": "STOP-SBLK-CENTER",
+                "score": 53.65165609340239,
+                "end_s": 25239.16499523713,
+                "min_margin_wh": 269.61844567742537
+              },
+              {
+                "stop": "STOP-SBLK-NE-S2",
+                "score": 60.719510189897676,
+                "end_s": 27131.45567283596,
+                "min_margin_wh": 199.48097989794985
+              },
+              {
+                "stop": "STOP-SBLK-NE-N1",
+                "score": 60.851605016783694,
+                "end_s": 27018.928844534817,
+                "min_margin_wh": 222.68107015705618
+              },
+              {
+                "stop": "STOP-SBLK-NE-N2",
+                "score": 64.12953341250241,
+                "end_s": 28117.347425291628,
+                "min_margin_wh": 184.43740631518142
+              },
+              {
+                "stop": "STOP-SBLK-NW-ANNEX",
+                "score": 67.35741897144167,
+                "end_s": 29124.711720676478,
+                "min_margin_wh": 197.30019798209662
+              },
+              {
+                "stop": "STOP-SBLK-SE-NW",
+                "score": 70.03402719430734,
+                "end_s": 29558.681052822612,
+                "min_margin_wh": 165.13422876276195
+              },
+              {
+                "stop": "STOP-SBLK-SE-NE",
+                "score": 74.47562895351354,
+                "end_s": 30904.08592679271,
+                "min_margin_wh": 39.76802256730139
+              },
+              {
+                "stop": "STOP-SBLK-W-N",
+                "score": 75.97321769180733,
+                "end_s": 31674.432377580444,
+                "min_margin_wh": 110.864335937139
+              },
+              {
+                "stop": "STOP-SBLK-W-S",
+                "score": 80.41414238322167,
+                "end_s": 32246.58387188818,
+                "min_margin_wh": 84.9246395078078
+              },
+              {
+                "stop": "STOP-SBLK-W-M",
+                "score": 87.02738653323749,
+                "end_s": 34634.69620767997,
+                "min_margin_wh": 50.54691801235526
+              },
+              {
+                "stop": "STOP-SBLK-SE-SW",
+                "score": 87.39001433183822,
+                "end_s": 34082.70440574858,
+                "min_margin_wh": 38.05404032532533
+              },
+              {
+                "stop": "STOP-SBLK-SE-SE",
+                "score": 108.7631452970326,
+                "end_s": 40680.489411552364,
+                "min_margin_wh": 135.43575500899692
+              }
+            ]
+          }
+        ],
+        "unserved": [],
+        "home": {
+          "node_ids": [
+            "N098",
+            "N039",
+            "N038",
+            "N037",
+            "N036",
+            "N019",
+            "N004"
+          ],
+          "road_ids": [
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-CENTER-EAST-CORR",
+            "RD-HUB-RING"
+          ],
+          "distance_m": 1266.1499209777169,
+          "travel_s": 512.754661,
+          "peak_deg": 3.571,
+          "slope_penalty_s": 3.582044,
+          "risk_penalty_s": 0,
+          "low_confidence_m": 0
+        },
+        "state": "planned",
+        "finish_s": 25293.39087542965,
+        "simulation_only": true
+      },
+      "audit": {
+        "audit_directional_ok": true,
+        "audit_min_margin_wh": 286.8515590271593,
+        "audit_negative_legs": 0,
+        "audit_late_tasks": 0,
+        "audit_infeasible": ""
+      }
+    }
+  ]
+}

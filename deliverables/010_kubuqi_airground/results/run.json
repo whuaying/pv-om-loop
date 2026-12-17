@@ -1,0 +1,69 @@
+{
+  "experiments": [
+    17,
+    18
+  ],
+  "config": {
+    "schema": "010.1",
+    "evidence": "simulation_only",
+    "sites": [
+      "007",
+      "008"
+    ],
+    "experiments": {
+      "17": true,
+      "18": true
+    },
+    "switches": {
+      "joint": true,
+      "wind": true,
+      "split": true
+    },
+    "weather": {
+      "wind_mps": 6,
+      "towards_deg": 90,
+      "temperature_c": 5,
+      "soc": 1,
+      "condition": "clear"
+    },
+    "flight": {
+      "reference_c": 20,
+      "cold_loss_per_c": 0.004,
+      "fixed_factor": 0.85,
+      "max_parts": [
+        1,
+        2,
+        4,
+        8,
+        12
+      ],
+      "min_coverage": 0.98,
+      "altitude_m": 38,
+      "pixels": 1920,
+      "min_groundspeed_mps": 0.5,
+      "ablation_limit": 8
+    },
+    "road": {
+      "vehicle_mps": 2.5,
+      "peak_deg": 10,
+      "park_deg": 4
+    },
+    "joint": {
+      "drive_per_km": 0.6,
+      "flight_per_km": 0.28,
+      "finish_per_h": 2,
+      "deadline": 2,
+      "battery": 1,
+      "additional_target_credit": 0.2,
+      "nearby_m": 2000
+    },
+    "stress": {
+      "wind_mps": 9,
+      "towards_deg": 270,
+      "temperature_c": -8,
+      "soc": 0.86,
+      "condition": "clear"
+    }
+  },
+  "evidence": "simulation_only"
+}
