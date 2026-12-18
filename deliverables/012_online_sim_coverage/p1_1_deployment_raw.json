@@ -1,0 +1,55 @@
+{
+  "seed": 12011,
+  "scenario_config": {
+    "size_m": [
+      240,
+      180
+    ],
+    "assets": 6,
+    "uavs": 2
+  },
+  "rows": [
+    {
+      "deployment": "fixed",
+      "ugv_count": 0,
+      "uav_count": 2,
+      "target_count": 6,
+      "plan_status": "feasible",
+      "makespan_s": 1585.461,
+      "drone_energy_wh": 396.351,
+      "ground_distance_m": 0,
+      "effective_coverage": 1.0,
+      "response_delay_s": 1530.103,
+      "unassigned_tasks": 0,
+      "assumption": "station coordinates / UGV travel are scenario assumptions; no equipment performance claim"
+    },
+    {
+      "deployment": "mobile",
+      "ugv_count": 2,
+      "uav_count": 2,
+      "target_count": 6,
+      "plan_status": "feasible",
+      "makespan_s": 1640.182,
+      "drone_energy_wh": 391.307,
+      "ground_distance_m": 260,
+      "effective_coverage": 1.0,
+      "response_delay_s": 1585.216,
+      "unassigned_tasks": 0,
+      "assumption": "station coordinates / UGV travel are scenario assumptions; no equipment performance claim"
+    },
+    {
+      "deployment": "hybrid",
+      "ugv_count": 1,
+      "uav_count": 2,
+      "target_count": 6,
+      "plan_status": "feasible",
+      "makespan_s": 1611.461,
+      "drone_energy_wh": 396.351,
+      "ground_distance_m": 130,
+      "effective_coverage": 1.0,
+      "response_delay_s": 1556.103,
+      "unassigned_tasks": 0,
+      "assumption": "station coordinates / UGV travel are scenario assumptions; no equipment performance claim"
+    }
+  ]
+}

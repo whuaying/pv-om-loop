@@ -1,0 +1,4 @@
+﻿deployment,ugv_count,uav_count,target_count,plan_status,makespan_s,drone_energy_wh,ground_distance_m,effective_coverage,response_delay_s,unassigned_tasks,assumption
+fixed,0,2,6,feasible,1585.461,396.351,0,1.0,1530.103,0,station coordinates / UGV travel are scenario assumptions; no equipment performance claim
+mobile,2,2,6,feasible,1640.182,391.307,260,1.0,1585.216,0,station coordinates / UGV travel are scenario assumptions; no equipment performance claim
+hybrid,1,2,6,feasible,1611.461,396.351,130,1.0,1556.103,0,station coordinates / UGV travel are scenario assumptions; no equipment performance claim
