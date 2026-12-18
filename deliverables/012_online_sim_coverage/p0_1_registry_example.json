@@ -1,0 +1,67 @@
+{
+  "schema_version": "012.1",
+  "station_id": "KUBUQI-SIM-012",
+  "crs": "EPSG:32648",
+  "enu_origin_utm_m": [
+    723000,
+    4500000
+  ],
+  "assets": [
+    {
+      "asset_id": "PV-CAND-SBLK-NE-S1",
+      "asset_type": "pv_array",
+      "provenance": "remote_sensing_estimated",
+      "coordinate_frame": "ENU-m",
+      "geometry_xy_m": [
+        [
+          -10,
+          -10
+        ],
+        [
+          10,
+          -10
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          -10,
+          10
+        ]
+      ],
+      "station_id": "KUBUQI-SIM-012",
+      "source_ref": "010 layers_008.json",
+      "verification_status": "unverified",
+      "electrical_mapping": null
+    },
+    {
+      "asset_id": "TASK-SBLK-NE-S1",
+      "asset_type": "inspection_target",
+      "provenance": "synthetic_business_demo",
+      "coordinate_frame": "ENU-m",
+      "geometry_xy_m": [
+        [
+          -10,
+          -10
+        ],
+        [
+          10,
+          -10
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          -10,
+          10
+        ]
+      ],
+      "station_id": "KUBUQI-SIM-012",
+      "source_ref": "010 exp19.json",
+      "verification_status": "synthetic",
+      "electrical_mapping": null
+    }
+  ]
+}

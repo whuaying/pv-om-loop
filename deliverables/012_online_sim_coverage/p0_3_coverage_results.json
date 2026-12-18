@@ -1,0 +1,42 @@
+{
+  "schema_version": "012.3",
+  "data_source": "simulation",
+  "camera": {
+    "horizontal_fov_deg": 90,
+    "vertical_fov_deg": 60,
+    "pixels_x": 1920,
+    "gsd_cm_px": 2,
+    "calibrated": false
+  },
+  "panel_geometry": "synthetic 20m x 20m convex polygon",
+  "results": [
+    {
+      "case": "nadir_20m",
+      "geometric_coverage": 1.0,
+      "effective_observation_coverage": 1.0,
+      "overlap_rate": 0.0,
+      "missed_or_low_quality_zones": 0.0,
+      "quality_factor": 1.0,
+      "simulation_assumption": true
+    },
+    {
+      "case": "tilt_30deg",
+      "geometric_coverage": 0.5,
+      "effective_observation_coverage": 0.5,
+      "overlap_rate": 0.0,
+      "missed_or_low_quality_zones": 0.5,
+      "quality_factor": 1.0,
+      "simulation_assumption": true
+    },
+    {
+      "case": "occluded_25pct",
+      "geometric_coverage": 1.0,
+      "effective_observation_coverage": 0.75,
+      "overlap_rate": 0.0,
+      "missed_or_low_quality_zones": 0.25,
+      "quality_factor": 0.75,
+      "simulation_assumption": true
+    }
+  ],
+  "re_shoot_policy": "create a re-shoot task when effective_observation_coverage < 0.98 or missed_or_low_quality_zones > 0.02"
+}
