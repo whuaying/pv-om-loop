@@ -1,0 +1,41 @@
+{
+  "schema_version": "012.2",
+  "mode": "online_sim",
+  "initial_plan_version": 1,
+  "events": [
+    {
+      "event": {
+        "type": "new_alarm",
+        "timestamp_s": 10.0,
+        "completed_task_ids": [
+          "TASK-SIM-A02"
+        ],
+        "asset_id": "SIM-A01",
+        "task_id": "URGENT-012A-1"
+      },
+      "plan_version": 2
+    },
+    {
+      "event": {
+        "type": "low_battery",
+        "timestamp_s": 20.0,
+        "completed_task_ids": [],
+        "uav_id": "UAV-01",
+        "remaining_energy_wh": 100
+      },
+      "plan_version": 3
+    }
+  ],
+  "final_plan_version": 3,
+  "frozen_history_count": 1,
+  "final_event_diff": {
+    "plan_version": 3,
+    "path": "replanned_suffix_only",
+    "energy_margin_wh": null,
+    "task_status": {},
+    "change_reason": "energy_shortage"
+  },
+  "safe_degradation": {
+    "active": false
+  }
+}
