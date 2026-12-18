@@ -47,9 +47,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+FROZEN = bool(getattr(sys, "frozen", False))
+if FROZEN:
+    # 打包成 exe：程序与静态资源在解包目录，数据库/演练库跟着 exe 走，便于长期保存与拷贝
+    BASE_DIR = Path(sys.executable).resolve().parent
+    ASSET_DIR = Path(getattr(sys, "_MEIPASS", str(BASE_DIR)))
+    local_env.ROOT = BASE_DIR
+else:
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    ASSET_DIR = BASE_DIR
 local_env.load()
-FRONTEND_DIR = BASE_DIR / "frontend"
+FRONTEND_DIR = ASSET_DIR / "frontend"
 DATA_DIR = BASE_DIR / "data"
 DB_PATH = Path(os.environ.get("PVOM_DB", str(DATA_DIR / "demo.db")))
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -1909,13 +1917,13 @@ ROLES={"admin":ADMIN,"operator":os.getenv("PVOM_OPERATOR",""),"viewer":os.getenv
 admin.sync_env_accounts(ROLES)
 
 # 新前端（web/ 构建产物）挂在 /，旧版原生前端（frontend/）保留在 /legacy/ 及其根路径静态文件
-WEB_DIST = BASE_DIR / "web" / "dist"
+WEB_DIST = ASSET_DIR / "web" / "dist"
 # V4.6：独立仿真包（pv_inspection_sim）产出的离线三维工作台，以只读静态入口暴露，不复制工作台（8/4 MB，内嵌 gzip GLB + WebP）进 web/dist
 SIM_CONSOLE_FILES = {
-    "/sim/command": BASE_DIR / "deliverables" / "command-v49.html",
-    "/sim/real-station": BASE_DIR / "deliverables" / "007_kubuqi_real_station_layout" / "m3_real_station_console_3d_dual.html",
-    "/sim/baseline": BASE_DIR / "deliverables" / "005_kubuqi_pv_inspection_round2" / "m3_console_3d_dual.html",
-    "/sim/kubuqi-south": BASE_DIR / "deliverables" / "008_kubuqi_south" / "inspection_console.html",
+    "/sim/command": ASSET_DIR / "deliverables" / "command-v49.html",
+    "/sim/real-station": ASSET_DIR / "deliverables" / "007_kubuqi_real_station_layout" / "m3_real_station_console_3d_dual.html",
+    "/sim/baseline": ASSET_DIR / "deliverables" / "005_kubuqi_pv_inspection_round2" / "m3_console_3d_dual.html",
+    "/sim/kubuqi-south": ASSET_DIR / "deliverables" / "008_kubuqi_south" / "inspection_console.html",
 }
 LEGACY_FILES = {name: "application/javascript; charset=utf-8" for name in
                 ("/app.js", "/cleaning.js", "/decision.js", "/lab.js", "/assets.js", "/pilot.js", "/sw.js")}
@@ -2526,7 +2534,7 @@ def find_port(host: str = "127.0.0.1", start=8000, end=8030):
     raise RuntimeError("未找到可用端口")
 
 
-if __name__ == "__main__":
+def main():
     apply_weather()
     recalc_electrical()
     save_state()
@@ -2559,3 +2567,7 @@ if __name__ == "__main__":
         request_queue_size = 128
 
     DemoHTTPServer((host, port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

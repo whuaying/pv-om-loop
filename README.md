@@ -205,6 +205,19 @@ start-demo.bat
 
 启动后浏览器会自动打开 `http://127.0.0.1:8000`。若 8000 端口被占用，系统会自动尝试 8001—8029，具体地址以命令行窗口输出为准。
 
+### Windows 单文件 exe（免装 Python）
+
+从 GitHub Releases 下载 `PVOM-Demo-V4.9.exe`，放到一个可写文件夹后双击即可。浏览器会自动打开本机地址；窗口保持打开即服务运行中，关闭窗口或按 `Ctrl+C` 停止。首次启动在同目录自动创建 `data\demo.db`，演练库写入 `runs\`，不会污染系统其他位置。程序会短暂解包静态资源到同目录的 `_MEI*` 临时文件夹，正常运行退出后自动清理。
+
+如需自行构建（Windows，Python 3.10+）：
+
+```powershell
+python -m pip install pyinstaller
+python -m PyInstaller --noconfirm --clean pvom_exe.spec
+```
+
+产物在 `dist\PVOM-Demo-V4.9.exe`。若本机杀毒软件在写入阶段占用新生成的文件，可先把 `--distpath` 指到其他目录重试。
+
 ### 命令行启动
 
 ```powershell
