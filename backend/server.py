@@ -2535,6 +2535,7 @@ def find_port(host: str = "127.0.0.1", start=8000, end=8030):
 
 
 def main():
+    global ADMIN, ROLES
     apply_weather()
     recalc_electrical()
     save_state()
