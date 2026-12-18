@@ -31,7 +31,13 @@
         <span><b>{{ projected.length }}</b> 方阵</span>
         <span><b>{{ station.strings.length }}</b> 路组串</span>
       </div>
-      <div v-else class="gis-switch-meta"><span>007 · 11 个估算分区 / 42 子簇</span><el-button link @click="reloadDual">刷新</el-button><el-button link tag="a" :href="commandLink" target="_blank" rel="noopener">新窗口 ↗</el-button></div>
+      <div v-else class="gis-switch-meta">
+        <span v-if="view==='dual'">007 · 11 个估算分区 / 42 子簇</span>
+        <span v-else>{{ southStatus }}</span>
+        <el-button link @click="reloadDual">刷新</el-button>
+        <el-button v-if="view==='dual'" link tag="a" :href="commandLink" target="_blank" rel="noopener">新窗口 ↗</el-button>
+        <el-button v-else link tag="a" href="/sim/online-kubuqi-south" target="_blank" rel="noopener">单独打开 ↗</el-button>
+      </div>
     </div>
 
     <FlightStrip v-if="view==='gis'" />
@@ -351,18 +357,18 @@
       </div>
     </div>
 
-    <!-- 视图二：库布其空地协同三维双光巡检工作台（同源内嵌 /sim/command?embed=1） -->
-    <div v-show="view === 'dual'" class="gis-dual-wrap">
+    <!-- 仿真工作台按场景切换，007 稳定回放与南区 012 在线模拟共享同一总控显示区 -->
+    <div v-show="view === 'dual' || view === 'south'" class="gis-dual-wrap">
       <pv-panel-card class="gis-dual-card" :class="{ 'is-full': dualFull }" title="巡检指挥">
         <div class="gis-dual-body">
-          <div v-if="!dualLoaded" class="gis-dual-loading">正在加载三维双光工作台…</div>
+          <div v-if="!dualLoaded" class="gis-dual-loading">正在加载{{ view==='south'?'南区空地协同仿真':'三维双光工作台' }}…</div>
           <iframe
             v-if="dualMounted"
             :key="dualKey"
             ref="dualFrame" allow="fullscreen"
             class="gis-dual-frame"
             :src="dualSrc"
-            title="库布其空地协同三维双光巡检工作台"
+            :title="view==='south'?'库布其南区空地协同仿真工作台':'库布其北区空地协同三维双光巡检工作台'"
             @load="onDualLoad"
           ></iframe>
         </div>
@@ -391,14 +397,15 @@ const route = useRoute()
 /* ---------- 视图切换：GIS 场区态势 / 空地协同三维双光巡检 ---------- */
 const viewTabs = [
   { id: 'gis', label: '六方阵作业', tag: 'GIS' },
-  { id: 'dual', label: '三维双光巡检', tag: '007 · 仿真' }
+  { id: 'dual', label: '北区巡检', tag: '007 · 仿真' },
+  { id: 'south', label: '南区空地协同', tag: '012 · 在线仿真' }
 ]
-const view = ref(route.query.view === 'dual' ? 'dual' : 'gis')
+const view = ref(['dual','south'].includes(route.query.view) ? route.query.view : 'gis')
 
 /** 三维双光工作台按需挂载，切换视图后保持实例；?embed=1 让工作台隐藏重复标题与底部长说明 */
 const commandLink=computed(()=>station.replay007?'/sim/command#resume='+encodeURIComponent(JSON.stringify(station.replay007)):'/sim/command')
-const dualSrc = '/sim/command?embed=1'
-const dualMounted = ref(view.value === 'dual')
+const dualSrc = computed(() => view.value === 'south' ? '/sim/online-kubuqi-south?embed=1' : '/sim/command?embed=1')
+const dualMounted = ref(['dual','south'].includes(view.value))
 const dualLoaded = ref(false)
 const dualKey = ref(0)
 const dualFull = ref(route.query.full === '1')
@@ -407,28 +414,38 @@ let dualObs = null
 let dualRaf = 0
 let dualLastH = 0
 let dualFitTicks = 0
+const southSync = ref(null)
+const southStatus = computed(() => {
+  const s=southSync.value
+  if (!s) return '等待南区仿真状态'
+  const vehicles=(s.vehicles||[]).filter(v=>v.state!=='未派车')
+  const model=s.model_loaded?' · 履带机巢已加载':''
+  return `${s.clock} · ${vehicles.length} 辆运维车 · ${s.airborne_count} 架无人机在飞 · ${s.completed_tasks}/${s.task_count} 项完成${model}`
+})
 
 function setView(next) {
   if (next === view.value) return
   view.value = next
-  if (next === 'dual') {
+  if (next === 'dual' || next === 'south') {
     dualMounted.value = true
     station.bigMap = false
+    if (next === 'south') southSync.value=null
     nextTick(() => scheduleDualFit())
   }
   const query = { ...route.query }
-  if (next === 'dual') query.view = 'dual'
+  if (next === 'dual' || next === 'south') query.view = next
   else {delete query.view;delete query.full;dualFull.value=false}
   router.replace({ query }).catch(() => {})
 }
 
 watch(() => route.query.view, v => {
-  const next = v === 'dual' ? 'dual' : 'gis'
+  const next = ['dual','south'].includes(v) ? v : 'gis'
   if (next === view.value) return
   view.value = next
-  if (next === 'dual') {
+  if (next === 'dual' || next === 'south') {
     dualMounted.value = true
     station.bigMap = false
+    if (next === 'south') southSync.value=null
     nextTick(() => scheduleDualFit())
   }
 })
@@ -461,7 +478,7 @@ function fitDualFrame() {
 
 function onDualLoad() {
   syncCommand()
-  sendEnvironment()
+  if (view.value === 'dual') sendEnvironment()
   dualLoaded.value = true
   dualLastH = 0
   dualFitTicks = 0
@@ -869,13 +886,20 @@ function pushLive(){
   liveOn = true
 }
 function receiveCommand(e){
-  if(e.origin!==location.origin||e.source!==dualFrame.value?.contentWindow||e.data?.schema!==1||e.data?.sceneId!=='007')return
+  if(e.origin!==location.origin||e.source!==dualFrame.value?.contentWindow||e.data?.schema!==1)return
+  if(view.value==='south'){
+    if(e.data.sceneId==='008'&&e.data.kind==='telemetry')southSync.value=e.data.data
+    if(e.data.sceneId==='008'&&e.data.kind==='model'&&southSync.value)southSync.value={...southSync.value,model_loaded:true,vehicle_model:e.data.data?.name||'KUBUSH-PV-01_stageC'}
+    if(e.data.sceneId==='008'&&e.data.kind==='fullscreen')toggleDualFull()
+    return
+  }
+  if(e.data.sceneId!=='007')return
   if(e.data.kind==='refresh'){sendEnvironment(true);pushLive()}
   if(e.data.kind==='exit'&&dualFull.value)toggleDualFull()
   if(e.data.kind==='fullscreen')toggleDualFull()
   if(e.data.kind==='state')station.replay007=e.data.state
 }
-watch(view,()=>{syncCommand();if(view.value==='dual'){sendEnvironment();pushLive()}else dualFull.value=false})
+watch(view,()=>{syncCommand();if(view.value==='dual'){sendEnvironment();pushLive()}else if(view.value==='south'){southSync.value=null}else dualFull.value=false})
 watch(()=>route.query.full,v=>{dualFull.value=v==='1'})
 onMounted(()=>{window.addEventListener('message',receiveCommand);envTimer=setInterval(()=>sendEnvironment(),60000);liveTimer=setInterval(pushLive,120)})
 onBeforeUnmount(()=>{window.removeEventListener('message',receiveCommand);clearInterval(envTimer);clearInterval(liveTimer)})

@@ -1916,7 +1916,107 @@ SIM_CONSOLE_FILES = {
     "/sim/real-station": BASE_DIR / "deliverables" / "007_kubuqi_real_station_layout" / "m3_real_station_console_3d_dual.html",
     "/sim/baseline": BASE_DIR / "deliverables" / "005_kubuqi_pv_inspection_round2" / "m3_console_3d_dual.html",
     "/sim/kubuqi-south": BASE_DIR / "deliverables" / "008_kubuqi_south" / "inspection_console.html",
+    "/sim/online-kubuqi-south": BASE_DIR / "deliverables" / "008_kubuqi_south" / "inspection_console.html",
+    "/sim/online-south-control": BASE_DIR / "deliverables" / "012_online_sim_coverage" / "south_sim_control_center.html",
 }
+SIM_MODEL_ASSETS = {
+    "/sim/assets/kubush-pv-01-stageC.glb": BASE_DIR / "deliverables" / "012_online_sim_coverage" / "assets" / "KUBUSH-PV-01_stageC.glb",
+}
+
+# Additive parent bridge for the 012 online-simulation view. The frozen 008
+# standalone replay file remains byte-for-byte untouched.
+SIM_008_PARENT_BRIDGE = r"""
+<script>
+(()=>{
+  const embedded=window.parent!==window, online=/^https?:$/.test(location.protocol);
+  if(!embedded||!online)return;
+  const send=data=>window.parent.postMessage({schema:1,sceneId:'008',kind:'telemetry',data},location.origin);
+  let last='', lastAt=0;
+  const clock=t=>{const n=Math.max(0,Math.floor(Number(t)||0));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
+  const publish=()=>{
+    try{
+      const vehicles=(D.vehicle_ids||[]).map(id=>{const p=carPose(id,current);return {id,state:p.state,x_m:+p.x.toFixed(1),y_m:+p.y.toFixed(1),speed_mps:+p.speedMps.toFixed(2)}});
+      const active=(D.sorties||[]).filter(s=>flying(s,current)).map(s=>({id:s.uav_id,mission_id:s.mission_id,task_ids:s.task_ids||[]}));
+      const completed=(typeof passed!=='undefined'?passed.size:0);
+      const payload={mode:'simulation',case_id:D.case_id||'baseline',case_label:D.case_label||'',clock:clock(current),time_s:+current.toFixed(1),playing:!!playing,
+        vehicles,airborne_count:active.length,airborne:active,completed_tasks:completed,task_count:(D.tasks||[]).length,
+        camera_count:(window.__dockCamSamples?Object.keys(window.__dockCamSamples).length:0),
+        model_loaded:!!window.__trackedDockModel,vehicle_model:window.__trackedDockModel?.name||'',simulation_only:true};
+      const value=JSON.stringify(payload), now=performance.now();
+      if(value!==last||now-lastAt>1000){last=value;lastAt=now;send(payload)}
+    }catch{}
+  };
+  setInterval(publish,200); addEventListener('load',publish,{once:true});
+})();
+</script>
+"""
+
+SIM_012_TRACKED_DOCK_BRIDGE = r"""
+<script>
+(()=>{
+  if(window.parent===window||!/^https?:$/.test(location.protocol))return;
+  let loading=false, modelTemplate=null, hatchClips=[];
+  const mountFleet=()=>{
+    if(!modelTemplate||typeof dockFleetGroup==='undefined')return;
+    const THREE=window.THREE;
+    for(const vid of (D.vehicle_ids||[])){
+      const previous=dockTruckMeshes.get(vid);if(previous?.parent)previous.parent.remove(previous);
+      const root=new THREE.Group(), model=modelTemplate.clone(true);
+      model.name='Tracked KUBUSH-PV-01 · '+vid;root.name=model.name;root.add(model);
+      root.userData.leftPivot=new THREE.Group();root.userData.rightPivot=new THREE.Group();
+      root.userData.simulationModel='KUBUSH-PV-01_stageC';root.userData.hatchDuration=2.0;
+      root.userData.hatchMixer=new THREE.AnimationMixer(model);
+      for(const clip of hatchClips){const action=root.userData.hatchMixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.play()}
+      root.traverse(obj=>{if(obj.isMesh)obj.frustumCulled=true});
+      dockFleetGroup.add(root);dockTruckMeshes.set(vid,root);
+    }
+  };
+  let syncWrapped=false,rebuildWrapped=false;
+  const install=()=>{
+    if(loading||modelTemplate||!window.__scene3dReady||!window.THREE_GLTFLoader||typeof dockFleetGroup==='undefined')return;
+    loading=true;
+    fetch('/sim/assets/kubush-pv-01-stageC.glb',{cache:'force-cache'}).then(r=>{
+      if(!r.ok)throw Error('tracked dock model HTTP '+r.status);
+      return r.arrayBuffer();
+    }).then(buffer=>new Promise((resolve,reject)=>new window.THREE_GLTFLoader().parse(buffer,'',resolve,reject)))
+      .then(gltf=>{
+        const THREE=window.THREE, template=gltf.scene;
+        const remove=[];
+        template.traverse(obj=>{
+          if(/^(M01\b|Neutral ground plane$|Side model label$|Simulation-only label$|Render camera)/i.test(obj.name||''))remove.push(obj);
+        });
+        for(const obj of remove)if(obj.parent)obj.parent.remove(obj);
+        modelTemplate=template;
+        hatchClips=(gltf.animations||[]).filter(c=>/M02 .*sliding roof panel/i.test(c.name||''));
+        if(!syncWrapped){
+          const originalSync=syncDynamic3DFleet;
+          syncDynamic3DFleet=function(t){
+            originalSync(t);
+            for(const vid of (D.vehicle_ids||[])){const truck=dockTruckMeshes.get(vid);if(truck?.userData.hatchMixer){const pose=carPose(vid,t);truck.userData.hatchMixer.setTime((truck.userData.hatchDuration||2.0)*pose.hatchOpen)}}
+          };
+          syncWrapped=true;
+        }
+        if(!rebuildWrapped){
+          const originalRebuild=rebuildDynamic3DFleet;
+          rebuildDynamic3DFleet=function(){originalRebuild();mountFleet()};
+          rebuildWrapped=true;
+        }
+        if(renderer3d&&dockCam3d&&!window.__trackedDockCameraSideView){
+          const originalRender=renderer3d.render.bind(renderer3d);
+          renderer3d.render=function(scene,camera){if(camera===dockCam3d)camera.position.y-=1.2;return originalRender(scene,camera)};
+          window.__trackedDockCameraSideView=true;
+        }
+        mountFleet();
+        let meshCount=0;for(const vid of (D.vehicle_ids||[]))dockTruckMeshes.get(vid)?.traverse(obj=>{if(obj.isMesh)meshCount++});
+        window.__trackedDockModel={name:'KUBUSH-PV-01_stageC',vehicles:(D.vehicle_ids||[]).length,meshCount,animationCount:hatchClips.length};
+        syncDynamic3DFleet(current);draw(current);
+        window.parent.postMessage({schema:1,sceneId:'008',kind:'model',data:window.__trackedDockModel},location.origin);
+      }).catch(error=>{loading=false;console.error('Tracked mobile-nest model unavailable',error)});
+  };
+  const timer=setInterval(()=>{if(modelTemplate){clearInterval(timer);return}install()},250);
+})();
+</script>
+"""
 LEGACY_FILES = {name: "application/javascript; charset=utf-8" for name in
                 ("/app.js", "/cleaning.js", "/decision.js", "/lab.js", "/assets.js", "/pilot.js", "/sw.js")}
 LEGACY_FILES["/styles.css"] = "text/css; charset=utf-8"
@@ -2021,6 +2121,24 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", cache_control)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _online_south_console(self, path: Path):
+        if not path.is_file():
+            self.send_error(404)
+            return
+        body = path.read_bytes()
+        marker = b"</body>"
+        if marker not in body:
+            self.send_error(500, "south simulation console cannot accept the parent bridge")
+            return
+        bridges = SIM_008_PARENT_BRIDGE + SIM_012_TRACKED_DOCK_BRIDGE
+        body = body.replace(marker, bridges.encode("utf-8") + marker, 1)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 
@@ -2172,8 +2290,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Location", "/sim/command")
                 self.end_headers()
                 return
+            if path in SIM_MODEL_ASSETS:
+                self._file(SIM_MODEL_ASSETS[path], "model/gltf-binary", "public, max-age=31536000, immutable")
+                return
             if path in SIM_CONSOLE_FILES:
                 # 离线三维工作台为只读公开页面（纯静态仿真视图，无接口与写操作）
+                if path == "/sim/online-kubuqi-south":
+                    self._online_south_console(SIM_CONSOLE_FILES[path])
+                    return
                 self._file(SIM_CONSOLE_FILES[path], "text/html; charset=utf-8", "no-cache")
                 return
             if path == "/legacy":
