@@ -33,3 +33,7 @@ data/*.err
 # 闭环演练独立库与本地服务日志
 runs/
 data/air-quality.json
+
+# PyInstaller 打包产物
+build/
+dist/
