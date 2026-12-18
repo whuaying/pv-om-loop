@@ -2,7 +2,6 @@
   "branch": "feat/012a-online-sim-coverage",
   "base_commit": "5d35446b52a5d3fb0f31ac33bf5522637271f1c8",
   "stage1_checkpoint_commit": "14eda97",
-  "stage2_commit": "b116798",
   "stage2_status": "implemented_full_regression_passed",
   "modules": ["P1.1 multi-fleet deployment comparison", "P1.2 time-varying directional wind energy", "P1.3 scipy MILP vs independent ALNS", "P1.4 30-seed Monte Carlo and reshoot proxy"],
   "reproduction_command": "python -B -m pv_inspection_sim.experiments.run_012a_p1",
@@ -19,6 +18,8 @@
     "effective_coverage_mean_after_reshoot": 0.9706229056171324,
     "task_completion_rate_mean": 1.0
   },
+  "p1_1_joint_schedule_constraints": ["release/deadline windows", "UAV availability", "UGV travel and occupation until landing", "launch pad slot capacity", "720 s modeled recharge window", "battery reserve margin"],
+  "deployment_comparison_makespan_s": {"fixed": 1548.728, "mobile": 1545.144, "hybrid": 1553.322},
   "evidence_class": "simulation estimates with explicit assumptions, not field data",
   "output_files": ["p1_hybrid_deployment_comparison.csv", "p1_1_deployment_raw.json", "p1_2_time_varying_wind.json", "p1_milp_vs_alns_benchmark.json", "p1_monte_carlo_robustness.json", "p1_monte_carlo_robustness.csv", "p1_experiment_config_and_seeds.json", "p1_algorithm_summary_charts.svg", "03_p1_algorithms_report.md"]
 }

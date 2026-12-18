@@ -1,4 +1,6 @@
 import unittest
+import json
+from pathlib import Path
 
 from .run_012a_p1 import p11, p12, p13, p14, wind_energy
 
@@ -9,6 +11,23 @@ class P1AlgorithmTests(unittest.TestCase):
         self.assertEqual({r["deployment"] for r in rows},{"fixed","mobile","hybrid"})
         self.assertEqual({r["target_count"] for r in rows},{6})
         self.assertTrue(all(r["uav_count"]==2 for r in rows))
+        raw=json.loads((Path(__file__).resolve().parents[2]/"deliverables"/"012_online_sim_coverage"/"p1_1_deployment_raw.json").read_text(encoding="utf-8"))
+        for case in raw["rows"]:
+            schedule=case["joint_schedule"]
+            self.assertEqual(len(schedule["missions"]),6)
+            self.assertEqual(schedule["launch_window_violations"],0)
+            for mission in schedule["missions"]:
+                self.assertGreaterEqual(mission["launch_s"],mission["ground_arrival_s"])
+                self.assertGreaterEqual(mission["energy_margin_wh"],0)
+            for key in ("uav_id","ugv_or_pad_id"):
+                by_resource={}
+                for mission in schedule["missions"]:
+                    by_resource.setdefault(mission[key],[]).append(mission)
+                for assigned in by_resource.values():
+                    assigned.sort(key=lambda m:m["launch_s"])
+                    for prev,current in zip(assigned,assigned[1:]):
+                        minimum=prev["recharge_ready_s"] if key=="uav_id" else prev["return_s"]
+                        self.assertGreaterEqual(current["launch_s"]+1e-6,minimum)
 
     def test_p12_wind_direction_changes_energy_and_return_margin(self):
         head=wind_energy(1000,0,[(0,300,-4,0)])

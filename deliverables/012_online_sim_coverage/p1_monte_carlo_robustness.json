@@ -55,9 +55,9 @@
       "worst": 374.46
     },
     "replanning_time_s": {
-      "mean": 0.018127053334804563,
-      "p95": 0.027130300004500896,
-      "worst": 0.03102320004836656
+      "mean": 0.013708050002848419,
+      "p95": 0.02560210003866814,
+      "worst": 0.03094609998515807
     }
   },
   "rows": [
@@ -75,7 +75,8 @@
       "effective_coverage_after_reshoot": 0.9778974569425469,
       "reshoot_tasks_generated": 1,
       "energy_wh": 372.022,
-      "replanning_time_s": 0.013108999992255121,
+      "replanning_time_s": 0.007072899985359982,
+      "initial_planning_time_s": 0.006336100021144375,
       "replan_events": [
         "wind_shift"
       ],
@@ -110,7 +111,8 @@
       "effective_coverage_after_reshoot": 0.9863755106836322,
       "reshoot_tasks_generated": 1,
       "energy_wh": 371.859,
-      "replanning_time_s": 0.01399529998889193,
+      "replanning_time_s": 0.006171400018502027,
+      "initial_planning_time_s": 0.005560200021136552,
       "replan_events": [
         "wind_shift"
       ],
@@ -145,7 +147,8 @@
       "effective_coverage_after_reshoot": 0.9490419272344298,
       "reshoot_tasks_generated": 1,
       "energy_wh": 369.314,
-      "replanning_time_s": 0.014950999990105629,
+      "replanning_time_s": 0.005823899991810322,
+      "initial_planning_time_s": 0.005749700008891523,
       "replan_events": [
         "wind_shift"
       ],
@@ -180,7 +183,8 @@
       "effective_coverage_after_reshoot": 0.975268250564515,
       "reshoot_tasks_generated": 1,
       "energy_wh": 371.897,
-      "replanning_time_s": 0.014280500006861985,
+      "replanning_time_s": 0.005739000014727935,
+      "initial_planning_time_s": 0.005617199989501387,
       "replan_events": [
         "wind_shift"
       ],
@@ -215,7 +219,8 @@
       "effective_coverage_after_reshoot": 0.9707516671573839,
       "reshoot_tasks_generated": 1,
       "energy_wh": 373.353,
-      "replanning_time_s": 0.026099200011231005,
+      "replanning_time_s": 0.018619899987243116,
+      "initial_planning_time_s": 0.005714900005841628,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -271,7 +276,8 @@
       "effective_coverage_after_reshoot": 0.9393545997900826,
       "reshoot_tasks_generated": 1,
       "energy_wh": 369.738,
-      "replanning_time_s": 0.020233899995218962,
+      "replanning_time_s": 0.021956299984594807,
+      "initial_planning_time_s": 0.006806200020946562,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -327,7 +333,8 @@
       "effective_coverage_after_reshoot": 0.9346128248850936,
       "reshoot_tasks_generated": 1,
       "energy_wh": 368.955,
-      "replanning_time_s": 0.02543309997417964,
+      "replanning_time_s": 0.02560210003866814,
+      "initial_planning_time_s": 0.00631159998010844,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -383,7 +390,8 @@
       "effective_coverage_after_reshoot": 0.9555203412828754,
       "reshoot_tasks_generated": 1,
       "energy_wh": 372.042,
-      "replanning_time_s": 0.010410299990326166,
+      "replanning_time_s": 0.007100000017089769,
+      "initial_planning_time_s": 0.006854499981272966,
       "replan_events": [
         "wind_shift"
       ],
@@ -418,7 +426,8 @@
       "effective_coverage_after_reshoot": 0.9551262409572336,
       "reshoot_tasks_generated": 1,
       "energy_wh": 365.22,
-      "replanning_time_s": 0.026359499985119328,
+      "replanning_time_s": 0.01913360002799891,
+      "initial_planning_time_s": 0.006672499992419034,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -474,7 +483,8 @@
       "effective_coverage_after_reshoot": 0.9942729369288462,
       "reshoot_tasks_generated": 1,
       "energy_wh": 370.251,
-      "replanning_time_s": 0.013986799982376397,
+      "replanning_time_s": 0.006280700006755069,
+      "initial_planning_time_s": 0.006377899990184233,
       "replan_events": [
         "wind_shift"
       ],
@@ -509,7 +519,8 @@
       "effective_coverage_after_reshoot": 0.9991337549045686,
       "reshoot_tasks_generated": 0,
       "energy_wh": 371.619,
-      "replanning_time_s": 0.011908500018762425,
+      "replanning_time_s": 0.006734800001140684,
+      "initial_planning_time_s": 0.0058886000188067555,
       "replan_events": [
         "wind_shift"
       ],
@@ -544,7 +555,8 @@
       "effective_coverage_after_reshoot": 0.9983720099802605,
       "reshoot_tasks_generated": 0,
       "energy_wh": 368.402,
-      "replanning_time_s": 0.01080839999485761,
+      "replanning_time_s": 0.006484399986220524,
+      "initial_planning_time_s": 0.005860700010089204,
       "replan_events": [
         "wind_shift"
       ],
@@ -579,7 +591,8 @@
       "effective_coverage_after_reshoot": 0.9878912324586699,
       "reshoot_tasks_generated": 1,
       "energy_wh": 371.818,
-      "replanning_time_s": 0.02183720000903122,
+      "replanning_time_s": 0.016160099970875308,
+      "initial_planning_time_s": 0.005539900012081489,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -635,7 +648,8 @@
       "effective_coverage_after_reshoot": 0.9874594929464475,
       "reshoot_tasks_generated": 1,
       "energy_wh": 363.175,
-      "replanning_time_s": 0.03102320004836656,
+      "replanning_time_s": 0.03094609998515807,
+      "initial_planning_time_s": 0.00605529997847043,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -691,7 +705,8 @@
       "effective_coverage_after_reshoot": 0.9650985000671938,
       "reshoot_tasks_generated": 1,
       "energy_wh": 362.769,
-      "replanning_time_s": 0.011230699979932979,
+      "replanning_time_s": 0.006317299994407222,
+      "initial_planning_time_s": 0.006428399996366352,
       "replan_events": [
         "wind_shift"
       ],
@@ -726,7 +741,8 @@
       "effective_coverage_after_reshoot": 0.9332009707947937,
       "reshoot_tasks_generated": 1,
       "energy_wh": 372.699,
-      "replanning_time_s": 0.02225199999520555,
+      "replanning_time_s": 0.01971140000387095,
+      "initial_planning_time_s": 0.005820499995024875,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -782,7 +798,8 @@
       "effective_coverage_after_reshoot": 0.9945877668385023,
       "reshoot_tasks_generated": 1,
       "energy_wh": 369.309,
-      "replanning_time_s": 0.022199300001375377,
+      "replanning_time_s": 0.020006599981570616,
+      "initial_planning_time_s": 0.00539600002230145,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -838,7 +855,8 @@
       "effective_coverage_after_reshoot": 0.968918802119059,
       "reshoot_tasks_generated": 1,
       "energy_wh": 370.542,
-      "replanning_time_s": 0.010575199994491413,
+      "replanning_time_s": 0.00791620000381954,
+      "initial_planning_time_s": 0.0065663999994285405,
       "replan_events": [
         "wind_shift"
       ],
@@ -873,7 +891,8 @@
       "effective_coverage_after_reshoot": 0.9730124683486557,
       "reshoot_tasks_generated": 1,
       "energy_wh": 371.512,
-      "replanning_time_s": 0.010279700014507398,
+      "replanning_time_s": 0.006853200000477955,
+      "initial_planning_time_s": 0.0066368000116199255,
       "replan_events": [
         "wind_shift"
       ],
@@ -908,7 +927,8 @@
       "effective_coverage_after_reshoot": 0.9592707148200531,
       "reshoot_tasks_generated": 1,
       "energy_wh": 372.312,
-      "replanning_time_s": 0.0258361000160221,
+      "replanning_time_s": 0.020088199991732836,
+      "initial_planning_time_s": 0.00637529999949038,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -964,7 +984,8 @@
       "effective_coverage_after_reshoot": 0.9932883698526132,
       "reshoot_tasks_generated": 1,
       "energy_wh": 369.462,
-      "replanning_time_s": 0.027130300004500896,
+      "replanning_time_s": 0.021330100018531084,
+      "initial_planning_time_s": 0.006622100016102195,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -1020,7 +1041,8 @@
       "effective_coverage_after_reshoot": 0.9384301618377447,
       "reshoot_tasks_generated": 1,
       "energy_wh": 374.46,
-      "replanning_time_s": 0.025181599979987368,
+      "replanning_time_s": 0.018729700008407235,
+      "initial_planning_time_s": 0.006595899991225451,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -1076,7 +1098,8 @@
       "effective_coverage_after_reshoot": 0.9675695212059489,
       "reshoot_tasks_generated": 1,
       "energy_wh": 364.447,
-      "replanning_time_s": 0.01088819999131374,
+      "replanning_time_s": 0.005363000003853813,
+      "initial_planning_time_s": 0.005257200013147667,
       "replan_events": [
         "wind_shift"
       ],
@@ -1111,7 +1134,8 @@
       "effective_coverage_after_reshoot": 0.985117088925795,
       "reshoot_tasks_generated": 1,
       "energy_wh": 373.709,
-      "replanning_time_s": 0.009972799976821989,
+      "replanning_time_s": 0.005850599991390482,
+      "initial_planning_time_s": 0.0051558999984990805,
       "replan_events": [
         "wind_shift"
       ],
@@ -1146,7 +1170,8 @@
       "effective_coverage_after_reshoot": 0.9833821278529291,
       "reshoot_tasks_generated": 1,
       "energy_wh": 363.881,
-      "replanning_time_s": 0.023264499992365018,
+      "replanning_time_s": 0.020215900032781065,
+      "initial_planning_time_s": 0.005645099998218939,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -1202,7 +1227,8 @@
       "effective_coverage_after_reshoot": 0.965609583628051,
       "reshoot_tasks_generated": 1,
       "energy_wh": 372.613,
-      "replanning_time_s": 0.023701600031927228,
+      "replanning_time_s": 0.023666500026592985,
+      "initial_planning_time_s": 0.0073945000185631216,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -1258,7 +1284,8 @@
       "effective_coverage_after_reshoot": 0.9720217051756695,
       "reshoot_tasks_generated": 1,
       "energy_wh": 368.435,
-      "replanning_time_s": 0.02132470003562048,
+      "replanning_time_s": 0.021050999988801777,
+      "initial_planning_time_s": 0.0065048999967984855,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -1314,7 +1341,8 @@
       "effective_coverage_after_reshoot": 0.9793485666933524,
       "reshoot_tasks_generated": 1,
       "energy_wh": 369.517,
-      "replanning_time_s": 0.02287900005467236,
+      "replanning_time_s": 0.019052400020882487,
+      "initial_planning_time_s": 0.0064289000001735985,
       "replan_events": [
         "road_closure",
         "wind_shift"
@@ -1370,7 +1398,8 @@
       "effective_coverage_after_reshoot": 0.9808979089225635,
       "reshoot_tasks_generated": 0,
       "energy_wh": 370.614,
-      "replanning_time_s": 0.011439699999755248,
+      "replanning_time_s": 0.00566120000439696,
+      "initial_planning_time_s": 0.005587699997704476,
       "replan_events": [
         "wind_shift"
       ],
@@ -1405,7 +1434,8 @@
       "effective_coverage_after_reshoot": 0.9478546647144597,
       "reshoot_tasks_generated": 1,
       "energy_wh": 369.547,
-      "replanning_time_s": 0.011220299988053739,
+      "replanning_time_s": 0.005602999997790903,
+      "initial_planning_time_s": 0.005768400005763397,
       "replan_events": [
         "wind_shift"
       ],

@@ -92,7 +92,7 @@
       1,
       1
     ],
-    "solve_s": 0.03737390000605956,
+    "solve_s": 0.03275929999654181,
     "status": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
     "mip_gap": 0.0
   },
@@ -120,7 +120,7 @@
       1,
       1
     ],
-    "solve_s": 0.014588599995477125
+    "solve_s": 0.012719400023343042
   },
   "optimality_gap_pct": 0.0,
   "limitation": "assignment subproblem only; not a full time-window vehicle routing MILP; ALNS wall time excluded from current benchmark"
