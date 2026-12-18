@@ -13,6 +13,16 @@ class OnlineSimTests(unittest.TestCase):
         out=sim.apply_event({"type":"urgent_task","timestamp_s":10,"completed_task_ids":[task],"asset_id":self.scenario["assets"][0]["asset_id"],"task_id":"URGENT-1"})
         self.assertEqual(out["plan_version"],2); self.assertEqual(out["mode"],"online_sim")
         self.assertTrue(out["frozen_history"]); self.assertEqual(out["event_diff"]["change_reason"],"urgent_task")
+        self.assertIsInstance(out["event_diff"]["energy_margin_wh"],float)
+        self.assertIn("completed",out["event_diff"]["task_status"].values())
+        self.assertTrue(out["event_diff"]["frozen_task_ids"])
+
+    def test_extreme_energy_activates_safe_degradation(self):
+        sim=OnlineSimulation(self.scenario); sim.start()
+        out=sim.apply_event({"type":"energy_shortage","timestamp_s":5,"remaining_energy_wh":100,
+                             "uav_id":self.scenario["uavs"][0]["uav_id"]})
+        self.assertTrue(out["safe_degradation"]["active"])
+        self.assertFalse(out["safe_degradation"]["fake_trajectory_rendered"])
 
     def test_road_closure_and_clock(self):
         sim=OnlineSimulation(self.scenario); sim.start()
