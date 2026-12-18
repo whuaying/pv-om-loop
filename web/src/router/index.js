@@ -94,6 +94,12 @@ export const dynamicRoutes = [
         meta: { title: '巡检指挥台', icon: 'pv-gis' }
       },
       {
+        path: 'guide',
+        component: () => import('@/views/guide/index'),
+        name: 'PlatformGuide',
+        meta: { title: '平台使用说明', icon: 'guide' }
+      },
+      {
         path: 'monitor',
         component: () => import('@/views/monitor/index'),
         name: 'Monitor',
