@@ -1,0 +1,374 @@
+{
+  "experiment": "P0.3 real Kubuqi array coverage",
+  "data_source": "remote-sensing extracted geometry + 010 planned waypoint profile",
+  "results": [
+    {
+      "geometric_coverage": 0.030685920577617327,
+      "effective_observation_coverage": 0.030685920577617327,
+      "overlap_rate": 0.0,
+      "missed_or_low_quality_zones": 0.9693140794223827,
+      "waypoint_count": 109,
+      "grid_samples": 1108,
+      "simulation_assumption": true,
+      "re_shoot_tasks": [
+        {
+          "task_id": "RESHOOT-01",
+          "x_m": 5949.38,
+          "y_m": 7956.88,
+          "priority": 95,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-02",
+          "x_m": 5949.38,
+          "y_m": 8360.62,
+          "priority": 90,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-03",
+          "x_m": 6195.62,
+          "y_m": 7149.38,
+          "priority": 85,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-04",
+          "x_m": 6195.62,
+          "y_m": 7553.12,
+          "priority": 80,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-05",
+          "x_m": 6195.62,
+          "y_m": 7956.88,
+          "priority": 75,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-06",
+          "x_m": 6195.62,
+          "y_m": 8360.62,
+          "priority": 70,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-07",
+          "x_m": 6195.62,
+          "y_m": 8764.38,
+          "priority": 65,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-08",
+          "x_m": 6441.88,
+          "y_m": 6341.88,
+          "priority": 60,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-09",
+          "x_m": 6441.88,
+          "y_m": 6745.62,
+          "priority": 55,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-10",
+          "x_m": 6441.88,
+          "y_m": 7149.38,
+          "priority": 50,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-11",
+          "x_m": 6441.88,
+          "y_m": 7553.12,
+          "priority": 45,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-12",
+          "x_m": 6441.88,
+          "y_m": 7956.88,
+          "priority": 40,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        }
+      ],
+      "scenario": "nadir_clear",
+      "asset_id": "SBLK-NE-S1",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "boundary_status": "待企业红线核验",
+      "profile_task": "ROUTINE-SBLK-NE-S1",
+      "profile_source": "deliverables/010_kubuqi_airground/results/profile_008.csv",
+      "source_polygon_file": "deliverables/010_kubuqi_airground/results/layers_008.json",
+      "waypoint_count_used": 109,
+      "assumptions": {
+        "camera_fov_deg": [
+          60.0,
+          45.0
+        ],
+        "pixels_x": 1920,
+        "gsd_cm_px": 2.0,
+        "degraded_occlusion_fraction": 0.35,
+        "surface_plane": "flat XY approximation",
+        "coverage_grid": 40,
+        "electrical_asset_mapping": "not supplied; no enterprise electrical ledger inferred"
+      }
+    },
+    {
+      "geometric_coverage": 0.030685920577617327,
+      "effective_observation_coverage": 0.0,
+      "overlap_rate": 0.0,
+      "missed_or_low_quality_zones": 0.9693140794223827,
+      "waypoint_count": 109,
+      "grid_samples": 1108,
+      "simulation_assumption": true,
+      "re_shoot_tasks": [
+        {
+          "task_id": "RESHOOT-01",
+          "x_m": 5949.38,
+          "y_m": 7956.88,
+          "priority": 95,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-02",
+          "x_m": 5949.38,
+          "y_m": 8360.62,
+          "priority": 90,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-03",
+          "x_m": 6195.62,
+          "y_m": 7149.38,
+          "priority": 85,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-04",
+          "x_m": 6195.62,
+          "y_m": 7553.12,
+          "priority": 80,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-05",
+          "x_m": 6195.62,
+          "y_m": 7956.88,
+          "priority": 75,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-06",
+          "x_m": 6195.62,
+          "y_m": 8360.62,
+          "priority": 70,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-07",
+          "x_m": 6195.62,
+          "y_m": 8764.38,
+          "priority": 65,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-08",
+          "x_m": 6441.88,
+          "y_m": 6341.88,
+          "priority": 60,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-09",
+          "x_m": 6441.88,
+          "y_m": 6745.62,
+          "priority": 55,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-10",
+          "x_m": 6441.88,
+          "y_m": 7149.38,
+          "priority": 50,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-11",
+          "x_m": 6441.88,
+          "y_m": 7553.12,
+          "priority": 45,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        },
+        {
+          "task_id": "RESHOOT-12",
+          "x_m": 6441.88,
+          "y_m": 7956.88,
+          "priority": 40,
+          "missed_grid_samples": 25,
+          "reason": "low_or_missing_observation"
+        }
+      ],
+      "scenario": "cloud_shadow_degraded",
+      "asset_id": "SBLK-NE-S1",
+      "source_kind": "extracted",
+      "source": "ortho + site partition",
+      "source_time": "2026-11-28",
+      "resolution_m": 10,
+      "verification": "unverified",
+      "confidence": null,
+      "boundary_status": "待企业红线核验",
+      "profile_task": "ROUTINE-SBLK-NE-S1",
+      "profile_source": "deliverables/010_kubuqi_airground/results/profile_008.csv",
+      "source_polygon_file": "deliverables/010_kubuqi_airground/results/layers_008.json",
+      "waypoint_count_used": 109,
+      "assumptions": {
+        "camera_fov_deg": [
+          60.0,
+          45.0
+        ],
+        "pixels_x": 1920,
+        "gsd_cm_px": 2.0,
+        "degraded_occlusion_fraction": 0.35,
+        "surface_plane": "flat XY approximation",
+        "coverage_grid": 40,
+        "electrical_asset_mapping": "not supplied; no enterprise electrical ledger inferred"
+      }
+    }
+  ],
+  "re_shoot_tasks": [
+    {
+      "task_id": "RESHOOT-01",
+      "x_m": 5949.38,
+      "y_m": 7956.88,
+      "priority": 95,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-02",
+      "x_m": 5949.38,
+      "y_m": 8360.62,
+      "priority": 90,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-03",
+      "x_m": 6195.62,
+      "y_m": 7149.38,
+      "priority": 85,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-04",
+      "x_m": 6195.62,
+      "y_m": 7553.12,
+      "priority": 80,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-05",
+      "x_m": 6195.62,
+      "y_m": 7956.88,
+      "priority": 75,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-06",
+      "x_m": 6195.62,
+      "y_m": 8360.62,
+      "priority": 70,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-07",
+      "x_m": 6195.62,
+      "y_m": 8764.38,
+      "priority": 65,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-08",
+      "x_m": 6441.88,
+      "y_m": 6341.88,
+      "priority": 60,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-09",
+      "x_m": 6441.88,
+      "y_m": 6745.62,
+      "priority": 55,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-10",
+      "x_m": 6441.88,
+      "y_m": 7149.38,
+      "priority": 50,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-11",
+      "x_m": 6441.88,
+      "y_m": 7553.12,
+      "priority": 45,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    },
+    {
+      "task_id": "RESHOOT-12",
+      "x_m": 6441.88,
+      "y_m": 7956.88,
+      "priority": 40,
+      "missed_grid_samples": 25,
+      "reason": "low_or_missing_observation"
+    }
+  ],
+  "repro_command": "python -B -m pv_inspection_sim.experiments.run_012a_stage1",
+  "limitations": [
+    "polygon comes from algorithm-extracted remote sensing and awaits enterprise boundary confirmation",
+    "010 profile is a simulated plan, not flight telemetry",
+    "camera and occlusion values are assumptions, not measured hardware values"
+  ]
+}

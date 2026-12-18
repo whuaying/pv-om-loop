@@ -56,6 +56,10 @@ datas += [
      "deliverables/005_kubuqi_pv_inspection_round2"),
     (str(ROOT / "deliverables" / "008_kubuqi_south" / "inspection_console.html"),
      "deliverables/008_kubuqi_south"),
+    (str(ROOT / "deliverables" / "012_online_sim_coverage" / "south_sim_control_center.html"),
+     "deliverables/012_online_sim_coverage"),
+    (str(ROOT / "deliverables" / "012_online_sim_coverage" / "assets" / "KUBUSH-PV-01_stageC.glb"),
+     "deliverables/012_online_sim_coverage/assets"),
     (str(ROOT / "data" / "weather-ec.json"), "data"),
     (str(ROOT / "data" / "remote" / "ndvi-latest.json"), "data/remote"),
 ]

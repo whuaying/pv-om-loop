@@ -1,0 +1,49 @@
+{
+  "wind_samples_mps_towards_xy": [
+    [
+      0,
+      120,
+      2.0,
+      0.5
+    ],
+    [
+      120,
+      260,
+      -4.0,
+      1.0
+    ],
+    [
+      260,
+      500,
+      0.0,
+      -5.0
+    ]
+  ],
+  "heading_deg": 0,
+  "outbound": {
+    "estimated_energy_wh": 6.733333333333333,
+    "elapsed_s": 120.0,
+    "return_margin_wh": 713.2666666666667,
+    "safe_return": true
+  },
+  "return": {
+    "estimated_energy_wh": 10.285714285714285,
+    "elapsed_s": 260.0,
+    "return_margin_wh": 709.7142857142857,
+    "safe_return": true
+  },
+  "comparison": {
+    "constant_3mps_energy_wh": 6.153846153846153
+  },
+  "model": "ground speed from along-track wind; power multiplier for headwind and crosswind",
+  "assumptions": {
+    "airspeed_mps": 10,
+    "cruise_power_w": 240,
+    "battery_wh": 900,
+    "reserve_wh": 180,
+    "coeff_headwind": 0.65,
+    "coeff_crosswind": 0.2,
+    "calibration_status": "illustrative, not calibrated"
+  },
+  "replan_trigger": "return_margin_wh < 0"
+}

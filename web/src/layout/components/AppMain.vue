@@ -33,6 +33,11 @@ const tagsViewStore = useTagsViewStore()
   isolation: isolate;
 }
 
+/* The full-screen GIS workbench must cover the fixed navigation above this stacking context. */
+.app-main:has(.gis-dual-card.is-full) {
+  z-index: 1800;
+}
+
 .fixed-header + .app-main {
   overflow-y: auto;
   scrollbar-gutter: auto;

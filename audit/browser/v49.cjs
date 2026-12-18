@@ -41,7 +41,7 @@ async function run(){
  await f.click('#full')
  await p.locator('.gis-tab').first().click()
  await p.waitForSelector('.gis-dual-frame',{state:'hidden'})
- await p.locator('.gis-tab').last().click()
+ await p.locator('.gis-tab').filter({hasText:'北区巡检'}).click()
  await f.waitForFunction(()=>!suspended)
  assert.deepEqual(await f.evaluate(()=>[current,selected,view]),snap)
  await f.click('#full')

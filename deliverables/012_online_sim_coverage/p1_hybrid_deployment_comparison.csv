@@ -1,0 +1,4 @@
+﻿deployment,ugv_count,uav_count,target_count,plan_status,joint_schedule_completion_rate,makespan_s,drone_energy_wh,ground_distance_m,effective_coverage,response_delay_s,unassigned_tasks,launch_window_violations,recharge_window_violations,assumption
+fixed,0,2,6,feasible,1.0,1548.728,446.05899999999997,0.0,1.0,0.0,0,0,0,"see detailed joint schedule raw JSON; positions, ground speed, recharge and aircraft model are assumptions"
+mobile,2,2,6,feasible,1.0,1545.144,444.264,592.44,1.0,1.8,0,0,0,"see detailed joint schedule raw JSON; positions, ground speed, recharge and aircraft model are assumptions"
+hybrid,1,2,6,feasible,1.0,1553.322,445.153,267.12,1.0,0.0,0,0,0,"see detailed joint schedule raw JSON; positions, ground speed, recharge and aircraft model are assumptions"

@@ -1,0 +1,4 @@
+case,geometric_coverage,effective_observation_coverage,overlap_rate,missed_or_low_quality_zones,quality_factor,simulation_assumption
+nadir_20m,1.0,1.0,0.0,0.0,1.0,True
+tilt_30deg,0.5,0.5,0.0,0.5,1.0,True
+occluded_25pct,1.0,0.75,0.0,0.25,0.75,True

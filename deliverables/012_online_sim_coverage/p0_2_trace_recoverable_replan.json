@@ -1,0 +1,223 @@
+{
+  "trace": [
+    {
+      "step": "initial",
+      "plan_version": 1,
+      "plan_status": "feasible"
+    },
+    {
+      "step": 1,
+      "event": {
+        "type": "wind_shift",
+        "timestamp_s": 30,
+        "wind_speed_mps": 4.0
+      },
+      "plan_version": 2,
+      "plan_status": "feasible",
+      "event_diff": {
+        "plan_version": 2,
+        "path": "replanned_suffix_only",
+        "energy_margin_wh": 586.8009999999999,
+        "task_status": {
+          "TASK-SIM-A01": "replanned",
+          "TASK-SIM-A04": "replanned",
+          "TASK-SIM-A03": "replanned",
+          "TASK-SIM-A02": "replanned"
+        },
+        "frozen_task_ids": [],
+        "change_reason": "wind_shift"
+      },
+      "frozen_history_unchanged_during_replan": true,
+      "frozen_history_count": 0,
+      "assigned_task_ids": [
+        "TASK-SIM-A03",
+        "TASK-SIM-A04",
+        "TASK-SIM-A01",
+        "TASK-SIM-A02"
+      ],
+      "unassigned_tasks": []
+    },
+    {
+      "step": 2,
+      "event": {
+        "type": "road_closure",
+        "timestamp_s": 60,
+        "zone": {
+          "type": "polygon",
+          "polygon_xy_m": [
+            [
+              10,
+              10
+            ],
+            [
+              35,
+              10
+            ],
+            [
+              35,
+              35
+            ],
+            [
+              10,
+              35
+            ]
+          ]
+        },
+        "completed_task_ids": [
+          "TASK-SIM-A03"
+        ]
+      },
+      "plan_version": 3,
+      "plan_status": "partial",
+      "event_diff": {
+        "plan_version": 3,
+        "path": "replanned_suffix_only",
+        "energy_margin_wh": 655.778,
+        "task_status": {
+          "TASK-SIM-A03": "completed",
+          "TASK-SIM-A04": "replanned",
+          "TASK-SIM-A02": "replanned",
+          "TASK-SIM-A01": "deferred"
+        },
+        "frozen_task_ids": [
+          "TASK-SIM-A03"
+        ],
+        "change_reason": "road_closure"
+      },
+      "frozen_history_unchanged_during_replan": false,
+      "frozen_history_count": 1,
+      "assigned_task_ids": [
+        "TASK-SIM-A04",
+        "TASK-SIM-A02"
+      ],
+      "unassigned_tasks": [
+        {
+          "task_id": "TASK-SIM-A01",
+          "reason": "energy_insufficient_or_no_safe_path_or_deadline"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "event": {
+        "type": "urgent_task",
+        "timestamp_s": 90,
+        "asset_id": "SIM-A01",
+        "task_id": "URGENT-SYN-01",
+        "priority": 100
+      },
+      "plan_version": 4,
+      "plan_status": "feasible",
+      "event_diff": {
+        "plan_version": 4,
+        "path": "replanned_suffix_only",
+        "energy_margin_wh": 526.925,
+        "task_status": {
+          "TASK-SIM-A03": "frozen",
+          "TASK-SIM-A02": "replanned",
+          "TASK-SIM-A04": "replanned",
+          "TASK-SIM-A01": "replanned",
+          "URGENT-SYN-01": "replanned"
+        },
+        "frozen_task_ids": [],
+        "change_reason": "urgent_task"
+      },
+      "frozen_history_unchanged_during_replan": true,
+      "frozen_history_count": 1,
+      "assigned_task_ids": [
+        "URGENT-SYN-01",
+        "TASK-SIM-A03",
+        "TASK-SIM-A04",
+        "TASK-SIM-A01",
+        "TASK-SIM-A02"
+      ],
+      "unassigned_tasks": []
+    },
+    {
+      "step": 4,
+      "event": {
+        "type": "energy_shortage",
+        "timestamp_s": 120,
+        "remaining_energy_wh": 600,
+        "uav_id": "UAV-01"
+      },
+      "plan_version": 5,
+      "plan_status": "feasible",
+      "event_diff": {
+        "plan_version": 5,
+        "path": "replanned_suffix_only",
+        "energy_margin_wh": 286.801,
+        "task_status": {
+          "TASK-SIM-A03": "frozen",
+          "TASK-SIM-A01": "replanned",
+          "TASK-SIM-A04": "replanned",
+          "TASK-SIM-A02": "replanned"
+        },
+        "frozen_task_ids": [],
+        "change_reason": "energy_shortage"
+      },
+      "frozen_history_unchanged_during_replan": true,
+      "frozen_history_count": 1,
+      "assigned_task_ids": [
+        "TASK-SIM-A03",
+        "TASK-SIM-A04",
+        "TASK-SIM-A01",
+        "TASK-SIM-A02"
+      ],
+      "unassigned_tasks": []
+    }
+  ],
+  "events": [
+    {
+      "type": "wind_shift",
+      "timestamp_s": 30,
+      "wind_speed_mps": 4.0
+    },
+    {
+      "type": "road_closure",
+      "timestamp_s": 60,
+      "zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            10,
+            10
+          ],
+          [
+            35,
+            10
+          ],
+          [
+            35,
+            35
+          ],
+          [
+            10,
+            35
+          ]
+        ]
+      },
+      "completed_task_ids": [
+        "TASK-SIM-A03"
+      ]
+    },
+    {
+      "type": "urgent_task",
+      "timestamp_s": 90,
+      "asset_id": "SIM-A01",
+      "task_id": "URGENT-SYN-01",
+      "priority": 100
+    },
+    {
+      "type": "energy_shortage",
+      "timestamp_s": 120,
+      "remaining_energy_wh": 600,
+      "uav_id": "UAV-01"
+    }
+  ],
+  "limitations": [
+    "discrete event replanning at mission boundary",
+    "synthetic tasks and weather",
+    "no in-flight physical trajectory or telemetry"
+  ]
+}

@@ -1,0 +1,1465 @@
+{
+  "experiment": "P1.4 30-seed Monte Carlo disturbance + reshoot feedback",
+  "seeds": [
+    12012,
+    12013,
+    12014,
+    12015,
+    12016,
+    12017,
+    12018,
+    12019,
+    12020,
+    12021,
+    12022,
+    12023,
+    12024,
+    12025,
+    12026,
+    12027,
+    12028,
+    12029,
+    12030,
+    12031,
+    12032,
+    12033,
+    12034,
+    12035,
+    12036,
+    12037,
+    12038,
+    12039,
+    12040,
+    12041
+  ],
+  "trial_count": 30,
+  "statistics": {
+    "task_completion_rate": {
+      "mean": 1.0,
+      "p95": 1.0,
+      "worst": 1.0
+    },
+    "effective_coverage_before_reshoot": {
+      "mean": 0.855994038244676,
+      "p95": 0.9983720099802605,
+      "worst": 0.6660048539739682
+    },
+    "effective_coverage_after_reshoot": {
+      "mean": 0.9706229056171324,
+      "p95": 0.9983720099802605,
+      "worst": 0.9332009707947937
+    },
+    "energy_wh": {
+      "mean": 369.84976666666665,
+      "p95": 373.709,
+      "worst": 374.46
+    },
+    "replanning_time_s": {
+      "mean": 0.013708050002848419,
+      "p95": 0.02560210003866814,
+      "worst": 0.03094609998515807
+    }
+  },
+  "rows": [
+    {
+      "seed": 12012,
+      "wind_profile_mps": [
+        9.842,
+        10.303,
+        10.58
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.1105,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8894872847127349,
+      "effective_coverage_after_reshoot": 0.9778974569425469,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 372.022,
+      "replanning_time_s": 0.007072899985359982,
+      "initial_planning_time_s": 0.006336100021144375,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12012,
+        "wind_speed_mps": 9.842
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12013,
+      "wind_profile_mps": [
+        4.225,
+        10.378,
+        4.693
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.0681,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9318775534181609,
+      "effective_coverage_after_reshoot": 0.9863755106836322,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 371.859,
+      "replanning_time_s": 0.006171400018502027,
+      "initial_planning_time_s": 0.005560200021136552,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12013,
+        "wind_speed_mps": 4.225
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12014,
+      "wind_profile_mps": [
+        10.735,
+        4.251,
+        6.445
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.2548,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.745209636172149,
+      "effective_coverage_after_reshoot": 0.9490419272344298,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 369.314,
+      "replanning_time_s": 0.005823899991810322,
+      "initial_planning_time_s": 0.005749700008891523,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12014,
+        "wind_speed_mps": 4.251
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12015,
+      "wind_profile_mps": [
+        4.083,
+        9.392,
+        9.674
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.1237,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8763412528225752,
+      "effective_coverage_after_reshoot": 0.975268250564515,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 371.897,
+      "replanning_time_s": 0.005739000014727935,
+      "initial_planning_time_s": 0.005617199989501387,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12015,
+        "wind_speed_mps": 4.083
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12016,
+      "wind_profile_mps": [
+        10.576,
+        1.719,
+        5.043
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.1462,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8537583357869196,
+      "effective_coverage_after_reshoot": 0.9707516671573839,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 373.353,
+      "replanning_time_s": 0.018619899987243116,
+      "initial_planning_time_s": 0.005714900005841628,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12016,
+        "wind_speed_mps": 1.719
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            124.22533536051,
+            46.46122122366097
+          ],
+          [
+            132.22533536051,
+            46.46122122366097
+          ],
+          [
+            132.22533536051,
+            54.46122122366097
+          ],
+          [
+            124.22533536051,
+            54.46122122366097
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12017,
+      "wind_profile_mps": [
+        3.275,
+        6.178,
+        3.606
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.3032,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.6967729989504132,
+      "effective_coverage_after_reshoot": 0.9393545997900826,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 369.738,
+      "replanning_time_s": 0.021956299984594807,
+      "initial_planning_time_s": 0.006806200020946562,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12017,
+        "wind_speed_mps": 3.275
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            29.103280410427473,
+            36.55314241525777
+          ],
+          [
+            37.10328041042747,
+            36.55314241525777
+          ],
+          [
+            37.10328041042747,
+            44.55314241525777
+          ],
+          [
+            29.103280410427473,
+            44.55314241525777
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12018,
+      "wind_profile_mps": [
+        6.748,
+        9.285,
+        9.779
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.3269,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.6730641244254674,
+      "effective_coverage_after_reshoot": 0.9346128248850936,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 368.955,
+      "replanning_time_s": 0.02560210003866814,
+      "initial_planning_time_s": 0.00631159998010844,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12018,
+        "wind_speed_mps": 6.748
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            95.48695508014914,
+            23.726913847685573
+          ],
+          [
+            103.48695508014914,
+            23.726913847685573
+          ],
+          [
+            103.48695508014914,
+            31.726913847685573
+          ],
+          [
+            95.48695508014914,
+            31.726913847685573
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12019,
+      "wind_profile_mps": [
+        4.502,
+        4.934,
+        4.488
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.2224,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.777601706414377,
+      "effective_coverage_after_reshoot": 0.9555203412828754,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 372.042,
+      "replanning_time_s": 0.007100000017089769,
+      "initial_planning_time_s": 0.006854499981272966,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12019,
+        "wind_speed_mps": 4.488
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12020,
+      "wind_profile_mps": [
+        8.813,
+        7.445,
+        1.672
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.2244,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.7756312047861682,
+      "effective_coverage_after_reshoot": 0.9551262409572336,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 365.22,
+      "replanning_time_s": 0.01913360002799891,
+      "initial_planning_time_s": 0.006672499992419034,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12020,
+        "wind_speed_mps": 1.672
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            126.43606558914595,
+            41.647064385840125
+          ],
+          [
+            134.43606558914595,
+            41.647064385840125
+          ],
+          [
+            134.43606558914595,
+            49.647064385840125
+          ],
+          [
+            126.43606558914595,
+            49.647064385840125
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12021,
+      "wind_profile_mps": [
+        2.49,
+        10.469,
+        0.276
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.0286,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9713646846442313,
+      "effective_coverage_after_reshoot": 0.9942729369288462,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 370.251,
+      "replanning_time_s": 0.006280700006755069,
+      "initial_planning_time_s": 0.006377899990184233,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12021,
+        "wind_speed_mps": 0.276
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12022,
+      "wind_profile_mps": [
+        9.078,
+        3.559,
+        6.579
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.0009,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9991337549045686,
+      "effective_coverage_after_reshoot": 0.9991337549045686,
+      "reshoot_tasks_generated": 0,
+      "energy_wh": 371.619,
+      "replanning_time_s": 0.006734800001140684,
+      "initial_planning_time_s": 0.0058886000188067555,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12022,
+        "wind_speed_mps": 3.559
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12023,
+      "wind_profile_mps": [
+        7.119,
+        10.249,
+        8.334
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.0016,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9983720099802605,
+      "effective_coverage_after_reshoot": 0.9983720099802605,
+      "reshoot_tasks_generated": 0,
+      "energy_wh": 368.402,
+      "replanning_time_s": 0.006484399986220524,
+      "initial_planning_time_s": 0.005860700010089204,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12023,
+        "wind_speed_mps": 7.119
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12024,
+      "wind_profile_mps": [
+        10.698,
+        10.795,
+        10.885
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.0605,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9394561622933496,
+      "effective_coverage_after_reshoot": 0.9878912324586699,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 371.818,
+      "replanning_time_s": 0.016160099970875308,
+      "initial_planning_time_s": 0.005539900012081489,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12024,
+        "wind_speed_mps": 10.698
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            68.03002576691867,
+            31.871713273564716
+          ],
+          [
+            76.03002576691867,
+            31.871713273564716
+          ],
+          [
+            76.03002576691867,
+            39.871713273564716
+          ],
+          [
+            68.03002576691867,
+            39.871713273564716
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12025,
+      "wind_profile_mps": [
+        8.827,
+        2.078,
+        6.137
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.0627,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9372974647322374,
+      "effective_coverage_after_reshoot": 0.9874594929464475,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 363.175,
+      "replanning_time_s": 0.03094609998515807,
+      "initial_planning_time_s": 0.00605529997847043,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12025,
+        "wind_speed_mps": 2.078
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            62.67586849205827,
+            23.69305983048642
+          ],
+          [
+            70.67586849205827,
+            23.69305983048642
+          ],
+          [
+            70.67586849205827,
+            31.69305983048642
+          ],
+          [
+            62.67586849205827,
+            31.69305983048642
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12026,
+      "wind_profile_mps": [
+        6.865,
+        2.581,
+        6.409
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.1745,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8254925003359688,
+      "effective_coverage_after_reshoot": 0.9650985000671938,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 362.769,
+      "replanning_time_s": 0.006317299994407222,
+      "initial_planning_time_s": 0.006428399996366352,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12026,
+        "wind_speed_mps": 2.581
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12027,
+      "wind_profile_mps": [
+        3.227,
+        4.426,
+        2.815
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.334,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.6660048539739682,
+      "effective_coverage_after_reshoot": 0.9332009707947937,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 372.699,
+      "replanning_time_s": 0.01971140000387095,
+      "initial_planning_time_s": 0.005820499995024875,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12027,
+        "wind_speed_mps": 2.815
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            74.88087607651299,
+            54.68825877541169
+          ],
+          [
+            82.88087607651299,
+            54.68825877541169
+          ],
+          [
+            82.88087607651299,
+            62.68825877541169
+          ],
+          [
+            74.88087607651299,
+            62.68825877541169
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12028,
+      "wind_profile_mps": [
+        7.462,
+        4.733,
+        9.244
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.0271,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9729388341925115,
+      "effective_coverage_after_reshoot": 0.9945877668385023,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 369.309,
+      "replanning_time_s": 0.020006599981570616,
+      "initial_planning_time_s": 0.00539600002230145,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12028,
+        "wind_speed_mps": 4.733
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            105.04596776664803,
+            62.97664162975875
+          ],
+          [
+            113.04596776664803,
+            62.97664162975875
+          ],
+          [
+            113.04596776664803,
+            70.97664162975875
+          ],
+          [
+            105.04596776664803,
+            70.97664162975875
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12029,
+      "wind_profile_mps": [
+        0.271,
+        5.605,
+        7.197
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.1554,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8445940105952952,
+      "effective_coverage_after_reshoot": 0.968918802119059,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 370.542,
+      "replanning_time_s": 0.00791620000381954,
+      "initial_planning_time_s": 0.0065663999994285405,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12029,
+        "wind_speed_mps": 0.271
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12030,
+      "wind_profile_mps": [
+        9.05,
+        5.767,
+        6.221
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.1349,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8650623417432787,
+      "effective_coverage_after_reshoot": 0.9730124683486557,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 371.512,
+      "replanning_time_s": 0.006853200000477955,
+      "initial_planning_time_s": 0.0066368000116199255,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12030,
+        "wind_speed_mps": 5.767
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12031,
+      "wind_profile_mps": [
+        5.222,
+        7.015,
+        8.654
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.2036,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.7963535741002653,
+      "effective_coverage_after_reshoot": 0.9592707148200531,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 372.312,
+      "replanning_time_s": 0.020088199991732836,
+      "initial_planning_time_s": 0.00637529999949038,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12031,
+        "wind_speed_mps": 5.222
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            30.021699177773478,
+            26.22926993290401
+          ],
+          [
+            38.02169917777348,
+            26.22926993290401
+          ],
+          [
+            38.02169917777348,
+            34.22926993290401
+          ],
+          [
+            30.021699177773478,
+            34.22926993290401
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12032,
+      "wind_profile_mps": [
+        5.807,
+        8.319,
+        1.663
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.0336,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9664418492630655,
+      "effective_coverage_after_reshoot": 0.9932883698526132,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 369.462,
+      "replanning_time_s": 0.021330100018531084,
+      "initial_planning_time_s": 0.006622100016102195,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12032,
+        "wind_speed_mps": 1.663
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            61.620190359439434,
+            50.700396898593496
+          ],
+          [
+            69.62019035943943,
+            50.700396898593496
+          ],
+          [
+            69.62019035943943,
+            58.700396898593496
+          ],
+          [
+            61.620190359439434,
+            58.700396898593496
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12033,
+      "wind_profile_mps": [
+        10.168,
+        10.945,
+        7.225
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.3078,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.6921508091887236,
+      "effective_coverage_after_reshoot": 0.9384301618377447,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 374.46,
+      "replanning_time_s": 0.018729700008407235,
+      "initial_planning_time_s": 0.006595899991225451,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12033,
+        "wind_speed_mps": 7.225
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            120.49471277459756,
+            46.638768898636314
+          ],
+          [
+            128.49471277459756,
+            46.638768898636314
+          ],
+          [
+            128.49471277459756,
+            54.638768898636314
+          ],
+          [
+            120.49471277459756,
+            54.638768898636314
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12034,
+      "wind_profile_mps": [
+        1.442,
+        1.202,
+        9.207
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.1622,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8378476060297443,
+      "effective_coverage_after_reshoot": 0.9675695212059489,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 364.447,
+      "replanning_time_s": 0.005363000003853813,
+      "initial_planning_time_s": 0.005257200013147667,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12034,
+        "wind_speed_mps": 1.202
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12035,
+      "wind_profile_mps": [
+        9.013,
+        4.835,
+        4.385
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.0744,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9255854446289747,
+      "effective_coverage_after_reshoot": 0.985117088925795,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 373.709,
+      "replanning_time_s": 0.005850599991390482,
+      "initial_planning_time_s": 0.0051558999984990805,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12035,
+        "wind_speed_mps": 4.385
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12036,
+      "wind_profile_mps": [
+        1.63,
+        6.274,
+        10.399
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.0831,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9169106392646457,
+      "effective_coverage_after_reshoot": 0.9833821278529291,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 363.881,
+      "replanning_time_s": 0.020215900032781065,
+      "initial_planning_time_s": 0.005645099998218939,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12036,
+        "wind_speed_mps": 1.63
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            123.15706799124746,
+            47.684406107702124
+          ],
+          [
+            131.15706799124746,
+            47.684406107702124
+          ],
+          [
+            131.15706799124746,
+            55.684406107702124
+          ],
+          [
+            123.15706799124746,
+            55.684406107702124
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12037,
+      "wind_profile_mps": [
+        4.184,
+        9.36,
+        9.048
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.172,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8280479181402552,
+      "effective_coverage_after_reshoot": 0.965609583628051,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 372.613,
+      "replanning_time_s": 0.023666500026592985,
+      "initial_planning_time_s": 0.0073945000185631216,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12037,
+        "wind_speed_mps": 4.184
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            74.31124949860009,
+            51.391095793518176
+          ],
+          [
+            82.31124949860009,
+            51.391095793518176
+          ],
+          [
+            82.31124949860009,
+            59.391095793518176
+          ],
+          [
+            74.31124949860009,
+            59.391095793518176
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12038,
+      "wind_profile_mps": [
+        3.557,
+        6.945,
+        0.035
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.1399,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8601085258783479,
+      "effective_coverage_after_reshoot": 0.9720217051756695,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 368.435,
+      "replanning_time_s": 0.021050999988801777,
+      "initial_planning_time_s": 0.0065048999967984855,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12038,
+        "wind_speed_mps": 0.035
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            26.64549725630191,
+            28.827548756589138
+          ],
+          [
+            34.64549725630191,
+            28.827548756589138
+          ],
+          [
+            34.64549725630191,
+            36.82754875658914
+          ],
+          [
+            26.64549725630191,
+            36.82754875658914
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12039,
+      "wind_profile_mps": [
+        7.141,
+        9.352,
+        9.676
+      ],
+      "closure": true,
+      "occlusion_fraction": 0.1033,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.8967428334667615,
+      "effective_coverage_after_reshoot": 0.9793485666933524,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 369.517,
+      "replanning_time_s": 0.019052400020882487,
+      "initial_planning_time_s": 0.0064289000001735985,
+      "replan_events": [
+        "road_closure",
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12039,
+        "wind_speed_mps": 7.141
+      },
+      "closure_zone": {
+        "type": "polygon",
+        "polygon_xy_m": [
+          [
+            122.33076365876006,
+            28.885193461957776
+          ],
+          [
+            130.33076365876008,
+            28.885193461957776
+          ],
+          [
+            130.33076365876008,
+            36.885193461957776
+          ],
+          [
+            122.33076365876006,
+            36.885193461957776
+          ]
+        ]
+      },
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12040,
+      "wind_profile_mps": [
+        4.163,
+        8.64,
+        7.248
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.0191,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.9808979089225635,
+      "effective_coverage_after_reshoot": 0.9808979089225635,
+      "reshoot_tasks_generated": 0,
+      "energy_wh": 370.614,
+      "replanning_time_s": 0.00566120000439696,
+      "initial_planning_time_s": 0.005587699997704476,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12040,
+        "wind_speed_mps": 4.163
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    },
+    {
+      "seed": 12041,
+      "wind_profile_mps": [
+        6.901,
+        4.289,
+        8.372
+      ],
+      "closure": false,
+      "occlusion_fraction": 0.2607,
+      "task_completion_rate": 1.0,
+      "effective_coverage_before_reshoot": 0.7392733235722984,
+      "effective_coverage_after_reshoot": 0.9478546647144597,
+      "reshoot_tasks_generated": 1,
+      "energy_wh": 369.547,
+      "replanning_time_s": 0.005602999997790903,
+      "initial_planning_time_s": 0.005768400005763397,
+      "replan_events": [
+        "wind_shift"
+      ],
+      "plan_status": "feasible",
+      "planner_unassigned": [],
+      "seed_config": {
+        "width_m": 180,
+        "height_m": 120,
+        "resolution_m": 30,
+        "array_rows": 2,
+        "array_cols": 3,
+        "uav_count": 2,
+        "base_count": 1,
+        "seed": 12041,
+        "wind_speed_mps": 4.289
+      },
+      "closure_zone": null,
+      "reshoot_closure_rule": "recover 80% of remaining effective-coverage deficit; assumption, not measured sensor performance",
+      "wind_model_note": "time-varying profile retained; planner conservatively replans against each trial peak wind"
+    }
+  ],
+  "limitations": [
+    "synthetic scenarios and seeded disturbances",
+    "reshoot recovers 80% of coverage deficit as an explicit proxy",
+    "planning wall time is not field replanning latency"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "initial_plan_status": "feasible",
+  "event": {
+    "type": "low_battery",
+    "timestamp_s": 10.0,
+    "remaining_energy_wh": 80,
+    "uav_id": "UAV-01"
+  },
+  "plan_status": "feasible",
+  "event_diff": {
+    "plan_version": 2,
+    "path": "replanned_suffix_only",
+    "energy_margin_wh": -100.0,
+    "task_status": {
+      "TASK-SIM-A01": "replanned",
+      "TASK-SIM-A04": "replanned",
+      "TASK-SIM-A03": "replanned",
+      "TASK-SIM-A02": "replanned"
+    },
+    "frozen_task_ids": [],
+    "change_reason": "energy_shortage"
+  },
+  "safe_degradation": {
+    "active": true,
+    "action": "hold_and_request_human_review",
+    "fake_trajectory_rendered": false,
+    "reason": "insufficient_return_energy",
+    "human_review_required": true
+  },
+  "human_review_recommendation": "保持无人机在安全状态，人工确认电池状态与可返航路径后再恢复任务；不生成虚构航迹。",
+  "simulation_assumption": true
+}

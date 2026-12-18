@@ -16,13 +16,27 @@ const consoleHtml = read(repoRoot, 'deliverables/007_kubuqi_real_station_layout/
 const consolePy = read(repoRoot, 'pv_inspection_sim/airground/console.py')
 
 test('GIS page embeds dual-light console as a first-class view', () => {
-  assert.match(gisVue, /label: '三维双光巡检'/)
-  assert.match(gisVue, /dualSrc = '\/sim\/command\?embed=1'/)
+  assert.match(gisVue, /label: '北区巡检'/)
+  assert.match(gisVue, /dualSrc = computed\(\(\) => view\.value === 'south' \? '\/sim\/online-kubuqi-south\?embed=1' : '\/sim\/command\?embed=1'\)/)
   assert.match(gisVue, /<iframe[\s\S]*?:src="dualSrc"/)
   assert.match(gisVue, /:class="\{ 'is-full': dualFull \}"/)
-  assert.match(gisVue, /query\.view === 'dual' \? 'dual' : 'gis'/)
+  assert.match(gisVue, /\['dual','south'\]\.includes\(route\.query\.view\)/)
   // 视图切换为键盘可达的 tab 按钮
   assert.match(gisVue, /role="tab"[\s\S]*?:aria-selected="view === t\.id"/)
+})
+
+test('GIS page embeds the south online simulation and accepts only its frame telemetry', () => {
+  assert.match(gisVue, /id: 'south', label: '南区空地协同', tag: '012 · 在线仿真'/)
+  assert.match(gisVue, /online-kubuqi-south\?embed=1/)
+  assert.match(gisVue, /e\.data\.sceneId==='008'&&e\.data\.kind==='telemetry'/)
+  assert.match(gisVue, /e\.source!==dualFrame\.value\?\.contentWindow/)
+  const server = read(repoRoot, 'backend/server.py')
+  assert.match(server, /SIM_008_PARENT_BRIDGE/)
+  assert.match(server, /SIM_012_TRACKED_DOCK_BRIDGE/)
+  assert.match(server, /sceneId:'008'/)
+  assert.match(server, /KUBUSH-PV-01_stageC\.glb/)
+  assert.match(server, /new THREE\.AnimationMixer\(model\)/)
+  assert.match(server, /_online_south_console/)
 })
 
 test('mobile view routes to the embedded dual-light view', () => {

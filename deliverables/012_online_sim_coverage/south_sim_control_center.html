@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>库布其南区空地协同仿真总控</title>
+<style>
+:root{color-scheme:dark;--bg:#09131c;--panel:#111f2a;--line:#263b49;--muted:#9bb0bf;--mint:#62e0bf;--amber:#ffc779}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eaf2f6;font:14px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+header{height:68px;padding:10px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;background:#0d1922}
+h1{font-size:18px;margin:0}small,.muted{color:var(--muted)}.badge{border:1px solid #3b645d;color:var(--mint);padding:4px 9px;border-radius:99px;font-size:12px;white-space:nowrap}
+main{height:calc(100vh - 68px);min-height:500px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;padding:12px}
+.scene,.side{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}.scene{position:relative}.scene iframe{display:block;width:100%;height:100%;border:0;background:#0b1118}
+.side{padding:16px;overflow:auto}.side h2{font-size:15px;margin:0 0 12px}.clock{font:600 32px/1.2 ui-monospace,Consolas,monospace;color:var(--mint);margin:4px 0 12px}.model{font-size:12px;color:var(--mint);margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{background:#0b1720;border:1px solid #203542;border-radius:8px;padding:10px}.metric b{display:block;font-size:19px}.metric small{font-size:11px}.section{border-top:1px solid var(--line);padding-top:13px;margin-top:15px}.row{padding:8px 0;border-bottom:1px solid #20323d}.row b{display:block}.row small{font-size:12px}.note{font-size:12px;line-height:1.65;color:var(--muted);margin-top:18px}.lost{color:var(--amber)}
+@media(max-width:860px){main{grid-template-columns:1fr;height:auto;min-height:calc(100vh - 68px)}.scene{height:65vh;min-height:420px}.side{order:-1}.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div><h1>库布其南区 · 空地协同巡检总控</h1><small>南区 008 场景 · 在线仿真 · 无真实硬件连接</small></div><span id="connection" class="badge">等待仿真连接</span></header>
+<main>
+  <section class="scene" aria-label="南区仿真画面"><iframe id="sim" src="/sim/online-kubuqi-south?embed=1" title="南区光伏场区仿真工作台" allow="fullscreen"></iframe></section>
+  <aside class="side">
+    <h2>共享仿真状态</h2><div id="clock" class="clock">--:--</div><p id="model" class="model">正在加载履带式机巢模型</p>
+    <div class="grid">
+      <div class="metric"><b id="cars">—</b><small>运维车</small></div>
+      <div class="metric"><b id="airborne">—</b><small>飞行无人机</small></div>
+      <div class="metric"><b id="tasks">—</b><small>已完成任务</small></div>
+      <div class="metric"><b id="cameras">—</b><small>机巢相机视图</small></div>
+    </div>
+    <div class="section"><h2>车辆与无人机</h2><div id="fleet" class="muted">等待状态数据</div></div>
+    <p class="note">鸟瞰、无人机相机、车顶前视和起降台视角均由同一南区仿真回放驱动。遥感和高程数据为参考建模输入，边界待核。此工作台不连接真实无人机、车辆或相机。</p>
+  </aside>
+</main>
+<script>
+(()=>{
+  const frame=document.getElementById('sim'), byId=id=>document.getElementById(id);
+  const connection=byId('connection');
+  const esc=value=>String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  addEventListener('message',event=>{
+    if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
+    const msg=event.data;if(msg?.schema!==1||msg.sceneId!=='008'||msg.kind!=='telemetry'||msg.data?.simulation_only!==true)return;
+    const s=msg.data;connection.textContent=s.playing?'仿真运行中':'仿真已连接';connection.classList.remove('lost');
+    byId('clock').textContent=s.clock||'--:--';
+    byId('cars').textContent=(s.vehicles||[]).filter(v=>v.state!=='未派车').length;
+    byId('airborne').textContent=Number(s.airborne_count)||0;
+    byId('tasks').textContent=`${Number(s.completed_tasks)||0} / ${Number(s.task_count)||0}`;
+    byId('cameras').textContent=Number(s.camera_count)||0;
+    byId('model').textContent=s.model_loaded?'当前车模 · '+(s.vehicle_model||'KUBUSH-PV-01_stageC'):'正在加载履带式机巢模型';
+    const rows=[];
+    for(const v of s.vehicles||[]) if(v.state!=='未派车') rows.push(`<div class="row"><b>${esc(v.id)} · ${esc(v.state)}</b><small>ENU ${esc(v.x_m)}, ${esc(v.y_m)} m · ${esc(v.speed_mps)} m/s</small></div>`);
+    for(const u of s.airborne||[]) rows.push(`<div class="row"><b>${esc(u.id)} · 飞行中</b><small>任务 ${esc((u.task_ids||[]).join(', ')||u.mission_id)}</small></div>`);
+    byId('fleet').innerHTML=rows.join('')||'当前没有正在运行的车辆或飞行任务';
+  });
+  setTimeout(()=>{if(byId('clock').textContent==='--:--'){connection.textContent='等待场景初始化';connection.classList.add('lost')}},12000);
+})();
+</script>
+</body>
+</html>

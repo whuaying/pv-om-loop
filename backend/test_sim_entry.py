@@ -74,6 +74,31 @@ class SimConsoleEntryTest(unittest.TestCase):
         self.assertIn("text/html", ctype)
         self.assertIn(b"SIMULATED DOCK CAM", body)
 
+    def test_012_online_south_console_adds_parent_telemetry_bridge(self):
+        status, ctype, body = self._get("/sim/online-kubuqi-south?embed=1")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn(b"sceneId:'008'", body)
+        self.assertIn(b"airborne_count", body)
+        self.assertIn(b"simulation_only:true", body)
+        self.assertIn(b"KUBUSH-PV-01_stageC", body)
+        self.assertIn(b"sliding roof panel", body)
+        self.assertIn(b"SIMULATED DOCK CAM", body)
+
+    def test_012_south_simulation_control_center_is_served(self):
+        status, ctype, body = self._get("/sim/online-south-control")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn(b"/sim/online-kubuqi-south?embed=1", body)
+        self.assertIn(b"event.source!==frame.contentWindow", body)
+        self.assertIn(b"simulation_only!==true", body)
+
+    def test_012_tracked_dock_model_asset_is_served(self):
+        status, ctype, body = self._get("/sim/assets/kubush-pv-01-stageC.glb")
+        self.assertEqual(status, 200)
+        self.assertEqual(ctype.split(";")[0], "model/gltf-binary")
+        self.assertEqual(body[:4], b"glTF")
+
     def test_sim_default_redirect_remains_command_console(self):
         import urllib.request
 

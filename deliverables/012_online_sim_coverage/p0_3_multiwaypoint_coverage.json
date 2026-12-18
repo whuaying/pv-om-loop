@@ -1,0 +1,50 @@
+{
+  "schema_version": "012.3",
+  "source": "010-compatible synthetic multi-waypoint sequence",
+  "panel_polygon_xy_m": [
+    [
+      -10,
+      -10
+    ],
+    [
+      10,
+      -10
+    ],
+    [
+      10,
+      10
+    ],
+    [
+      -10,
+      10
+    ]
+  ],
+  "waypoints": [
+    {
+      "x_m": -5,
+      "y_m": 0,
+      "z_m": 20
+    },
+    {
+      "x_m": 5,
+      "y_m": 0,
+      "z_m": 20
+    },
+    {
+      "x_m": 0,
+      "y_m": 0,
+      "z_m": 20
+    }
+  ],
+  "result": {
+    "geometric_coverage": 1.0,
+    "effective_observation_coverage": 1.0,
+    "overlap_rate": 0.5454545454545454,
+    "missed_or_low_quality_zones": 0.0,
+    "waypoint_count": 3,
+    "grid_samples": 1600,
+    "simulation_assumption": true,
+    "re_shoot_tasks": []
+  },
+  "re_shoot_policy": "effective coverage < 0.98 triggers targeted re-shoot"
+}
