@@ -149,7 +149,8 @@ class PlatformAdminTest(unittest.TestCase):
             context_preview = self.call("/api/tokendance/chat", {"kind": "fuse", "question": "分析当前证据",
                 "confirm_context": False}, auth=operator, expected=200)
             self.assertEqual(context_preview["data"]["status"], "preview")
-            preview = self.call("/api/tokendance/chat", {"kind": "fuse", "question": "分析当前证据",
+            self.call("/api/tokendance/chat", {"kind":"fuse","confirm_context":True,"evidence_snapshot_sha256":"stale"}, auth=operator, expected=409)
+            preview = self.call("/api/tokendance/chat", {"evidence_snapshot_sha256":context_preview["data"]["evidence_snapshot_sha256"],"kind": "fuse", "question": "分析当前证据",
                 "confirm_context": True}, auth=operator, expected=200)
             self.assertEqual(preview["data"]["content"], "仅供人工复核")
             self.assertEqual(preview["data"]["app_url"], "app://pvom-desktop")

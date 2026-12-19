@@ -128,9 +128,15 @@ class EvidenceDatasetTests(unittest.TestCase):
         self.assertEqual(low["root_category"], "electrical_or_module_degradation")
         self.assertEqual(low["properties"]["peer_median_a"], 7)
         self.assertEqual(normalized["sample_count"], 4)
+        full = ed.compare_datasets(["tecnalia_fdd"], split=None, normalized_root=self.tmp / "normalized")["tecnalia_fdd"]
+        self.assertEqual(full["missing_count"], 1)
+        self.assertEqual(full["usable_fraction"], .75)
+        self.assertEqual(sum(sum(row.values()) for row in full["confusion"].values()), 4)
         result = ed.evaluate_dataset("tecnalia_fdd", split="train", normalized_root=self.tmp / "normalized")
         self.assertNotEqual(result.get("status"), "mapping_required")
-        self.assertNotIn("missing_electrical_or_environment_channels", result.get("review_reason_counts", {}))
+        self.assertEqual(low["properties"]["irradiance_w_m2"], 800)
+        self.assertEqual(full["review_reason_counts"]["missing_electrical_or_environment_channels"], 1)
+        self.assertEqual(result["sample_count"], sum(row["split"] == "train" for row in rows))
 
     def test_reunion_actual_style_ac_dc_shading_columns_normalize(self):
         source = self.tmp / "reunion"

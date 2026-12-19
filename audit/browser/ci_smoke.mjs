@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test'
 
 const baseURL = process.env.PVOM_BASE_URL || 'http://127.0.0.1:8000'
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ headless: true, executablePath: process.env.PVOM_CHROMIUM })
 const failures = []
 const check = (condition, message) => { if (!condition) failures.push(message) }
 
@@ -30,6 +30,18 @@ try {
   check(Array.isArray(telemetry) && telemetry.length > 0, 'south simulation telemetry was not received by the parent frame')
   check(telemetry.some(event => event.origin === new URL(baseURL).origin), 'telemetry origin does not match the hosted application')
 
+  await page.locator('#resetSession').click()
+  await page.waitForFunction(() => window.__pvomCiTelemetry.some(e => e.data.data.plan_token), null, {timeout:60000})
+  await page.locator('#calcCoverage').click()
+  await page.locator('#reshoot:enabled').waitFor()
+  await page.locator('#reshoot').click()
+  await page.waitForFunction(() => document.querySelector('#reshootSummary').textContent.includes('ENU'))
+  const rate = await page.locator('#coverageRate').innerText()
+  await page.locator('#assetSelect').selectOption({index:1})
+  await page.locator('#assetSelect').selectOption({index:0})
+  check(rate === await page.locator('#coverageRate').innerText(), 'lost per-array coverage')
+  await page.locator('#applyEvent').click()
+  await page.waitForFunction(() => new Set(window.__pvomCiTelemetry.map(e=>e.data.data.plan_token).filter(Boolean)).size > 1)
   const southResponse = await page.request.get(`${baseURL}/sim/online-kubuqi-south?embed=1`)
   check(southResponse.ok(), 'embedded south console did not return HTTP 200')
   check((southResponse.headers()['content-type'] || '').includes('text/html'), 'embedded south console MIME type mismatch')

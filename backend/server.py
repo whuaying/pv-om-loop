@@ -939,10 +939,12 @@ def recalc_electrical(stage=None):
             s["status"] = "fault"
             s["temperature"] = round(module_temp + 14 + RNG.random() * 4, 1)
         elif s["arrayId"] in dust_arrays:
-            s["current"] = round(base * (0.66 + RNG.random() * 0.05), 2)
+            profile = STATE["scenario"].get("profile","sand")
+            ratio, heat = SOILING[profile]
+            s["current"] = round(base * (ratio + RNG.random() * 0.05), 2)
             s["voltage"] = round(608 + RNG.random() * 10, 1)
             s["status"] = "warning"
-            s["temperature"] = round(module_temp + 3 + RNG.random() * 2, 1)
+            s["temperature"] = round(module_temp + heat + RNG.random() * 2, 1)
         else:
             noise = 1 + (RNG.random() - 0.5) * 0.025
             s["current"] = round(base * noise, 2)
@@ -1018,7 +1020,11 @@ def find_open_scenario_alarm(kind: str):
     )
 
 
-def trigger_scenario(kind: str, event_id: str = ""):
+SOILING = {"sand": (.66, 3), "local": (.78, 2), "bird": (.52, 10),
+           "mud": (.59, 6), "shade": (.43, 1), "mixed": (.66, 3)}
+
+
+def trigger_scenario(kind: str, event_id: str = "", profile="sand"):
     with LOCK:
         if kind not in ("fuse", "dust"):
             raise ValueError("未知场景")
@@ -1033,6 +1039,8 @@ def trigger_scenario(kind: str, event_id: str = ""):
                 return STATE, True
 
         existing = find_open_scenario_alarm(kind)
+        if existing and kind == "dust" and not event_id and profile != STATE["scenario"].get("profile","sand"):
+            raise ValueError("当前有未关闭的脏污告警，请完成处置或重置仿真后切换类型")
         if existing:
             if event_id:
                 existing.setdefault("mergedEventIds",[]).append(event_id)
@@ -1061,7 +1069,12 @@ def trigger_scenario(kind: str, event_id: str = ""):
             integration_event("scada", "电气告警接入", "IEC 104/Modbus 模拟收到组串电流越限告警。", direction="入站", external_id=alarm["id"])
             integration_event("pms","KKS 台账匹配",asset["location"]+" 已匹配设备编码 "+asset["deviceCode"],external_id=asset["deviceCode"])
         else:
-            STATE["scenario"]["dirty"]=list(STATE["dustAreas"])
+            if not isinstance(profile, str) or profile not in SOILING:
+                raise ValueError("未知脏污类型")
+            if profile == "mixed":
+                trigger_scenario("fuse")
+            STATE["scenario"]["profile"] = profile
+            STATE["scenario"]["dirty"] = list(STATE["dustAreas"])[:2 if profile in ("mixed","sand") else 1]
             STATE["scenario"]["dust"] = True
             STATE["scenario"]["active"] = "dust"
             alarm = {
@@ -1076,11 +1089,15 @@ def trigger_scenario(kind: str, event_id: str = ""):
                 "status": "活动",
                 "detail": "沙尘暴后归一化电流下降约 30%，PR 较清洁对照组明显降低。",
             }
+            if profile != "sand":
+                ratio, heat = SOILING[profile]
+                alarm.update(title=f"表面异常模拟告警 · {profile}", location="、".join(STATE["scenario"]["dirty"]),
+                             detail=f"仿真假设：电流基准比例 {ratio:.0%}，温升基准 {heat} °C，需现场复核。")
             STATE["alarms"].insert(0, alarm)
             STATE.setdefault("scenarioEvents", {})["dust"] = alarm["id"]
-            add_event("注入场景：A05/A06 大面积积灰，等待无人机普查。", "alarm")
+            add_event("注入脏污场景，等待无人机普查。", "alarm")
             integration_event("scada", "PR/气象数据接入", "模拟收到辐照、组串电流和 PR 异常下降信号。", direction="入站", external_id=alarm["id"])
-            integration_event("gis", "积灰区域上图", "A05、A06 方阵积灰热力区已同步至 GIS 图层。", external_id="GIS-DUST-A05-A06")
+            integration_event("gis", "积灰区域上图", "脏污方阵分布已同步至 GIS 图层。", external_id="GIS-DUST-A05-A06")
 
         recalc_electrical("告警采样" if kind == "fuse" else None)
         save_state()
@@ -1963,7 +1980,7 @@ SIM_008_PARENT_BRIDGE = r"""
       const active=(D.sorties||[]).filter(s=>flying(s,current)).map(s=>({id:s.uav_id,mission_id:s.mission_id,task_ids:s.task_ids||[]}));
       const completed=(typeof passed!=='undefined'?passed.size:0);
       const payload={mode:'simulation',case_id:D.case_id||'baseline',case_label:D.case_label||'',clock:clock(current),time_s:+current.toFixed(1),playing:!!playing,
-        vehicles,airborne_count:active.length,airborne:active,completed_tasks:completed,task_count:(D.tasks||[]).length,
+        plan_token:D.plan_token,completed_task_ids:[...passed],vehicles,airborne_count:active.length,airborne:active,completed_tasks:completed,task_count:(D.tasks||[]).length,
         camera_count:(window.__dockCamSamples?Object.keys(window.__dockCamSamples).length:0),
         model_loaded:!!window.__trackedDockModel,vehicle_model:window.__trackedDockModel?.name||'',simulation_only:true};
       const value=JSON.stringify(payload), now=performance.now();
@@ -2059,6 +2076,26 @@ SIM_012_CONTROL_BRIDGE = r"""
     if(event.origin!==location.origin||event.source!==window.parent)return;
     const msg=event.data;
     if(msg?.schema!==1||msg.sceneId!=='008'||msg.kind!=='simulation-control')return;
+    if(msg.command==='plan' && install()){
+      const {plan,offset,token,locked,assets}=msg;
+      const sorties=plan.missions.map(m=>({...m,end_s:m.start_time_s+m.estimated_duration_s,
+        waypoints:m.waypoints.map(w=>{
+          const x=w.x_m+offset[0],y=w.y_m+offset[1];
+          return {x,y,z:terrainAt(x,y)+w.z_m,t:w.timestamp_s};
+        })}));
+      const tasks=assets.map(a=>({task_id:'COVER-'+a.asset_id,asset_ids:[a.asset_id],type:'routine_coverage'}));
+      const history=sorties.flatMap(s=>s.task_ids.map(task_id=>({task_id,asset_ids:s.asset_ids,
+        captured_s:s.end_s,accepted:true,mission_id:s.mission_id})));
+      for(const task_id of plan.completed_task_ids||[]) history.push({task_id,captured_s:0,accepted:true,
+        asset_ids:tasks.find(t=>t.task_id===task_id)?.asset_ids||[]});
+      CASES.online={...CASES.baseline,case_id:'online',plan_token:token,sorties,tasks,history,
+        metrics:plan.metrics,events:[],task_splits:[],vehicles:[],vehicle_ids:[],ground_tasks:[],
+        mobile_uavs:[...new Set(sorties.map(s=>s.uav_id))],
+        case_banner:'南区在线计划 V'+plan.plan_version+' · 固定基地无人机仿真 · 完成按模拟架次结束计'};
+      pausedByParent=locked;
+      loadCase('online',msg.timestamp_s||0);
+      if(!locked && sorties.length)play();
+    }
     if(msg.command==='pause'){install();pausedByParent=true;pauseAt(msg.timestamp_s??current)}
     if(msg.command==='resume'){install();pausedByParent=false;play()}
     if(msg.command==='seek'){install();pauseAt(msg.timestamp_s??0)}
@@ -2267,7 +2304,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
-    server_version = "PVOMDemo/4.9"
+    server_version = "PVOMDemo/4.9.1"
 
     def log_message(self, fmt, *args):
         return
@@ -2622,6 +2659,8 @@ class Handler(BaseHTTPRequestHandler):
                                 return self._json({"code":0,"data":{"status":"preview","evidence_snapshot_sha256":context_hash,"context_preview":context}})
                             origin = self.headers.get("Origin") or ("https://" + self.headers.get("Host", ""))
                             app_url = tokendance.app_url_for_origin(origin)
+                            if payload.get("evidence_snapshot_sha256") != context_hash:
+                                return self._json({"code":409,"message":"诊断证据已变化，请重新预览确认"},409)
                             result = service.chat({"model":payload.get("model",tokendance.DEFAULT_MODEL),"messages":messages,
                                 "temperature":payload.get("temperature",0.2),"stream":False,"request_id":payload.get("request_id")},
                                 app_url=app_url,evidence_snapshot_sha256=context_hash,evidence_kind=context["kind"])
@@ -2675,8 +2714,12 @@ class Handler(BaseHTTPRequestHandler):
                             self.audit("evidence_dataset_import", f"replay {result.get('dataset_id')} split={result.get('split')}")
                             return self._json({"code": 0, "data": result})
                         if action == "evaluate-pilot":
-                            result = evidence_datasets.evaluate_dataset(
-                                payload.get("dataset_id", ""), split=payload.get("split", "test"))
+                            ids = payload.get("dataset_ids")
+                            if isinstance(ids, list) and ids:
+                                result = evidence_datasets.compare_datasets(ids, split=payload.get("split", "test"))
+                            else:
+                                result = evidence_datasets.evaluate_dataset(
+                                    payload.get("dataset_id", ""), split=payload.get("split", "test"))
                             self.audit("evidence_dataset_import", f"evaluate {result.get('dataset_id')} split={result.get('split')}")
                             return self._json({"code": 0, "data": result})
                         return self._json({"code": 404, "message": "接口不存在"}, 404)
@@ -2702,13 +2745,19 @@ class Handler(BaseHTTPRequestHandler):
                     payload["session_id"] = session_id
                     try:
                         service = south_simulation_service()
+                        if action in ("poll", "cancel"):
+                            result = service.poll_job(payload, cancel=action == "cancel")
+                            if "plan" in result:
+                                self.audit("south_sim_event", f"session={session_id} revision={result['revision']}")
+                            return self._json(result)
                         if action == "event":
                             # UI command name is low_battery; engine event name is energy_shortage.
                             if payload.get("type") == "low_battery":
                                 payload["type"] = "energy_shortage"
+                            if payload.get("background") is True and payload["type"] == "road_closure":
+                                return self._json(service.start_job(payload), 202)
                             result = service.event(payload)
                             self.audit("south_sim_event", f"session={session_id} type={payload.get('type')} revision={result.get('revision')}")
-                            result["controls_paused"] = bool(result.get("plan", {}).get("safe_degradation", {}).get("active"))
                             return self._json(result)
                         if action == "coverage":
                             result = service.coverage(payload)
@@ -2870,7 +2919,7 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/sim/trigger":
                     data, duplicated = trigger_scenario(
                         payload.get("scenario", "fuse"),
-                        payload.get("eventId", ""),
+                        payload.get("eventId", ""), payload.get("profile","sand"),
                     )
                     self.audit("trigger", f"{payload.get('scenario', 'fuse')} duplicate={duplicated}")
                     self._json({"code": 0, "data": data, "idempotent": duplicated})
@@ -3040,7 +3089,9 @@ def main():
         ADMIN=ROLES["admin"]=secrets.token_urlsafe(12)
         print("局域网临时账号 admin，密码",ADMIN)
     admin.sync_env_accounts(ROLES)
-    port = find_port(host)
+    port = int(os.environ.get("PVOM_TEST_PORT", "0")) if host == "127.0.0.1" else 0
+    if not port:
+        port = find_port(host)
     display_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
     url = f"http://{display_host}:{port}"
     print("=" * 64)

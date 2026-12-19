@@ -160,6 +160,41 @@ class SimConsoleEntryTest(unittest.TestCase):
         self.assertEqual(reshoot["coverage"]["observation_count"], 1)
         self.assertEqual(reshoot["reshoot"]["source"], "simulated_reshoot_footprint")
 
+    def test_observation_union_and_atomic_failure(self):
+        _, state = self._post("/api/sim/online-south/session", {"strategy":"S2"})
+        prefix = "/api/sim/online-south/session/" + state["session_id"]
+        asset = state["assets"][0]
+        payload = dict(revision=state["revision"], asset_id=asset["asset_id"])
+        points = [dict(x_m=x, y_m=y, z_m=20) for x,y in asset["polygon_xy_m"][:3]]
+        _, before = self._post(prefix+"/coverage", dict(**payload, observations=points))
+        self.assertEqual(before["coverage"]["observation_count"], 3)
+        payload.update(revision=before["revision"], task_id=before["coverage"]["re_shoot_tasks"][0]["task_id"])
+        self.assertEqual(self._post(prefix+"/reshoot", dict(**payload, altitude_m=-1))[0], 400)
+        _, after = self._post(prefix+"/reshoot", payload)
+        self.assertEqual(after["coverage"]["observation_count"], 4)
+        self.assertGreaterEqual(after["coverage"]["effective_observation_coverage"],
+                                before["coverage"]["effective_observation_coverage"])
+
+    def test_wind_hold_and_frozen_ids(self):
+        _, state = self._post("/api/sim/online-south/session", {"strategy":"S2"})
+        prefix = "/api/sim/online-south/session/" + state["session_id"]
+        ids = state["plan"]["missions"][0]["task_ids"]
+        _, event = self._post(prefix+"/event", dict(revision=1, type="wind_shift",
+            timestamp_s=6000, wind_speed_mps=18, completed_task_ids=ids))
+        self.assertTrue(event["controls_paused"])
+        self.assertTrue(s.south_simulation_service().get()["controls_paused"])
+        self.assertEqual(event["event"]["frozen_task_ids"], ids)
+        self.assertFalse(set(ids).intersection(event["plan"]["remaining_task_ids"]))
+
+    def test_cancel_plan_preserves_revision(self):
+        _, state = self._post("/api/sim/online-south/session", {"strategy":"S2"})
+        prefix = "/api/sim/online-south/session/" + state["session_id"]
+        status, job = self._post(prefix+"/event", dict(revision=1, type="road_closure",
+            timestamp_s=25, background=True))
+        self.assertEqual(status, 202)
+        self.assertTrue(self._post(prefix+"/cancel", job)[1]["cancelled"])
+        self.assertEqual(s.south_simulation_service().get()["revision"], 1)
+
     def test_012_online_session_rejects_stale_revision(self):
         _, created = self._post("/api/sim/online-south/session", {"strategy": "S2"})
         status, payload = self._post(

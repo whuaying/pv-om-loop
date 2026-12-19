@@ -48,6 +48,13 @@
           <el-input v-model="question" class="td-input" maxlength="500" aria-label="补充研判问题" placeholder="补充研判问题（可选）" :disabled="busy || awaitingPayment" @input="clearPreview" />
           <el-button type="warning" :loading="busy" :disabled="awaitingPayment" @click="prepareReview">生成证据预览</el-button>
         </div>
+        <details v-if="historyRows.length && status?.authorized">
+          <summary>本标签页研判历史（最近 8 条）</summary>
+          <details v-for="(row,i) in historyRows" :key="i">
+            <summary>{{ row.model }} · {{ row.evidence_snapshot_sha256?.slice(0,12) }}</summary>
+            <p>{{ row.content }}</p>
+          </details>
+        </details>
         <section v-if="preview" class="td-box">
           <b>待发送证据摘要</b>
           <p class="pv-note">{{ preview.context_preview?.alarm?.title || '当前无活动告警' }} · {{ preview.context_preview?.areas?.join('、') || '范围未确定' }}</p>
@@ -110,7 +117,7 @@
 </template>
 
 <script setup>
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { errorMessage, get, post } from '@/utils/request'
 import useUserStore from '@/store/modules/user'
 
@@ -131,6 +138,14 @@ const confirmed = ref(false)
 const result = ref(null)
 const amount = ref(10)
 const payment = ref(null)
+const storageKey = 'pvom-review:' + user.id
+const historyRows = ref(JSON.parse(sessionStorage.getItem(storageKey) || '[]'))
+watch(result, row => {
+  if (row?.status === 'completed') {
+    historyRows.value = [row, ...historyRows.value].slice(0, 8)
+    sessionStorage.setItem(storageKey, JSON.stringify(historyRows.value))
+  }
+})
 const paymentStatus = ref('')
 const checkingPayment = ref(false)
 const busy = ref(false)
@@ -187,6 +202,7 @@ async function runAction(action) {
   } catch (error) {
     messageType.value = 'warning'
     message.value = errorMessage(error)
+    if (message.value.includes("重新预览")) clearPreview()
   } finally {
     busy.value = false
   }
@@ -270,6 +286,9 @@ function forgetKey() {
     redeemCode.value = ''
     redeemReceipt.value = ''
     pricingMessage.value = ''
+    sessionStorage.removeItem(storageKey)
+    sessionStorage.removeItem(storageKey + ':pending')
+    historyRows.value = []
     status.value = { ...status.value, authorized: false }
   })
 }
@@ -303,6 +322,7 @@ function runReview() {
   return runAction(async () => {
     result.value = await post('/api/tokendance/chat', {
       kind: kind.value, question: question.value, confirm_context: true,
+      evidence_snapshot_sha256: preview.value.evidence_snapshot_sha256,
     })
     clearPreview()
     if (result.value.status === 'completed') await loadPricing()
@@ -376,12 +396,29 @@ function stopPolling() {
   closeDemo()
 }
 
+watch([result, payment, paymentStatus], () => {
+  if (awaitingPayment.value) {
+    sessionStorage.setItem(storageKey + ':pending', JSON.stringify({
+      id: result.value.request_id, session: payment.value?.payment_session_id, state: paymentStatus.value,
+    }))
+  } else sessionStorage.removeItem(storageKey + ':pending')
+})
 onMounted(() => runAction(async () => {
   await loadStatus()
+  const saved = JSON.parse(sessionStorage.getItem(storageKey + ':pending') || 'null')
+  if (saved && status.value.pending_requests?.some(row => row.request_id === saved.id)) {
+    result.value = { status: 'payment_required', request_id: saved.id }
+    if (saved.session) {
+      payment.value = { payment_session_id: saved.session }
+      paymentStatus.value = saved.state
+      schedulePaymentCheck()
+    }
+  }
   if (status.value.authorized && canReview.value) await loadPricing()
 }))
 onActivated(() => {
   active = true
+  if (status.value) runAction(loadStatus)
   if (paymentStatus.value === 'pending') schedulePaymentCheck()
 })
 onDeactivated(stopPolling)

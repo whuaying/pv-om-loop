@@ -316,8 +316,8 @@ const useStationStore = defineStore('station', {
     },
 
     /* ---------- 写操作 ---------- */
-    async trigger(kind) {
-      return this.run(post('/api/sim/trigger', { scenario: kind }), kind === 'fuse' ? '已注入组串断路异常' : '已注入积灰异常')
+    async trigger(kind, profile = 'sand') {
+      return this.run(post('/api/sim/trigger', { scenario: kind, profile }), kind === 'fuse' ? '已注入组串断路异常' : '已注入积灰异常')
     },
     async injectWeather(kind, hours = 2) {
       const labels = { sandstorm: '沙尘暴', gale: '大风', rain: '降水', heatwave: '高温热浪', coldwave: '寒潮降温' }

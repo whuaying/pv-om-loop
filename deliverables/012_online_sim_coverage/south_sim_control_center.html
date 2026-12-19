@@ -40,6 +40,7 @@ main{height:calc(100vh - 68px);min-height:500px;display:grid;grid-template-colum
         <div id="roadFields" class="controls"><label>封闭区域多边形（ENU 米，JSON）<textarea id="roadPolygon">[[10,10],[35,10],[35,35],[10,35]]</textarea></label><p class="mini">坐标原点与图层边界见场景假设；封路事件只影响仿真重规划。</p></div>
         <div id="batteryFields" class="controls" hidden><label>无人机<select id="batteryUav"><option value="UAV-01">UAV-01</option></select></label><label>剩余电量 Wh<input id="remainingWh" type="number" min="0" max="1000" value="100"></label></div>
         <button id="applyEvent" class="warn" disabled>应用事件并重规划</button>
+        <button id="cancelJob" hidden>取消重规划</button>
       </div>
     </div>
     <div class="section" aria-labelledby="planHeading"><h2 id="planHeading">计划变更</h2><div id="eventReason" class="mini">尚无事件</div><div class="grid" style="margin:8px 0"><div class="metric"><b id="oldVersion">—</b><small>旧计划版本</small></div><div class="metric"><b id="newVersion">—</b><small>新计划版本</small></div></div><div id="frozenTasks" class="mini">冻结完成任务：—</div><div id="degradation" style="margin-top:8px"></div><details style="margin-top:9px"><summary>旧计划 / 新计划详情</summary><h3>旧计划</h3><pre id="oldPlan" class="planbox">—</pre><h3>新计划</h3><pre id="newPlan" class="planbox">—</pre></details></div>
@@ -61,41 +62,61 @@ main{height:calc(100vh - 68px);min-height:500px;display:grid;grid-template-colum
   const version=p=>p?.plan_version??p?.version??p?.planVersion??'—';
   const planSnapshot=p=>JSON.stringify(p??null,null,2);
   async function request(path,body,method='POST'){
-    const response=await fetch(API+path,{method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
+    const response=await fetch(API+path,{signal:AbortSignal.timeout(25000),method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
     let payload={};try{payload=await response.json()}catch{}
-    if(!response.ok)throw Error(payload.error||payload.message||`HTTP ${response.status}`);
+    if(!response.ok)throw Error(payload.detail||payload.error||payload.message||`HTTP ${response.status}`);
     return payload;
   }
   function sessionId(data){return data.session_id||data.sessionId||data.session?.session_id||data.session?.id||null}
   function showSession(data){
-    state.snapshot=data;
+    if(data.assets){
+      state.snapshot=data;
+      state.byAsset=data.coverage||{};
+      state.paused=false;
+      state.telemetry=null;
+    }
     const id=sessionId(data);if(id)state.sessionId=id;
     if(Number.isFinite(Number(data.revision)))state.revision=Number(data.revision);
     const plan=data.plan||data.new_plan||data.current_plan||data.session?.plan||null;
     if(plan){state.plan=plan;byId('newPlan').textContent=planSnapshot(plan);byId('newVersion').textContent=version(plan)}
     const old=data.old_plan||data.previous_plan||data.initial_plan||data.plan_history?.at?.(-2);
     if(old){byId('oldPlan').textContent=planSnapshot(old);byId('oldVersion').textContent=version(old)}
+    data.safe_degradation ||= plan?.safe_degradation;
     const hold=data.controls_paused===true||data.safe_degradation?.active||((data.safety_hold_uav_ids||[]).length>0);
-    if(hold){state.paused=true;pauseFrame(true);byId('pausedNotice').hidden=false;byId('resumeFrame').disabled=true;byId('degradation').innerHTML=`<div class="dangerbox">安全降级：${esc(data.safe_degradation?.reason||'低电量安全保持')} · ${esc(data.safe_degradation?.action||'已暂停回放并等待人工复核')}</div>`}
+    if(hold){byId('reshoot').disabled=true;state.paused=true;pauseFrame(true);byId('pausedNotice').hidden=false;byId('resumeFrame').disabled=true;byId('degradation').innerHTML=`<div class="dangerbox">安全降级：${esc(data.safe_degradation?.reason||'低电量安全保持')} · ${esc(data.safe_degradation?.action||'已暂停回放并等待人工复核')}</div>`}
     else if(data.safe_degradation){byId('degradation').textContent='本次重规划未触发安全降级'}
-    const event=data.event||data.events?.at?.(-1)?.input||data.events?.at?.(-1)?.event||data.events?.at?.(-1);
+    const event=data.event?.input||data.event||data.events?.at?.(-1)?.input||data.events?.at?.(-1)?.event||data.events?.at?.(-1);
     if(data.event_diff||data.event_reason||data.change_reason||event)byId('eventReason').textContent=`变更原因：${data.event_diff?.change_reason||event?.type||data.event_reason||data.change_reason||'会话初始化'} · ${event?.timestamp_s!=null?`仿真时刻 ${Number(event.timestamp_s).toFixed(1)} s`:'重规划'}`;
     const frozen=data.frozen_history||data.frozen_missions||plan?.completed_missions||[];
-    const ids=data.event_diff?.frozen_task_ids||plan?.completed_task_ids||frozen.flatMap(m=>m.task_ids||[]);
+    const ids=data.event?.frozen_task_ids||data.event_diff?.frozen_task_ids||plan?.completed_task_ids||frozen.flatMap(m=>m.task_ids||[]);
     byId('frozenTasks').textContent='冻结完成任务：'+(ids.length?ids.join(', '):'—');
     const uavs=Array.from(new Set([...(plan?.uav_metrics?.map(u=>u.uav_id)||[]),...(plan?.missions||[]).map(m=>m.uav_id).filter(Boolean)]));
     if(uavs.length)byId('batteryUav').innerHTML=uavs.map(id=>`<option value="${esc(id)}">${esc(id)}</option>`).join('');
+    if(plan){
+      state.token=state.sessionId+'-'+state.revision;
+      state.telemetry=null;
+      state.packet={schema:1,sceneId:'008',kind:'simulation-control',command:'plan',plan,
+        locked:state.paused,token:state.token,assets:state.snapshot.assets,
+        timestamp_s:event?.timestamp_s||0,offset:state.snapshot.assumptions.source_origin_xy_m};
+      sendPlan();
+    }
     const assets=data.assets||[];const select=byId('assetSelect');
-    if(assets.length){select.innerHTML=assets.map(a=>`<option value="${esc(a.asset_id)}">${esc(a.asset_id)} · ${esc(a.boundary_status||'边界状态未知')}</option>`).join('');select.disabled=false;select.onchange=()=>showCoverage((data.coverage||{})[select.value]);if(data.coverage?.[select.value])showCoverage(data.coverage[select.value]);byId('assetBoundary').textContent=`${select.value} · ${assets.find(a=>a.asset_id===select.value)?.boundary_status||'状态未知'} · 数据来源 ${assets.find(a=>a.asset_id===select.value)?.source_kind||'未知'}`}
+    if(assets.length){select.innerHTML=assets.map(a=>`<option value="${esc(a.asset_id)}">${esc(a.asset_id)} · ${esc(a.boundary_status||'边界状态未知')}</option>`).join('');select.disabled=false;select.onchange=()=>{byId('observations').value='[]';byId('assetBoundary').textContent=`${select.value} · ${assets.find(a=>a.asset_id===select.value)?.boundary_status||'状态未知'} · 数据来源 ${assets.find(a=>a.asset_id===select.value)?.source_kind||'未知'}`;showCoverage(state.byAsset[select.value])};select.onchange()}
     byId('applyEvent').disabled=!state.sessionId||state.paused;
     byId('calcCoverage').disabled=!state.sessionId||select.disabled;apiStatus(`会话 ${state.sessionId||'已连接'} · 修订 ${state.revision} · 计划版本 ${plan?version(plan):'—'}`);
   }
+  function sendPlan(){
+    if(state.packet) frame.contentWindow.postMessage(state.packet,location.origin);
+  }
+  frame.addEventListener('load',sendPlan);
   function controlFrame(command,timestamp_s){
     if(!frame.contentWindow)return false;
     frame.contentWindow.postMessage({schema:1,sceneId:'008',kind:'simulation-control',command,timestamp_s},location.origin);return true;
   }
   function pauseFrame(lock=false){state.paused=lock||state.paused;return controlFrame('pause')}
   function showCoverage(result){
+    state.coverage=result||null;
+    if(result)state.byAsset[result.asset_id]=result;
     if(!result){byId('targetArea').textContent=byId('effectiveArea').textContent=byId('missedArea').textContent=byId('coverageRate').textContent='—';byId('coverageSummary').textContent='该方阵尚无覆盖计算';byId('reshootSummary').textContent='';byId('reshoot').disabled=true;return}
     state.coverage=result;
     const ratio=Number(result.effective_observation_coverage??result.effective_coverage??0);
@@ -129,13 +150,35 @@ main{height:calc(100vh - 68px);min-height:500px;display:grid;grid-template-colum
     const type=byId('eventType').value;
     try{
       const body=type==='road_closure'?{revision:state.revision,type:'road_closure',zone:{type:'polygon',polygon_xy_m:json('roadPolygon')}}:{revision:state.revision,type:'low_battery',uav_id:byId('batteryUav').value,remaining_energy_wh:Number(byId('remainingWh').value)};
-      byId('applyEvent').disabled=true;const data=await request(`/session/${encodeURIComponent(state.sessionId)}/event`,body);showSession(data);
+      if(!state.telemetry)throw Error('等待场景确认当前计划');
+      body.timestamp_s=Math.max(state.telemetry.time_s,state.packet.timestamp_s);
+      body.completed_task_ids=state.telemetry.completed_task_ids;
+      controlFrame('pause');
+      for(const id of ['applyEvent','resetSession','calcCoverage','reshoot','resumeFrame'])byId(id).disabled=true;
+      const prefix='/session/'+encodeURIComponent(state.sessionId)+'/';
+      let data=await request(prefix+'event',{...body,background:true});
+      let cancel=false;
+      byId('cancelJob').onclick=()=>{cancel=true};
+      while(data.pending){
+        byId('cancelJob').hidden=false;
+        apiStatus('正在重新规划，回放已暂停');
+        await new Promise(resolve=>setTimeout(resolve,200));
+        data=await request(prefix+(cancel?'cancel':'poll'),{job:data.job});
+      }
+      if(data.cancelled){apiStatus('已取消，保留原计划');return}
+      showSession(data);
       if(type==='low_battery'&&data.controls_paused){state.paused=true;controlFrame('pause',data.event?.timestamp_s);byId('pausedNotice').hidden=false;byId('resumeFrame').disabled=true;byId('applyEvent').disabled=true}
     }catch(error){apiStatus(`事件失败：${error.message}`,true);byId('applyEvent').disabled=false}
+    finally{
+      byId('cancelJob').hidden=true;
+      byId('resetSession').disabled=byId('calcCoverage').disabled=false;
+      byId('applyEvent').disabled=byId('resumeFrame').disabled=state.paused;
+      byId('reshoot').disabled=state.paused||!state.coverage?.re_shoot_tasks?.length;
+    }
   };
   byId('calcCoverage').onclick=async()=>{
     if(!state.sessionId)return;
-    try{const result=await request(`/session/${encodeURIComponent(state.sessionId)}/coverage`,{revision:state.revision,asset_id:byId('assetSelect').value,observations:json('observations')});state.revision=Number(result.revision??state.revision);showCoverage(result.coverage||result);byId('reshoot').disabled=!(result.coverage?.re_shoot_tasks||[]).length;apiStatus('覆盖计算完成 · 数据来自服务端场景图层')}
+    try{const result=await request(`/session/${encodeURIComponent(state.sessionId)}/coverage`,{revision:state.revision,asset_id:byId('assetSelect').value,observations:json('observations')});state.revision=Number(result.revision??state.revision);showCoverage(result.coverage||result);apiStatus('覆盖计算完成 · 数据来自服务端场景图层')}
     catch(error){apiStatus(`覆盖计算失败：${error.message}`,true)}
   };
   byId('reshoot').onclick=async()=>{
@@ -149,7 +192,9 @@ main{height:calc(100vh - 68px);min-height:500px;display:grid;grid-template-colum
   addEventListener('message',event=>{
     if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
     const msg=event.data;if(msg?.schema!==1||msg.sceneId!=='008'||msg.kind!=='telemetry'||msg.data?.simulation_only!==true)return;
-     const s=msg.data;connection.textContent=state.paused?'安全暂停':s.playing?'仿真运行中':'仿真已连接';connection.classList.remove('lost');
+     const s=msg.data;
+     if(state.token && s.plan_token!==state.token)return;
+     state.telemetry=s;connection.textContent=state.paused?'安全暂停':s.playing?'仿真运行中':'仿真已连接';connection.classList.remove('lost');
     byId('clock').textContent=s.clock||'--:--';
     byId('cars').textContent=(s.vehicles||[]).filter(v=>v.state!=='未派车').length;
     byId('airborne').textContent=Number(s.airborne_count)||0;

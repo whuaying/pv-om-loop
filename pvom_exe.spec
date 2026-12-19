@@ -2,7 +2,7 @@
 """PyInstaller 单文件 exe 打包配置。
 
 构建：python -m PyInstaller --noconfirm --clean pvom_exe.spec
-产物：dist/PVOM-Demo-V4.9.exe
+产物：dist/PVOM-Demo-V4.9.1.exe
 
 打包策略：
 - 业务 Python 源码（backend/teamkit/pv_inspection_sim）以原始文件形式随包解出，不编进 PYZ。
@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(SPECPATH).resolve()
 
 BACKEND_MODULES = [
-    "admin", "air_quality", "asset_book", "cdse", "cn_services", "cog_reader",
+    "evidence_datasets", "admin", "air_quality", "asset_book", "cdse", "cn_services", "cog_reader",
     "command_center", "decision", "fusion", "history", "local_env", "operations",
     "pilot", "planner_store", "power_baseline", "reference_data", "rehearsal",
     "remote_sensing", "reset_client", "role_demo", "server", "weather", "tokendance",
@@ -65,7 +65,7 @@ datas += [
     (str(ROOT / "data" / "remote" / "ndvi-latest.json"), "data/remote"),
 ]
 
-excludes = BACKEND_MODULES + ["teamkit", "pv_inspection_sim", "tkinter", "unittest", "pydoc",
+excludes = BACKEND_MODULES + ["torch", "torchvision", "tensorflow", "pandas", "matplotlib", "teamkit", "pv_inspection_sim", "tkinter", "unittest", "pydoc",
                               "doctest", "distutils", "setuptools", "pip"]
 
 
@@ -96,7 +96,8 @@ app_sources = [p for p in app_sources if "test_" not in Path(p).name and not Pat
 hiddenimports = []
 for name in sorted(scan_imports(app_sources)):
     root = name.split(".")[0]
-    if root in excludes or root in ("__future__",):
+    # teamkit tools use sibling imports. Their Python sources are in datas.
+    if root in excludes or root in ("__future__", "mock", "terrain", "scene", "gis"):
         continue
     hiddenimports.append(name)
 hiddenimports += ["keyring.backends.Windows", "keyring.backends.fail", "keyring.backends.null"]
@@ -120,7 +121,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="PVOM-Demo-V4.9",
+    name="PVOM-Demo-V4.9.1",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

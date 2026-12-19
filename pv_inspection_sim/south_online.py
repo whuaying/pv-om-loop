@@ -6,6 +6,7 @@ hardware and does not treat a planned path as an observed image footprint.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import copy
 import json
 import math
@@ -132,6 +133,7 @@ class SouthOnlineService:
             if strategy not in ("S2", "S4"):
                 raise ValueError("strategy must be S2 or S4")
             sim = OnlineSimulation(copy.deepcopy(self.scenario), strategy)
+            sim.scenario["_planning_deadline"] = time.monotonic() + 10
             initial = sim.start("SOUTH-ONLINE-V1")
             self.state = {"schema": 1, "session_id": uuid.uuid4().hex,
                           "revision": 1, "created_at_s": time.time(),
@@ -146,7 +148,15 @@ class SouthOnlineService:
             self._save()
             return self.snapshot()
 
+    def paused(self):
+        return bool(self.state["safety_hold_uav_ids"] or
+                    (self.state["plan"].get("safe_degradation") or {}).get("active"))
+
     def snapshot(self):
+        with self.lock:
+            return self._snapshot()
+
+    def _snapshot(self):
         if not self.state:
             return {"exists": False, "simulation_only": True}
         return {"exists": True, "simulation_only": True, "session_id": self.state["session_id"],
@@ -159,7 +169,7 @@ class SouthOnlineService:
                 "observations": copy.deepcopy(self.state["observations"]),
                 "safety_hold_uav_ids": list(self.state["safety_hold_uav_ids"]),
                 "safe_degradation": copy.deepcopy(self.state["plan"].get("safe_degradation")),
-                "controls_paused": bool(self.state["safety_hold_uav_ids"]),
+                "controls_paused": self.paused(),
                 "assets": [{"asset_id": aid, "polygon_xy_m": area_polygon(asset),
                             "target_area_m2": polygon_area(area_polygon(asset)),
                             "boundary_status": asset.get("verification", "unverified"),
@@ -210,13 +220,29 @@ class SouthOnlineService:
                          "completed_task_ids": list(payload.get("completed_task_ids", []))}
             else:
                 raise ValueError("supported events: road_closure, energy_shortage, wind_shift")
-            sim = OnlineSimulation(copy.deepcopy(self.state["scenario"]), self.state["strategy"])
-            sim.start(self.state["plan_history"][0]["plan_id"])
-            for previous in self.state["events"]:
-                sim.apply_event(previous["input"])
+            scenario = copy.deepcopy(self.state["scenario"])
+            scenario["_planning_deadline"] = time.monotonic() + 5
+            sim = OnlineSimulation(scenario, self.state["strategy"])
             previous_plan = copy.deepcopy(self.state["plan"])
-            # Preserve the exact canonical event by advancing from replayed state.
-            result = sim.apply_event(event)
+            sim.plan = previous_plan
+            sim.completed_task_ids = previous_plan.get("completed_task_ids", [])
+            sim.frozen_missions = copy.deepcopy(previous_plan.get("frozen_history", []))
+            if self.state["events"]:
+                sim.clock.advance_to(self.state["events"][-1]["input"]["timestamp_s"])
+            try:
+                result = sim.apply_event(event)
+            except TimeoutError as exc:
+                raise ValueError("重规划超时，保留原计划，请暂停并复核") from exc
+            scenario.pop("_planning_deadline")
+            if event_type == "road_closure":
+                scenario["no_fly_zones"].append(event["zone"])
+            elif event_type == "wind_shift":
+                scenario["weather"]["wind_speed_mps"] = event["wind_speed_mps"]
+            else:
+                for uav in scenario["uavs"]:
+                    if uav["uav_id"] == event["uav_id"]:
+                        uav["battery_wh"] = event["remaining_energy_wh"]
+            self.state["scenario"] = scenario
             hold = set(self.state.get("safety_hold_uav_ids", []))
             if event_type == "energy_shortage" and float(event["remaining_energy_wh"]) < 256:
                 hold.add(event["uav_id"])
@@ -233,7 +259,7 @@ class SouthOnlineService:
             self.state["plan_history"].append(result)
             self.state["revision"] += 1
             self._save()
-            return {"event": entry, "previous_plan": previous_plan, "plan": copy.deepcopy(result),
+            return {"controls_paused": self.paused(), "event": entry, "previous_plan": previous_plan, "plan": copy.deepcopy(result),
                     "revision": self.state["revision"], "simulation_only": True}
 
     @staticmethod
@@ -252,10 +278,16 @@ class SouthOnlineService:
             polygon = area_polygon(source)
             camera = CameraModel(**self.state["camera"])
             observations = copy.deepcopy(self.state["observations"].get(asset_id, []))
-            if payload.get("include_planned_waypoints"):
-                # Deliberately excluded from observed coverage unless the caller
-                # explicitly labels each pose as a simulated observation.
-                observations.extend(copy.deepcopy(payload.get("observations", [])))
+            incoming = payload.get("observations", [])
+            if not isinstance(incoming, list):
+                raise ValueError("observations must be a list")
+            for point in incoming:
+                if not isinstance(point, dict) or not all(key in point for key in ("x_m","y_m","z_m")):
+                    raise ValueError("invalid observation")
+                if point.get("source") == "planned" and not payload.get("include_planned_waypoints"):
+                    continue
+                if point not in observations:
+                    observations.append(copy.deepcopy(point))
             result = multiwaypoint_coverage(polygon, observations, camera,
                                             grid=int(payload.get("grid", 40)),
                                             occluded_fraction=float(payload.get("occluded_fraction", 0.0)))
@@ -276,9 +308,11 @@ class SouthOnlineService:
                            "observation_count": len(observations),
                            "planned_waypoints_counted_as_observations": bool(payload.get("include_planned_waypoints")),
                            "simulation_only": True})
-            self.state["coverage"][asset_id] = result
-            self.state["revision"] += 1
-            self._save()
+            updated = {**self.state, "revision": self.state["revision"] + 1,
+                       "coverage": {**self.state["coverage"], asset_id: result},
+                       "observations": {**self.state["observations"], asset_id: observations}}
+            self.persist.save_south_session(updated)
+            self.state = updated
             return {"coverage": result, "revision": self.state["revision"]}
 
     def reshoot(self, payload):
@@ -295,21 +329,16 @@ class SouthOnlineService:
                 raise ValueError("reshoot task is not in the current uncovered-region list")
             # A re-shoot adds a newly simulated camera footprint at the selected
             # uncovered-region centroid; it does not apply an arbitrary recovery %.
-            observations = self.state["observations"].setdefault(asset_id, [])
+            observations = list(self.state["observations"].get(asset_id, []))
             altitude = float(payload.get("altitude_m", 20.0))
             observations.append({"x_m": float(task["x_m"]), "y_m": float(task["y_m"]),
                                  "z_m": altitude, "yaw_deg": 0.0,
                                  "pitch_from_nadir_deg": 0.0, "roll_deg": 0.0,
                                  "observation_id": f"{task_id}-{len(observations) + 1}",
                                  "source": "simulated_reshoot_footprint", "simulation_only": True})
-            self.state["revision"] += 1
-            revision = self.state["revision"]
-            # Recalculate using the new revision token; this stores the post-shot
-            # coverage from the union of all prior and new footprints.
-            # coverage() requires the current revision; the observation append is
-            # itself the state change, so use the revision after that append.
             result = self.coverage({"session_id": self.state["session_id"],
-                                    "revision": revision, "asset_id": asset_id,
+                                    "revision": self.state["revision"], "asset_id": asset_id,
+                                    "observations": [observations[-1]],
                                     "grid": payload.get("grid", 40),
                                     "occluded_fraction": payload.get("occluded_fraction", 0.0)})
             return {"reshoot": copy.deepcopy(observations[-1]),
@@ -324,6 +353,43 @@ class PersistentSouthSimulationAPI:
         self.db = db
         self.layers = json.loads(__import__("pathlib").Path(layers_path).read_text(encoding="utf-8"))
         self._service = None
+        self.worker = ThreadPoolExecutor(max_workers=1)
+        self.pending = None
+
+    def start_job(self, payload):
+        # Run a private simulation. Only the polling request can commit a valid revision.
+        service = self._get_service()
+        service._require_session(payload)
+        if self.pending and not self.pending[2].done():
+            raise ValueError("已有重规划任务正在运行")
+        token = uuid.uuid4().hex
+        clone = copy.copy(service)
+        clone.state = copy.deepcopy(service.state)
+        clone.lock = __import__("threading").RLock()
+        clone._save = lambda: None
+        self.pending = (token, clone, self.worker.submit(clone.event, payload), payload)
+        return {"job": token, "pending": True}
+
+    def poll_job(self, payload, cancel=False):
+        if not self.pending or self.pending[0] != payload.get("job"):
+            raise ValueError("重规划任务已失效，请刷新")
+        token, clone, future, original = self.pending
+        if payload["session_id"] != original["session_id"]:
+            raise ValueError("session_id mismatch")
+        if cancel:
+            future.cancel()
+            self.pending = None
+            return {"cancelled": True}
+        if not future.done():
+            return {"job": token, "pending": True}
+        self.pending = None
+        result = future.result()
+        service = self._get_service()
+        with service.lock:
+            service._require_session(original)
+            self.db.save_south_session(clone.state)
+            service.state = clone.state
+        return result
 
     def _get_service(self):
         if self._service is None:

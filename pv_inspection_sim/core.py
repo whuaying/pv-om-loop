@@ -269,6 +269,8 @@ class Planner:
         _validate_scenario(scenario)
         if strategy not in ("S0", "S1", "S2", "S4"):
             raise ValueError("strategies supported: S0, S1, S2, S4")
+        self._paths = {}
+        self._deadline = scenario.get("_planning_deadline")
         self.s = scenario
         self.strategy = strategy
         self.assignment_hint=assignment_hint
@@ -326,24 +328,40 @@ class Planner:
         return False
 
     def _line_clear(self, a: tuple[float,float], b: tuple[float,float]) -> bool:
-        if self._segment_blocked(a,b): return False
-        d = _distance(a, b)
-        n = max(1, math.ceil(d / max(1.0, self.res / 3)))
-        for i in range(n + 1):
-            f = i / n
-            x, y = a[0] + f * (b[0]-a[0]), a[1] + f * (b[1]-a[1])
-            if x < 0 or y < 0 or x > self.w or y > self.h or self.blocked(x, y): return False
-        return True
+        # Rectangular domain is convex. Segment tests include edges and interiors.
+        return (all(0 <= x <= self.w and 0 <= y <= self.h for x,y in (a,b))
+                and not self._segment_blocked(a,b))
 
-    def astar(self, start: tuple[float,float], goal: tuple[float,float]) -> list[tuple[float,float]] | None:
+    def astar(self, start, goal):
+        if self._deadline and __import__("time").monotonic() > self._deadline:
+            raise TimeoutError("planning budget exhausted")
+        key = (tuple(start), tuple(goal))
+        if key not in self._paths:
+            self._paths[key] = self._route(start, goal)
+        path = self._paths[key]
+        return list(path) if path else None
+
+    def _route(self, start, goal):
         if self._line_clear(start, goal): return [start, goal]
+        # Try visible grid neighbours at the two ends before a full search.
+        if self._deadline:
+            for origin in (start, goal):
+                for dx,dy in ((1,0),(0,1),(-1,0),(0,-1)):
+                    pivot = origin[0]+dx*self.res*2, origin[1]+dy*self.res*2
+                    if self._line_clear(start,pivot) and self._line_clear(pivot,goal):
+                        return [start,pivot,goal]
         def cell(p): return (max(0,min(self.cols-1,round(p[0]/self.res))), max(0,min(self.rows-1,round(p[1]/self.res))))
         src, dst = cell(start), cell(goal)
         if self.blocked(*start) or self.blocked(*goal): return None
         directions = [(dx,dy,math.hypot(dx,dy)) for dx,dy in [(-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1)]]
         queue, came, cost = [(0.0, src)], {}, {src: 0.0}
+        closed = set()
         while queue:
+            if self._deadline and __import__("time").monotonic() > self._deadline:
+                raise TimeoutError("planning budget exhausted")
             _, cur = heapq.heappop(queue)
+            if cur in closed: continue
+            closed.add(cur)
             if cur == dst: break
             for dx,dy,step in directions:
                 nxt = cur[0]+dx,cur[1]+dy
@@ -370,6 +388,7 @@ class Planner:
         while i < len(pts)-1:
             j=len(pts)-1
             while j>i+1 and not self._line_clear(pts[i],pts[j]): j-=1
+            if not self._line_clear(pts[i], pts[j]): return None
             smooth.append(pts[j]); i=j
         return smooth
 
@@ -601,6 +620,12 @@ class Planner:
                 planned_return_distance=sum(_distance(back[i],back[i+1]) for i in range(len(back)-1))
                 all_xy.extend(back[1:])
                 start=max(schedule[u["uav_id"]],min(base_slots.get(base["base_id"],[math.inf])),float(task.get("release_time_s",0)))
+                if self._deadline:
+                    # Conservative horizontal lower bound before dense terrain sampling.
+                    metres = sum(max(0, _distance(a,b)-0.1) for a,b in zip(all_xy,all_xy[1:]))
+                    minimum_wh = metres / float(u["cruise_speed_mps"]) * float(u["cruise_power_w"]) / 3600
+                    if minimum_wh + float(u["reserve_wh"]) > float(u["battery_wh"]):
+                        continue
                 wp,flight_s,dist,climb=self._waypoints(all_xy,start,u,float(base["position_m"][2]),float(base["position_m"][2]))
                 if wp is None: continue
                 service=float(task.get("service_s",0)); duration=flight_s+service

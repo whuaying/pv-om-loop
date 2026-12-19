@@ -4,7 +4,12 @@
     <pv-page-header more-permission="sim:trigger" more-label="模拟样本" title="AI 缺陷诊断与组件定位" description="按可用证据初筛 · 模拟巡检与外部判读">
       <template #more>
         <el-button v-hasPermi="['sim:trigger']" type="warning" plain @click="station.trigger('fuse')">注入断路样本</el-button>
-        <el-button v-hasPermi="['sim:trigger']" @click="station.trigger('dust')">注入积灰样本</el-button>
+        <el-dropdown v-hasPermi="['sim:trigger']" @command="profile => station.trigger('dust', profile)">
+          <el-button>注入脏污仿真 ▾</el-button>
+          <template #dropdown><el-dropdown-menu>
+            <el-dropdown-item v-for="(label,key) in { sand:'沙尘沉积', local:'局部积灰', bird:'鸟粪', mud:'泥斑', shade:'局部遮阴', mixed:'积灰与断路复合' }" :key="key" :command="key">{{ label }}</el-dropdown-item>
+          </el-dropdown-menu></template>
+        </el-dropdown>
       </template>
     </pv-page-header>
 

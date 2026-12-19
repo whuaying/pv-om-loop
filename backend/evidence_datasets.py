@@ -5,6 +5,7 @@ Only manifests and derived evaluation summaries are designed to be shareable.
 """
 from __future__ import annotations
 
+import sys
 import csv
 import hashlib
 import io
@@ -26,8 +27,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY_PATH = ROOT / "backend" / "fixtures" / "evidence_dataset_registry.json"
-DEFAULT_RAW_ROOT = ROOT / "data" / "evidence-datasets"
-NORMALIZED_ROOT = ROOT / "data" / "normalized-evidence"
+DATA_ROOT = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else ROOT) / "data"
+DEFAULT_RAW_ROOT = DATA_ROOT / "evidence-datasets"
+NORMALIZED_ROOT = DATA_ROOT / "normalized-evidence"
 MAX_DOWNLOAD_BYTES = 2_000_000_000
 MAX_ROWS = 2_000_000
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
@@ -467,8 +469,8 @@ def _adapt_tecnalia(dataset, files):
             current = _number(_column(row, ("mpp_current", "mpp_current_a", "current_mpp", "imp", "i_mpp", "current_a", "i_mean", "i mean", "ipv")))
             voltage = _number(_column(row, ("mpp_voltage", "mpp_voltage_v", "voltage_mpp", "vmp", "v_mpp", "voltage_v", "v_mean", "v mean", "vpv")))
             power = _number(_column(row, ("mpp_power", "mpp_power_w", "p_mpp", "maximum_power", "power_w", "pmax", "p mppt")))
-            irradiance = _number(_column(row, ("poa_irradiance", "poa", "irradiance", "irradiance_w_m2", "ghi", "g poa", "gpoa", "poa w m2")))
-            temperature = _number(_column(row, ("module_temperature", "module_temp", "temperature_module", "pv_temperature", "t module", "tmod", "module temperature")))
+            irradiance = _number(_column(row, ("poa_irradiance_w_m2", "poa_irradiance", "poa", "irradiance", "irradiance_w_m2", "ghi", "g poa", "gpoa", "poa w m2")))
+            temperature = _number(_column(row, ("module_temperature_c", "module_temperature", "module_temp", "temperature_module", "pv_temperature", "t module", "tmod", "module temperature")))
             fault_label = _column(row, ("failure_mode", "fault_mode", "fault_label", "failure", "fault", "degradation_mode", "failure description", "failure type"))
             if not any(value is not None for value in (current, voltage, power, irradiance, temperature)):
                 continue
@@ -864,17 +866,24 @@ def evaluate_dataset(dataset_id, *, split="test", normalized_root=NORMALIZED_ROO
         if not usable:
             return {"dataset_id": dataset_id, "split": split, "status": "peer_baseline_required",
                     "sample_count": len(samples), "mapping_required": False,
+                    "usable_count": 0, "missing_count": len(samples), "usable_fraction": 0.0,
                     "message": "Mapped columns exist, but this split has no same-time other-device peer baseline; add synchronized peer channels or select a split with enough peers.",
                     "license": item["license"], "source_url": item["source_url"],
                     "dataset_limitations": item.get("limitations", [])}
-        samples = usable
         result = evaluate_pilot_samples(samples)
+        result.update(usable_count=len(usable), missing_count=len(samples)-len(usable),
+                      usable_fraction=len(usable)/len(samples))
     else:
         result = replay_samples(dataset_id, normalized_root=normalized_root, split=split)
     result["license"] = item["license"]
     result["source_url"] = item["source_url"]
     result["dataset_limitations"] = item.get("limitations", [])
     return result
+
+
+def compare_datasets(ids, split="test", normalized_root=NORMALIZED_ROOT):
+    return {key: evaluate_dataset(key, split=split, normalized_root=normalized_root)
+            for key in dict.fromkeys(ids)}
 
 
 def _finite_nonnegative(value):

@@ -35,6 +35,15 @@ class PvOmStateMachineTest(unittest.TestCase):
                 return verify
         self.fail("复飞任务未在预期次数内完成")
 
+    def test_soiling_profiles(self):
+        for profile in server.SOILING:
+            server.reset_state()
+            server.trigger_scenario("dust", profile=profile)
+            scenario = server.STATE["scenario"]
+            self.assertEqual(scenario["profile"], profile)
+            self.assertTrue(scenario["dust"])
+            self.assertEqual(scenario["fuse"], profile == "mixed")
+
     def test_current_rule_and_sample_restore(self):
         def change(**kwargs):
             return server.configure_assets(dict(revision=server.STATE["assetBook"]["revision"], **kwargs))
