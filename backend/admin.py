@@ -45,6 +45,7 @@ SCOPES = (
     ("assets.edit", "修改设备台账映射", ("admin", "local")),
     ("integration.failure", "模拟集成通道故障", ("admin", "local")),
     ("system.manage", "用户、公告、参数与操作日志", ("admin", "local")),
+    ("pilot.replay", "数据诊断回放与 AI 证据研判", ("admin", "operator", "local")),
 )
 ROLE_DESC = {
     "admin": "全部权限，包括平台账号、参数与演示数据重置。",
@@ -100,7 +101,8 @@ ACTION_TITLES = {
     "login": "登录", "logout": "退出", "password": "修改密码", "api_error": "接口异常",
     "simulation_error": "模拟线程异常", "webhook_unauthorized": "Webhook 鉴权失败",
     "weather_inject": "气象过程", "log_clear": "清空操作日志",
-    "reference_review": "官方资料复核", "planner_environment": "规划环境校验",
+    "reference_review": "官方资料复核",
+    "planner_environment": "规划环境校验",
     "planner_plan": "规划方案提交", "planner_replan": "规划方案重算", "planner_error": "规划接口异常",
 }
 ERROR_ACTIONS = {"api_error", "simulation_error", "webhook_unauthorized", "planner_error"}
@@ -517,12 +519,21 @@ def change_password(session, old_password, new_password, token=None):
 # =========================
 # 所有已登录角色都可调用的自助写接口，包括退出本人的当前会话。
 SELF_SERVICE_POST = ("/api/auth/logout", "/api/auth/password", "/api/v1/fusion/preview")
+PILOT_REPLAY_POST = (
+    "/api/tokendance/chat", "/api/tokendance/payment/session", "/api/tokendance/payment/status",
+    "/api/tokendance/chat/retry",
+)
+MANAGE_ONLY_POST = ("/api/tokendance/auth-url", "/api/tokendance/forget", "/api/tokendance/redeem")
 
 
 def can_write(role, path):
     """写接口的角色校验：viewer 只读；operator 不能重置演示、改台账、注入通道故障或管理平台。"""
     if path in SELF_SERVICE_POST:
         return True
+    if path in PILOT_REPLAY_POST:
+        return role in MANAGE_ROLES or (role == "operator" and "pilot:replay" in PERMISSIONS.get(role, []))
+    if path in MANAGE_ONLY_POST:
+        return role in MANAGE_ROLES
     if role in MANAGE_ROLES:
         return True
     if role == "viewer":

@@ -12,6 +12,9 @@ export default defineConfig(({ mode }) => {
     // 部署在域名根路径；生产构建由 backend/server.py 直接托管
     base: '/',
     plugins: createVitePlugins(),
+    define: {
+      __TOKENDANCE_APP_URL__: JSON.stringify(env.VITE_TOKENDANCE_APP_URL || '')
+    },
     resolve: {
       // https://cn.vitejs.dev/config/#resolve-alias
       alias: {

@@ -18,7 +18,7 @@ BACKEND_MODULES = [
     "admin", "air_quality", "asset_book", "cdse", "cn_services", "cog_reader",
     "command_center", "decision", "fusion", "history", "local_env", "operations",
     "pilot", "planner_store", "power_baseline", "reference_data", "rehearsal",
-    "remote_sensing", "reset_client", "role_demo", "server", "weather",
+    "remote_sensing", "reset_client", "role_demo", "server", "weather", "tokendance",
 ]
 
 
@@ -100,6 +100,7 @@ for name in sorted(scan_imports(app_sources)):
     if root in excludes or root in ("__future__",):
         continue
     hiddenimports.append(name)
+hiddenimports += ["keyring.backends.Windows", "keyring.backends.fail", "keyring.backends.null"]
 
 a = Analysis(
     ["pvom_exe.py"],

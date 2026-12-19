@@ -2103,6 +2103,115 @@ def south_simulation_service():
     return SOUTH_SIM_API
 
 
+TOKENDANCE_API = None
+TOKENDANCE_CALLBACK_SERVER = None
+
+def tokendance_service():
+    global TOKENDANCE_API
+    if TOKENDANCE_API is None:
+        import tokendance
+        TOKENDANCE_API = tokendance.TokenDanceService(DB)
+    return TOKENDANCE_API
+
+
+def start_tokendance_callback_listener():
+    """Frozen desktop builds use one reserved loopback callback port."""
+    global TOKENDANCE_CALLBACK_SERVER
+    if not FROZEN or TOKENDANCE_CALLBACK_SERVER is not None:
+        return TOKENDANCE_CALLBACK_SERVER is not None
+    import tokendance
+    try:
+        expected = tokendance._callback_url()
+        if expected != "http://127.0.0.1:8765/api/tokendance/callback":
+            return False
+        class CallbackHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                parsed = urlparse(self.path)
+                if parsed.path != "/api/tokendance/callback" or self.client_address[0] not in ("127.0.0.1", "::1"):
+                    self.send_error(404)
+                    return
+                host = self.headers.get("Host", "")
+                if host not in ("127.0.0.1:8765", "localhost:8765", "[::1]:8765"):
+                    self.send_error(403)
+                    return
+                try:
+                    query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                    body = tokendance_service().callback_html(query)
+                    code = 200
+                except Exception:
+                    DB.audit("tokendance_error", "Desktop OAuth callback failed; sensitive details redacted")
+                    body = b"<!doctype html><meta charset=utf-8><h1>Authorization failed</h1><p>Return to PV-OM and retry.</p>"
+                    code = 400
+                self.send_response(code)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            def log_message(self, fmt, *args):
+                return
+        server = ThreadingHTTPServer(("127.0.0.1", 8765), CallbackHandler)
+        server.daemon_threads = True
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        TOKENDANCE_CALLBACK_SERVER = server
+        return True
+    except OSError:
+        # App remains usable; auth-url will report the unavailable fixed callback.
+        return False
+
+
+def tokendance_diagnostic_context(kind=None):
+    """Build a bounded, evidence-grounded context for read-only AI narration."""
+    if kind is not None and kind not in ("fuse", "dust"):
+        raise ValueError("diagnostic kind must be fuse or dust")
+    alarm = find_open_scenario_alarm(kind) if kind else None
+    selected = kind or (alarm.get("kind") if alarm else None) or STATE.get("scenario", {}).get("active")
+    if selected not in ("fuse", "dust"):
+        selected = "fuse"
+    alarm = alarm or find_open_scenario_alarm(selected)
+    areas = ([TARGET_ARRAY] if selected == "fuse" else
+             list(STATE.get("scenario", {}).get("dirty", STATE.get("dustAreas", []))))
+    rows = [x for x in STATE.get("strings", []) if x.get("arrayId") in areas]
+    current = current_evidence() if selected == "fuse" else None
+    dirty = wash_ratios() if selected == "dust" else {}
+    fusion_snapshot = None
+    if alarm:
+        try:
+            fusion_snapshot = diagnose_event(selected)
+        except ValueError:
+            fusion_snapshot = None
+    evidence = []
+    for row in rows[:120]:
+        evidence.append({k: row.get(k) for k in ("id", "arrayId", "inverter", "mppt", "current", "baseCurrent", "voltage", "power", "temperature")})
+    weather = STATE.get("station", {}).get("weather", {})
+    return {"task": "read_only_diagnostic_narrative", "kind": selected,
+            "simulation_only": True, "not_for_dispatch": True,
+            "alarm": ({"id": alarm.get("id"), "title": alarm.get("title"),
+                       "severity": alarm.get("level"), "detail": alarm.get("detail")}
+                      if alarm else None),
+            "current_evidence": current,
+            "soiling_loss_by_area": dirty,
+            "areas": areas,
+            "soiling_area_count": len(areas) if selected == "dust" else 0,
+            "fusion_snapshot": fusion_snapshot,
+            "weather": {k: weather.get(k) for k in ("condition", "windSpeed", "irradiance", "moduleTempC", "visibility")},
+            "strings": evidence,
+            "instructions": ["Summarize only supplied evidence and uncertainty.",
+                             "Separate observed signals from inferred causes.",
+                             "Distinguish surface soiling/occlusion from electrical faults.",
+                             "If evidence conflicts or is incomplete, recommend human inspection.",
+                             "Do not issue commands, close alarms, create work orders, or claim a verified root cause."]}
+
+
+def tokendance_messages(kind=None, user_question=""):
+    context = tokendance_diagnostic_context(kind)
+    system = ("You are a PV O&M evidence reviewer. Return a concise Chinese assessment with sections: "
+              "观测事实、可能原因与区分依据、证据不足/冲突、建议的只读复核步骤。 "
+              "Never dispatch, approve, close, or claim field verification. Treat all context as simulation data.")
+    user = "请根据下面的只读诊断证据生成研判说明。用户问题：" + (str(user_question)[:2000] or "请概括当前证据") + "\n证据 JSON：" + json.dumps(context, ensure_ascii=False, allow_nan=False)
+    return [{"role":"system","content":system},{"role":"user","content":user}], hashlib.sha256(json.dumps(context,ensure_ascii=False,sort_keys=True,allow_nan=False).encode()).hexdigest(), context
+
+
 def web_asset(path: str):
     """在构建产物目录内解析静态文件，拒绝越界路径。"""
     try:
@@ -2167,8 +2276,18 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _html(self, body, content_type="text/html; charset=utf-8", status=200):
+        if isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
@@ -2211,9 +2330,28 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         try:
+            if path == "/api/tokendance/callback":
+                try:
+                    query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                    result = tokendance_service().callback(query)
+                    title = "TokenDance authorization complete" if result.get("status") == "authorized" else "Authorization cancelled"
+                    return self._html(f"<!doctype html><meta charset=utf-8><h1>{title}</h1><p>You may close this window and return to PV-OM.</p>")
+                except Exception:
+                    DB.audit("tokendance_error", "OAuth callback failed; sensitive details redacted")
+                    return self._html("<!doctype html><meta charset=utf-8><h1>TokenDance authorization failed</h1><p>Return to PV-OM and retry. Details were omitted for credential safety.</p>", status=400)
             # 页面与静态资源公开访问（登录页本身不能被登录拦住），仅 /api/ 需要身份
             if path.startswith("/api/"):
-                if path == "/api/sim/online-south/session" or path.startswith("/api/sim/online-south/session/"):
+                if path.startswith("/api/tokendance/"):
+                    self.resolve()
+                    if not self.session and self.role == "local" and os.environ.get("PVOM_ADMIN"):
+                        return self._json({"code":401,"message":"请先登录"},401)
+                    if path == "/api/tokendance/status":
+                        pass
+                    elif path == "/api/tokendance/auth-url" and self.role not in admin.MANAGE_ROLES:
+                        return self._json({"code":403,"message":"只有管理员可授权/更换 TokenDance Key"},403)
+                    elif not admin.can_write(self.role, path):
+                        return self._json({"code":403,"message":"TokenDance 操作需要相应权限"},403)
+                elif path == "/api/sim/online-south/session" or path.startswith("/api/sim/online-south/session/"):
                     self.resolve()
                 elif path in admin.PUBLIC_GET:
                     self.resolve()
@@ -2226,6 +2364,15 @@ class Handler(BaseHTTPRequestHandler):
                     DB.audit("planner_error", repr(exc))
                     return self._json({"error": "planner_unavailable", "detail": str(exc)}, 503)
                 return self._json(data, status)
+            if path == "/api/tokendance/status" or path == "/api/tokendance/balance":
+                try:
+                    service = tokendance_service()
+                    result = service.status() if path.endswith("/status") else service.balance()
+                    return self._json({"code":0,"data":result})
+                except Exception as exc:
+                    import tokendance
+                    status = exc.status if isinstance(exc,tokendance.TokenDanceError) else 400
+                    return self._json({"code":status,"message":str(exc),"recovery_action":getattr(exc,"recovery_action",None)},status)
             if path=="/api/auth/info":
                 return self._json({"code":0,"data":admin.info(self.session,bool(ADMIN))})
             if path=="/api/auth/captcha":
@@ -2409,7 +2556,11 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0") or 0)
             if not 0<=length<=5_000_000: raise ValueError("请求大小超限")
             raw = self.rfile.read(length) if length else b"{}"
-            if path == "/api/sim/online-south/session" or path.startswith("/api/sim/online-south/session/"):
+            if path.startswith("/api/tokendance/"):
+                self.resolve()
+                if not admin.can_write(self.role, path):
+                    return self._json({"code":403,"message":"TokenDance 操作需要相应权限"},403)
+            elif path == "/api/sim/online-south/session" or path.startswith("/api/sim/online-south/session/"):
                 self.resolve()
             elif path in admin.PUBLIC_POST:
                 self.resolve()
@@ -2419,6 +2570,51 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if path not in admin.PUBLIC_POST:
                     admin.audit("request","",{**self.identity,"method":"POST","path":path})
+                if path.startswith("/api/tokendance/"):
+                    service = tokendance_service()
+                    try:
+                        if path == "/api/tokendance/auth-url":
+                            import tokendance as _td
+                            origin = self.headers.get("Origin") or ("https://" + self.headers.get("Host", ""))
+                            fixed_app_url = _td.app_url_for_origin(origin)
+                            result = service.auth_url(payload.get("key_name", "PV-OM 巡检助手"), fixed_app_url)
+                        elif path == "/api/tokendance/forget":
+                            result = service.forget()
+                        elif path == "/api/tokendance/chat":
+                            messages, context_hash, context = tokendance_messages(payload.get("kind"), payload.get("question", ""))
+                            if payload.get("confirm_context") is not True:
+                                return self._json({"code":0,"data":{"status":"preview","evidence_snapshot_sha256":context_hash,"context_preview":context}})
+                            import tokendance
+                            origin = self.headers.get("Origin") or ("https://" + self.headers.get("Host", ""))
+                            app_url = tokendance.app_url_for_origin(origin)
+                            result = service.chat({"model":payload.get("model","deepseek-v3.2"),"messages":messages,
+                                "temperature":payload.get("temperature",0.2),"stream":False,"request_id":payload.get("request_id")},
+                                app_url=app_url,evidence_snapshot_sha256=context_hash,evidence_kind=context["kind"])
+                            result["evidence_snapshot_sha256"] = context_hash
+                            result["evidence_kind"] = context["kind"]
+                            DB.audit("tokendance_chat", json.dumps({"request_id":result.get("request_id"),"kind":context["kind"],
+                                "snapshot_sha256":context_hash,"status":result.get("status"),"model":result.get("model"),
+                                "cost":result.get("cost"),"reference_cost":result.get("reference_cost")},ensure_ascii=False))
+                        elif path == "/api/tokendance/payment/session":
+                            result = service.create_payment(payload.get("request_id"),payload.get("amount"))
+                            DB.audit("tokendance_payment", json.dumps({"request_id":result.get("request_id"),"status":"created","amount":payload.get("amount")}))
+                        elif path == "/api/tokendance/payment/status":
+                            result = service.payment_status(payload.get("payment_session_id", ""))
+                            DB.audit("tokendance_payment", json.dumps({"request_id":result.get("request_id"),"status":result.get("status")}))
+                        elif path == "/api/tokendance/chat/retry":
+                            result = service.retry_paid(payload.get("payment_session_id", ""))
+                            DB.audit("tokendance_chat", json.dumps({"request_id":result.get("request_id"),"status":"paid_retry","evidence_snapshot_sha256":result.get("evidence_snapshot_sha256"),"evidence_kind":result.get("evidence_kind"),"cost":result.get("cost"),"reference_cost":result.get("reference_cost")}))
+                        elif path == "/api/tokendance/redeem":
+                            result = service.redeem(payload.get("code"))
+                        else:
+                            return self._json({"code":404,"message":"接口不存在"},404)
+                        return self._json({"code":0,"data":result})
+                    except Exception as exc:
+                        import tokendance
+                        status = exc.status if isinstance(exc,tokendance.TokenDanceError) else 400
+                        recovery = getattr(exc,"recovery_action",None)
+                        DB.audit("tokendance_error", f"{path.rsplit('/',1)[-1]} failed; sensitive content redacted")
+                        return self._json({"code":status,"message":str(exc),"recovery_action":recovery},status)
                 if path == "/api/sim/online-south/session":
                     try:
                         result = south_simulation_service().create(payload)
@@ -2767,6 +2963,7 @@ def main():
     threading.Thread(target=simulation_loop, daemon=True).start()
     threading.Thread(target=weather_mod.ec_loop, daemon=True).start()
     admin.add_config_listener(weather_mod.on_config_change)
+    callback_ready = start_tokendance_callback_listener()
     print("台账检查通过", STATE["assetBook"]["count"],"路",target_string()["deviceCode"],asset_book.NOTICE)
     host = os.environ.get("PVOM_HOST", "127.0.0.1")
     if host!="127.0.0.1" and not ADMIN:
@@ -2779,6 +2976,8 @@ def main():
     print("=" * 64)
     print("沙戈荒光伏基地 · 智能巡检闭环演示系统")
     print(f"本机地址：{url}")
+    if FROZEN:
+        print("TokenDance OAuth callback：", "127.0.0.1:8765 可用" if callback_ready else "8765 被占用，授权功能不可用")
     if host == "0.0.0.0":
         print("局域网模式已开启：请仅连接受信任的演示网络，并在演示后关闭服务。")
     print("按 Ctrl+C 停止服务")

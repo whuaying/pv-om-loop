@@ -27,6 +27,8 @@
 | Pillow | 12.2.0 | HPND | 图像读写 |
 | opencv-python | 5.0.0.93 | Apache-2.0 | 图像分割（`environment/real_site.py`） |
 | playwright-core | 1.56.1 | Apache-2.0 | 仅浏览器自动化审计（`audit/browser`），不进入运行时产物 |
+| keyring | CI/EXE 构建时安装 | MIT | Windows TokenDance Key 存入 Windows Credential Manager；服务端无系统 keyring 时须以 Fernet 加密存储 |
+| cryptography | 可选服务器依赖 | Apache-2.0 / BSD-3-Clause | 仅用于配置 `PVOM_TOKENDANCE_ENCRYPTION_KEY` 时加密服务端 API Key；未配置安全存储时拒绝保存 |
 
 ## 仅用于离线生成（不随仓库运行）
 

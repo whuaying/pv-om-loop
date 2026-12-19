@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 _TMP_DIR = Path(tempfile.mkdtemp(prefix="pvom-admin-db-"))
 os.environ["PVOM_DB"] = str(_TMP_DIR / "admin.db")
 
+_SAVED_PVOM_ADMIN = os.environ.get("PVOM_ADMIN")
 import server as s  # noqa: E402
 
 
@@ -44,6 +45,8 @@ class PlatformAdminTest(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory(prefix="pvom-admin-")
         cls.saved_admin, cls.saved_roles, cls.saved_dist = s.ADMIN, dict(s.ROLES), s.WEB_DIST
+        cls.saved_env_admin = os.environ.get("PVOM_ADMIN")
+        os.environ["PVOM_ADMIN"] = "test-admin"
         s.ADMIN = "test-admin"
         s.ROLES.update(admin="test-admin", operator="test-operator", viewer="test-viewer")
         s.admin.sync_env_accounts(s.ROLES)
@@ -57,6 +60,8 @@ class PlatformAdminTest(unittest.TestCase):
         cls.srv.shutdown()
         cls.srv.server_close()
         s.ADMIN, s.WEB_DIST = cls.saved_admin, cls.saved_dist
+        if cls.saved_env_admin is None: os.environ.pop("PVOM_ADMIN", None)
+        else: os.environ["PVOM_ADMIN"] = cls.saved_env_admin
         s.ROLES.clear()
         s.ROLES.update(cls.saved_roles)
         cls.tmp.cleanup()
@@ -102,6 +107,51 @@ class PlatformAdminTest(unittest.TestCase):
         self.assertFalse(info["captchaEnabled"])
         self.call("/api/state", expected=401)
         self.call("/api/system/users", expected=401)
+
+    def test_tokendance_permissions_and_read_only_review(self):
+        viewer = self.basic("viewer")
+        self.call("/api/tokendance/auth-url", {}, auth=self.basic("operator"), expected=403)
+        self.call("/api/tokendance/auth-url", {}, auth=self.basic("admin"), expected=400)
+        # 兑换码属于管理员能力：operator/viewer 即使能做研判也不能调用。
+        self.call("/api/tokendance/redeem", {"code": "PROMO"}, auth=self.basic("operator"), expected=403)
+        self.call("/api/tokendance/redeem", {"code": "PROMO"}, auth=self.basic("viewer"), expected=403)
+        self.call("/api/tokendance/status", expected=401)
+        self.call("/api/tokendance/status", auth=viewer, expected=200)
+        self.call("/api/tokendance/chat", {"confirm_context": True}, auth=viewer, expected=403)
+        self.call("/api/tokendance/status", expected=401)
+        self.call("/api/tokendance/status", auth=self.basic("viewer"), expected=200)
+        old_service = s.TOKENDANCE_API
+        old_td_app = os.environ.get("PVOM_TOKENDANCE_APP_URL")
+        old_td_callback = os.environ.get("PVOM_TOKENDANCE_CALLBACK_URL")
+        import tokendance
+        old_origin_resolver = tokendance.app_url_for_origin
+        tokendance.app_url_for_origin = lambda origin=None: "app://pvom-desktop"
+        os.environ["PVOM_TOKENDANCE_APP_URL"] = "app://pvom-desktop"
+        os.environ["PVOM_TOKENDANCE_CALLBACK_URL"] = "https://ops.example.com/api/tokendance/callback"
+        class MockTokenService:
+            def chat(self, payload, app_url=None, **kwargs):
+                self.payload = payload
+                return {"status": "completed", "request_id": "request-12345678", "model": payload["model"],
+                        "app_url": app_url, "content": "仅供人工复核", "cost": 1, "reference_cost": 2}
+        mock = MockTokenService()
+        s.TOKENDANCE_API = mock
+        try:
+            s.admin._SESSIONS.clear()
+            operator = "Bearer " + self.login("operator", "test-operator")["data"]["token"]
+            context_preview = self.call("/api/tokendance/chat", {"kind": "fuse", "question": "分析当前证据",
+                "confirm_context": False}, auth=operator, expected=200)
+            self.assertEqual(context_preview["data"]["status"], "preview")
+            preview = self.call("/api/tokendance/chat", {"kind": "fuse", "question": "分析当前证据",
+                "confirm_context": True}, auth=operator, expected=200)
+            self.assertEqual(preview["data"]["content"], "仅供人工复核")
+            self.assertEqual(preview["data"]["app_url"], "app://pvom-desktop")
+        finally:
+            s.TOKENDANCE_API = old_service
+            tokendance.app_url_for_origin = old_origin_resolver
+            if old_td_app is None: os.environ.pop("PVOM_TOKENDANCE_APP_URL", None)
+            else: os.environ["PVOM_TOKENDANCE_APP_URL"] = old_td_app
+            if old_td_callback is None: os.environ.pop("PVOM_TOKENDANCE_CALLBACK_URL", None)
+            else: os.environ["PVOM_TOKENDANCE_CALLBACK_URL"] = old_td_callback
 
         # 401 只对旧版前端（/legacy/，依赖浏览器 Basic 弹窗）发起质询；新前端的 401 不能带
         # WWW-Authenticate，否则浏览器会弹出认证框并阻塞后续请求
