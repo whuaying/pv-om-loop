@@ -1,0 +1,110 @@
+[
+  {
+    "id": "02-overview",
+    "title": "运行总览：先看全局，再定位异常",
+    "duration_seconds": 26.726,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.58425,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\02-overview.wav"
+  },
+  {
+    "id": "03-monitor",
+    "title": "组串监测：从异常信号到待核任务",
+    "duration_seconds": 25.264,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.60056,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\03-monitor.wav"
+  },
+  {
+    "id": "04-strategy",
+    "title": "智能巡检：让路线与资源约束一起参与决策",
+    "duration_seconds": 26.407,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.69069,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\04-strategy.wav"
+  },
+  {
+    "id": "05-command",
+    "title": "007 指挥台：在同一场景查看任务与环境",
+    "duration_seconds": 28.63,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.556,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\05-command.wav"
+  },
+  {
+    "id": "06-coverage",
+    "title": "覆盖验收：到达不等于拍摄合格",
+    "duration_seconds": 20.687,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.55049,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\06-coverage.wav"
+  },
+  {
+    "id": "09-ai",
+    "title": "AI 诊断：多源证据冲突时保留人工复核",
+    "duration_seconds": 23.598,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.5547,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\09-ai.wav"
+  },
+  {
+    "id": "10-value",
+    "title": "价值验收：预算、投入与核验结果分开看",
+    "duration_seconds": 23.144,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.63075,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\10-value.wav"
+  },
+  {
+    "id": "11-gis",
+    "title": "GIS 联动：把缺陷、路线和作业条件放回空间",
+    "duration_seconds": 19.988,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.68244,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\11-gis.wav"
+  },
+  {
+    "id": "12-closing",
+    "title": "从异常发现，到可追溯的处置结果",
+    "duration_seconds": 23.831,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.62398,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\12-closing.wav"
+  },
+  {
+    "id": "01-opening",
+    "title": "一次异常，如何走完整个巡检闭环",
+    "duration_seconds": 17.072,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.65449,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\01-opening.wav"
+  },
+  {
+    "id": "07-cleaning",
+    "title": "积灰清洗：在供水、天气与工艺之间权衡",
+    "duration_seconds": 24.346,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.5623,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\07-cleaning.wav"
+  },
+  {
+    "id": "08-orders",
+    "title": "工单复核：处理完成后还要复飞验证",
+    "duration_seconds": 25.581,
+    "sample_rate": 24000,
+    "rms": 0.115,
+    "peak": 0.63451,
+    "file": "D:\\tools\\project\\codex\\pro6\\pv-om-loop-main\\pv-om-loop-main\\deliverables\\video-demo-v49\\voice\\08-orders.wav"
+  }
+]

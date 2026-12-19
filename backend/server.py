@@ -33,6 +33,7 @@ import cdse as cdse_mod
 import local_env
 import os
 import random
+import shutil
 import socket
 import sqlite3
 import sys
@@ -2115,19 +2116,22 @@ def tokendance_service():
 
 
 def start_tokendance_callback_listener():
-    """Frozen desktop builds use one reserved loopback callback port."""
+    """Start the dedicated callback listener for local installations."""
     global TOKENDANCE_CALLBACK_SERVER
-    if not FROZEN or TOKENDANCE_CALLBACK_SERVER is not None:
-        return TOKENDANCE_CALLBACK_SERVER is not None
+    if TOKENDANCE_CALLBACK_SERVER is not None:
+        return True
     import tokendance
     try:
-        expected = tokendance._callback_url()
-        if expected != "http://127.0.0.1:8765/api/tokendance/callback":
-            return False
+        expected = urlparse(tokendance._callback_url())
+    except ValueError:
+        return False
+    if expected.geturl() != tokendance.LOOPBACK_CALLBACK:
+        return False
+    try:
         class CallbackHandler(BaseHTTPRequestHandler):
             def do_GET(self):
                 parsed = urlparse(self.path)
-                if parsed.path != "/api/tokendance/callback" or self.client_address[0] not in ("127.0.0.1", "::1"):
+                if parsed.path != expected.path or self.client_address[0] not in ("127.0.0.1", "::1"):
                     self.send_error(404)
                     return
                 host = self.headers.get("Host", "")
@@ -2150,7 +2154,7 @@ def start_tokendance_callback_listener():
                 self.wfile.write(body)
             def log_message(self, fmt, *args):
                 return
-        server = ThreadingHTTPServer(("127.0.0.1", 8765), CallbackHandler)
+        server = ThreadingHTTPServer((expected.hostname, expected.port), CallbackHandler)
         server.daemon_threads = True
         threading.Thread(target=server.serve_forever, daemon=True).start()
         TOKENDANCE_CALLBACK_SERVER = server
@@ -2292,16 +2296,21 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _file(self, path: Path, content_type: str, cache_control: str = "no-cache"):
-        if not path.exists() or not path.is_file():
+        if not path.is_file():
             self.send_error(404)
             return
-        body = path.read_bytes()
-        self.send_response(200)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", cache_control)
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            source = path.open("rb")
+        except FileNotFoundError:
+            self.send_error(404)
+            return
+        with source:
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(os.fstat(source.fileno()).st_size))
+            self.send_header("Cache-Control", cache_control)
+            self.end_headers()
+            shutil.copyfileobj(source, self.wfile)
 
     def _online_south_console(self, path: Path):
         if not path.is_file():
@@ -2364,10 +2373,12 @@ class Handler(BaseHTTPRequestHandler):
                     DB.audit("planner_error", repr(exc))
                     return self._json({"error": "planner_unavailable", "detail": str(exc)}, 503)
                 return self._json(data, status)
-            if path == "/api/tokendance/status" or path == "/api/tokendance/balance":
+            if path in ("/api/tokendance/status", "/api/tokendance/balance", "/api/tokendance/usage"):
                 try:
                     service = tokendance_service()
-                    result = service.status() if path.endswith("/status") else service.balance()
+                    if path.endswith("/status"): result = service.status()
+                    elif path.endswith("/balance"): result = service.balance()
+                    else: result = service.usage()
                     return self._json({"code":0,"data":result})
                 except Exception as exc:
                     import tokendance
@@ -2596,12 +2607,12 @@ class Handler(BaseHTTPRequestHandler):
                 if path not in admin.PUBLIC_POST:
                     admin.audit("request","",{**self.identity,"method":"POST","path":path})
                 if path.startswith("/api/tokendance/"):
+                    import tokendance
                     service = tokendance_service()
                     try:
                         if path == "/api/tokendance/auth-url":
-                            import tokendance as _td
                             origin = self.headers.get("Origin") or ("https://" + self.headers.get("Host", ""))
-                            fixed_app_url = _td.app_url_for_origin(origin)
+                            fixed_app_url = tokendance.app_url_for_origin(origin)
                             result = service.auth_url(payload.get("key_name", "PV-OM 巡检助手"), fixed_app_url)
                         elif path == "/api/tokendance/forget":
                             result = service.forget()
@@ -2609,10 +2620,9 @@ class Handler(BaseHTTPRequestHandler):
                             messages, context_hash, context = tokendance_messages(payload.get("kind"), payload.get("question", ""))
                             if payload.get("confirm_context") is not True:
                                 return self._json({"code":0,"data":{"status":"preview","evidence_snapshot_sha256":context_hash,"context_preview":context}})
-                            import tokendance
                             origin = self.headers.get("Origin") or ("https://" + self.headers.get("Host", ""))
                             app_url = tokendance.app_url_for_origin(origin)
-                            result = service.chat({"model":payload.get("model","deepseek-v3.2"),"messages":messages,
+                            result = service.chat({"model":payload.get("model",tokendance.DEFAULT_MODEL),"messages":messages,
                                 "temperature":payload.get("temperature",0.2),"stream":False,"request_id":payload.get("request_id")},
                                 app_url=app_url,evidence_snapshot_sha256=context_hash,evidence_kind=context["kind"])
                             result["evidence_snapshot_sha256"] = context_hash
@@ -2635,7 +2645,6 @@ class Handler(BaseHTTPRequestHandler):
                             return self._json({"code":404,"message":"接口不存在"},404)
                         return self._json({"code":0,"data":result})
                     except Exception as exc:
-                        import tokendance
                         status = exc.status if isinstance(exc,tokendance.TokenDanceError) else 400
                         recovery = getattr(exc,"recovery_action",None)
                         DB.audit("tokendance_error", f"{path.rsplit('/',1)[-1]} failed; sensitive content redacted")

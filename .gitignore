@@ -4,12 +4,22 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+node_modules/
 outputs/
+**/.build-tmp*/
+**/.env.*
+!**/.env.example
+pip-build-tracker-*/
+pip-ephem-wheel-cache-*/
+pip-install-*/
+pip-unpack-*/
 
 # 运行数据与本地数据库
 data/*.db
 data/*.db-wal
 data/*.db-shm
+deliverables/video-demo-v49/isolated-data/
+data/weather-ec.json
 data/evidence-datasets/
 data/normalized-evidence/
 data/chrome-*/

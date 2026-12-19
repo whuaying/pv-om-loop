@@ -15,13 +15,52 @@ import urllib.request
 import uuid
 
 APP_URL_EXE = "app://pvom-desktop"
-APP_URL_WEB = ""
+# Stable attribution URL issued for the TokenDance contest application.
+APP_URL_WEB = "https://tokendance.space/apps/01MA69N3G72YJBFWSD02M8NPC8"
 BASE = "https://tokendance.space"
 GATEWAY = "https://tokendance.space/gateway/v1"
+DEFAULT_MODEL = "deepseek-v4.1-flash-1214"
+LOOPBACK_CALLBACK = "http://127.0.0.1:8765/api/tokendance/callback"
 STATE_TTL = 600
 REQUEST_TTL = 1800
 MAX_MESSAGES = 40
 MAX_TEXT = 12000
+
+
+def _windows_protect(value, decrypt=False):
+    """Protect the local OAuth key with the current Windows user profile."""
+    if os.name != "nt":
+        return None
+    import ctypes
+    from ctypes import wintypes
+    class Blob(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_byte))]
+    crypt = ctypes.WinDLL("crypt32", use_last_error=True)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    source_buf = ctypes.create_string_buffer(value)
+    source = Blob(len(value), ctypes.cast(source_buf, ctypes.POINTER(ctypes.c_byte)))
+    destination = Blob()
+    if not decrypt:
+        fn = crypt.CryptProtectData
+        fn.restype = wintypes.BOOL
+        fn.argtypes = [ctypes.POINTER(Blob), wintypes.LPCWSTR, ctypes.c_void_p, ctypes.c_void_p,
+                       ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(Blob)]
+        ok = fn(ctypes.byref(source), "PV-OM TokenDance OAuth key", None, None, None, 0x1,
+                ctypes.byref(destination))
+    else:
+        fn = crypt.CryptUnprotectData
+        description = wintypes.LPWSTR()
+        fn.restype = wintypes.BOOL
+        fn.argtypes = [ctypes.POINTER(Blob), ctypes.POINTER(wintypes.LPWSTR), ctypes.c_void_p,
+                       ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(Blob)]
+        ok = fn(ctypes.byref(source), ctypes.byref(description), None, None, None, 0,
+                ctypes.byref(destination))
+    if not ok:
+        raise OSError(ctypes.get_last_error(), "Windows credential protection failed")
+    try:
+        return ctypes.string_at(destination.pbData, destination.cbData)
+    finally:
+        kernel.LocalFree(destination.pbData)
 
 
 class TokenDanceError(Exception):
@@ -46,30 +85,34 @@ def _app_url(override=None):
 
 
 def app_url_for_origin(origin=None):
-    """Resolve one of the installation's fixed attribution URLs."""
-    configured = os.environ.get("PVOM_TOKENDANCE_APP_URL", "")
+    """Resolve the fixed attribution URL for a permitted deployment origin."""
     if getattr(sys, "frozen", False):
         return APP_URL_EXE
-    if origin:
-        parsed = urllib.parse.urlsplit(origin)
-        if parsed.scheme == "https" and parsed.netloc:
-            candidates = [configured] if configured else [APP_URL_WEB]
-            for candidate in candidates:
-                p = urllib.parse.urlsplit(candidate)
-                if p.scheme == "https" and p.netloc.lower() == parsed.netloc.lower():
-                    return _app_url(candidate)
-            raise ValueError("request origin is not the configured TokenDance web App URL")
-    if configured:
-        return _app_url(configured)
-    raise ValueError("configure PVOM_TOKENDANCE_APP_URL with the stable production HTTPS URL before Web authorization")
+    app_url = _app_url()
+    if not origin:
+        return app_url
+    parsed = urllib.parse.urlsplit(origin)
+    if parsed.scheme in ("http", "https") and parsed.hostname in ("127.0.0.1", "localhost", "::1"):
+        return app_url
+    callback = os.environ.get("PVOM_TOKENDANCE_CALLBACK_URL", "").strip()
+    # The registered attribution URL can belong to TokenDance, while the
+    # HTTPS callback is hosted by this installation.
+    deployment_origins = {
+        (url.scheme, url.netloc.lower())
+        for url in map(urllib.parse.urlsplit, (app_url, callback))
+        if url.scheme == "https" and url.netloc
+    }
+    if (parsed.scheme, parsed.netloc.lower()) not in deployment_origins:
+        raise ValueError("request origin is not the configured TokenDance web App URL or callback host")
+    return app_url
 
 
 def _callback_url():
-    override = os.environ.get("PVOM_TOKENDANCE_CALLBACK_URL", "")
+    override = os.environ.get("PVOM_TOKENDANCE_CALLBACK_URL", "").strip()
     if override:
         value = override
     elif getattr(sys, "frozen", False):
-        value = "http://127.0.0.1:8765/api/tokendance/callback"
+        value = LOOPBACK_CALLBACK
     else:
         raise ValueError("configure PVOM_TOKENDANCE_CALLBACK_URL with an HTTPS callback")
     p = urllib.parse.urlsplit(value)
@@ -152,14 +195,10 @@ class TokenDanceService:
     def _set(self, key, value):
         with self.db.conn: self.db.set_meta("tokendance:" + key, value)
 
-    # 历史命名别名，避免同一套元数据读写出现两份实现。
-    _load = _get
-    _save = _set
-
     def _keyring(self):
         """返回可用的系统钥匙串后端；不可用时返回 None，并缓存导入结果。"""
         if self.keyring is not None:
-            return self.keyring
+            return self.keyring or None
         try:
             import keyring as kr
         except ImportError:
@@ -178,9 +217,12 @@ class TokenDanceService:
         verifier = _b64(secrets.token_bytes(32))
         challenge = _b64(hashlib.sha256(verifier.encode("ascii")).digest())
         state = secrets.token_urlsafe(32)
-        states = self._get("oauth_states", {})
+        # A desktop install has one active operator and one fixed loopback
+        # callback. Keep one pending flow so providers that omit `state` from
+        # the callback can still be matched unambiguously. The verifier remains
+        # bound to the authorization code through PKCE.
+        states = {}
         now = self.now()
-        states = {k:v for k,v in states.items() if now-float(v["created_at"]) <= STATE_TTL}
         states[state] = {"verifier":verifier,"callback_url":callback,"app_url":app_url,
                          "key_name":str(key_name)[:80],"created_at":now}
         self._set("oauth_states", states)
@@ -188,12 +230,6 @@ class TokenDanceService:
             "code_challenge_method":"S256","app_url":app_url,"key_name":str(key_name)[:80],"state":state})
         return {"authorization_url":self.base+"/auth?"+query,"state":state,
                 "expires_at":int(now+STATE_TTL),"app_url":app_url}
-
-    def callback_url_for_handler(self, query):
-        result = self.callback(query)
-        title = "TokenDance authorization complete" if result.get("status") == "authorized" else "Authorization cancelled"
-        detail = "You may close this window and return to PV-OM."
-        return "<!doctype html><meta charset=utf-8><title>TokenDance OAuth</title>" + f"<h1>{title}</h1><p>{detail}</p>"
 
     def callback_html(self, query):
         result = self.callback(query)
@@ -208,6 +244,10 @@ class TokenDanceService:
         if kr is not None:
             kr.set_password("pv-om-loop/tokendance","api-key",key)
             self._set("key_storage","keyring")
+            return
+        if os.name == "nt":
+            self._set("dpapi_key", base64.b64encode(_windows_protect(key.encode("utf-8"))).decode("ascii"))
+            self._set("key_storage", "dpapi")
             return
         master=os.environ.get("PVOM_TOKENDANCE_ENCRYPTION_KEY","")
         if len(master)<32: raise TokenDanceError("Secure key storage unavailable; configure keyring or encryption key",503)
@@ -229,6 +269,12 @@ class TokenDanceService:
             from cryptography.fernet import Fernet
             try: return Fernet(base64.urlsafe_b64encode(hashlib.sha256(master.encode()).digest())).decrypt(self._get("encrypted_key","").encode()).decode()
             except Exception: return None
+        if kind=="dpapi" and os.name == "nt":
+            try:
+                raw = base64.b64decode(self._get("dpapi_key", ""), validate=True)
+                return _windows_protect(raw, decrypt=True).decode("utf-8")
+            except Exception:
+                return None
         return None
 
     def key_status(self):
@@ -238,7 +284,14 @@ class TokenDanceService:
                 "key_name":self._get("key_name",""),"storage":self._get("key_storage","none")}
 
     def callback(self, query):
-        state=str(query.get("state", "")); states=self._get("oauth_states",{}); record=states.pop(state,None); self._set("oauth_states",states)
+        state=str(query.get("state", "")); states=self._get("oauth_states",{})
+        # TokenDance's documented callback guarantees `code` (or
+        # `error=access_denied`) but does not promise to echo `state`. Accept a
+        # missing state only when there is exactly one outstanding flow. PKCE
+        # still binds the returned code to this flow's verifier.
+        if not state and len(states) == 1:
+            state = next(iter(states))
+        record=states.pop(state,None); self._set("oauth_states",states)
         if not record or self.now()-float(record["created_at"])>STATE_TTL: raise TokenDanceError("OAuth state invalid or expired",400)
         callback = _callback_url()
         if record.get("callback_url") != callback:
@@ -255,14 +308,6 @@ class TokenDanceService:
         self._store_key(key.strip()); self._set("app_url",record["app_url"]); self._set("key_name",record["key_name"])
         return {"status":"authorized","app_url":record["app_url"],"key_name":record["key_name"]}
 
-    def callback_url(self, query):
-        result = self.callback(query)
-        if result.get("status") == "authorized":
-            title, detail = "TokenDance authorization complete", "You may close this window and return to PV-OM."
-        else:
-            title, detail = "Authorization cancelled", "No key was stored. You may close this window."
-        return "<!doctype html><meta charset=utf-8><title>TokenDance OAuth</title>" + f"<h1>{title}</h1><p>{detail}</p>"
-
     def status(self):
         pending=self._get("pending_requests",{})
         return {**self.key_status(),"pending_requests":[{"request_id":k,"status":v["status"],"created_at":v["created_at"]} for k,v in pending.items()]}
@@ -272,7 +317,7 @@ class TokenDanceService:
         if self._get("key_storage")=="keyring" and kr is not None:
             try: kr.delete_password("pv-om-loop/tokendance","api-key")
             except Exception: pass
-        for key in ("encrypted_key","key_storage","app_url","key_name","pending_requests","payment_sessions","oauth_states"):
+        for key in ("encrypted_key","dpapi_key","key_storage","app_url","key_name","pending_requests","payment_sessions","oauth_states"):
             self._set(key,{} if key.endswith(("requests","sessions","states")) else "")
         return {"forgotten":True}
 
@@ -288,12 +333,12 @@ class TokenDanceService:
             if not isinstance(m,dict) or m.get("role") not in ("system","user","assistant") or not isinstance(m.get("content"),str) or len(m["content"])>MAX_TEXT: raise ValueError("invalid chat message")
             clean.append({"role":m["role"],"content":m["content"]})
         if payload.get("stream") is True: raise ValueError("streaming is disabled for payment recovery")
-        model=str(payload.get("model","deepseek-v3.2"))
+        model=str(payload.get("model",DEFAULT_MODEL))
         if not re.fullmatch(r"[A-Za-z0-9._:-]{1,80}",model): raise ValueError("invalid model")
         temperature=payload.get("temperature",0.2)
         if isinstance(temperature,bool) or not isinstance(temperature,(int,float)) or not 0<=temperature<=2: raise ValueError("invalid temperature")
         app_url=_app_url(app_url); body={"model":model,"messages":clean,"temperature":float(temperature),"stream":False}
-        pending=self._load("pending_requests",{}); existing=pending.get(request_id)
+        pending=self._get("pending_requests",{}); existing=pending.get(request_id)
         if existing and not _paid_retry:
             if existing.get("status")=="retrying": raise ValueError("request is already being replayed")
             if existing.get("status")=="waiting_payment":
@@ -393,6 +438,23 @@ class TokenDanceService:
         if credits is not None: result["credits_microunits"]=credits
         if credits_used is not None: result["credits_used_microunits"]=credits_used
         return result
+
+    def usage(self, limit=10):
+        """Return a small, credential-free view of recent usage cost records."""
+        key=self._key()
+        if not key: raise TokenDanceError("Authorize TokenDance first",401,"reauthorize_api_key")
+        limit=max(1,min(int(limit),20))
+        url=self.base+"/portal/api/v1/usage?"+urllib.parse.urlencode({"window":"1h","limit":limit})
+        status,headers,data=self.transport(url,headers={"Authorization":"Bearer "+key})
+        if status<200 or status>=300: raise TokenDanceError("Usage lookup failed",502,_recovery(headers,data))
+        rows=data.get("items",[]) if isinstance(data,dict) else []
+        result=[]
+        for row in rows if isinstance(rows,list) else []:
+            if not isinstance(row,dict): continue
+            result.append({k:row.get(k) for k in (
+                "id","model_slug","model_id","created_at","cost","reference_cost",
+                "input_tokens","output_tokens","total_tokens") if row.get(k) is not None})
+        return {"items":result}
 
     def redeem(self,code):
         if not isinstance(code,str) or not 1<=len(code.strip())<=256: raise ValueError("invalid redemption code")

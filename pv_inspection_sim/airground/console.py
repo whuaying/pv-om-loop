@@ -480,6 +480,7 @@ function terrainAt(x,y){
 
 // =========================================================================
 // Three.js WebGL 3D Engine (Shared Renderer, GLB Loader, Thermal Shader)
+__INSPECTION_DETAIL__
 // =========================================================================
 window.__cam3dSamples = new WeakMap();
 window.__dockCamSamples = {};
@@ -680,8 +681,12 @@ function initThreeEngine(){
           for(let i=0;i<binStr.length;i++) packed[i]=binStr.charCodeAt(i);
           const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
           const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
-          new window.THREE_GLTFLoader().parse(bytes.buffer, '', gltf=>{
+          new window.THREE_GLTFLoader().parse(bytes.buffer, '', async gltf=>{
             scene3d.add(gltf.scene);
+            if (typeof installInspectionDetail === 'function') {
+              try { await installInspectionDetail(gltf.scene, sun); }
+              catch (error) { console.warn('Using base 007 geometry', error); }
+            }
             let mc=0; gltf.scene.traverse(obj=>{ if(obj.isMesh){ mc++; obj.frustumCulled=true; } });
             window.__threeState.glbLoaded=true; window.__threeState.meshCount=mc;
             window.__threeState.ready=true; window.__scene3dReady=true;
@@ -998,6 +1003,13 @@ function renderOrbitView(t){
   scene3d.overrideMaterial=isThermal?thermalMat:null;
   scene3d.background=isThermal?thermalBg:rgbBg;
   if(thermalMat) thermalMat.uniforms.uTime.value=t;
+  if (D.profile_mode==='real_station' && orbitCanvas.clientWidth) {
+    const scale=Math.min(devicePixelRatio,2,2048/orbitCanvas.clientWidth);
+    const width=Math.round(orbitCanvas.clientWidth*scale), height=Math.round(orbitCanvas.clientHeight*scale);
+    if (width && height && (orbitCanvas.width!==width || orbitCanvas.height!==height)) {
+      orbitCanvas.width=width; orbitCanvas.height=height;
+    }
+  }
   const W=orbitCanvas.width, H=orbitCanvas.height;
   renderer3d.setSize(W, H, false);
   orbitCamera.aspect=W/H; orbitCamera.updateProjectionMatrix();
@@ -1827,6 +1839,17 @@ initReplay();
 </script></body></html>"""
 
 
+def _inspection_detail():
+    directory = Path(__file__).parent / "detail"
+    assets = {name: _data_uri(directory / (name + ".jpg"))
+              for name in ("aerial_sand", "gravelly_sand")}
+    for name in ("mono.png", "rack.glb"):
+        data = base64.b64encode((directory / name).read_bytes()).decode("ascii")
+        assets[Path(name).stem] = ("data:image/png;base64," if name.endswith(".png") else "") + data
+    return (directory / "inspection.js").read_text(encoding="utf-8").replace(
+        "__DETAIL_ASSETS__", json.dumps(assets))
+
+
 def render_inspection_console(scenario, plan, satellite_image, blender_preview,
                               blender_oblique_preview, *, glb_path=None,
                               include_anomaly_demos=True):
@@ -1854,6 +1877,8 @@ def render_inspection_console(scenario, plan, satellite_image, blender_preview,
         .replace("__PREVIEW__", json.dumps(_data_uri(blender_preview)))
         .replace("__OBLIQUE__", json.dumps(_data_uri(blender_oblique_preview)))
         .replace("__GLB_GZ_B64__", json.dumps(glb_gz_b64))
+        .replace("__INSPECTION_DETAIL__", _inspection_detail()
+                 if scenario.get("profile_mode") == "real_station" and glb_gz_b64 else "")
     )
     return result
 

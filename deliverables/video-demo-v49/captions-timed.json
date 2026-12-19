@@ -1,0 +1,647 @@
+{
+  "video_duration_seconds": 311.439,
+  "captions": [
+    {
+      "start": 3.031,
+      "end": 6.232,
+      "text": "欢迎观看库布其光伏巡检系统 V4.9。",
+      "section": "01-opening"
+    },
+    {
+      "start": 6.232,
+      "end": 8.899,
+      "text": "接下来，我们从一条组串异常出发，",
+      "section": "01-opening"
+    },
+    {
+      "start": 8.899,
+      "end": 11.211,
+      "text": "依次查看系统如何发现问题、",
+      "section": "01-opening"
+    },
+    {
+      "start": 11.211,
+      "end": 13.167,
+      "text": "安排巡检、核验现场证据，",
+      "section": "01-opening"
+    },
+    {
+      "start": 13.167,
+      "end": 16.013,
+      "text": "再把处置结果带回工单和经营分析。",
+      "section": "01-opening"
+    },
+    {
+      "start": 16.013,
+      "end": 17.969,
+      "text": "本片使用本机模拟数据，",
+      "section": "01-opening"
+    },
+    {
+      "start": 17.969,
+      "end": 20.103,
+      "text": "重点展示流程和判断依据。",
+      "section": "01-opening"
+    },
+    {
+      "start": 21.777,
+      "end": 23.742,
+      "text": "首页把运行状态、方阵、",
+      "section": "02-overview"
+    },
+    {
+      "start": 23.742,
+      "end": 26.69,
+      "text": "告警和待办集中在一张工作台上。",
+      "section": "02-overview"
+    },
+    {
+      "start": 26.69,
+      "end": 29.638,
+      "text": "当前演示模型包含六个示范方阵、",
+      "section": "02-overview"
+    },
+    {
+      "start": 29.638,
+      "end": 33.175,
+      "text": "七十二路组串和一百二十兆瓦示例容量；",
+      "section": "02-overview"
+    },
+    {
+      "start": 33.175,
+      "end": 37.498,
+      "text": "页面显示的发电、损失和告警均来自模拟运行数据。",
+      "section": "02-overview"
+    },
+    {
+      "start": 37.498,
+      "end": 40.642,
+      "text": "项目档案另登记了一千兆瓦总装机，",
+      "section": "02-overview"
+    },
+    {
+      "start": 40.642,
+      "end": 45.162,
+      "text": "但尚未提供可与这套业务模型逐项对应的现场资产。",
+      "section": "02-overview"
+    },
+    {
+      "start": 45.162,
+      "end": 46.931,
+      "text": "两组数字口径不同，",
+      "section": "02-overview"
+    },
+    {
+      "start": 46.931,
+      "end": 48.503,
+      "text": "不能按比例换算。",
+      "section": "02-overview"
+    },
+    {
+      "start": 49.614,
+      "end": 52.797,
+      "text": "这里以 A 零三方阵的一路组串为例。",
+      "section": "03-monitor"
+    },
+    {
+      "start": 52.797,
+      "end": 55.582,
+      "text": "趋势图显示电流出现明显偏离，",
+      "section": "03-monitor"
+    },
+    {
+      "start": 55.582,
+      "end": 58.168,
+      "text": "告警详情同时列出采样时间、",
+      "section": "03-monitor"
+    },
+    {
+      "start": 58.168,
+      "end": 60.157,
+      "text": "设备编号和判断依据。",
+      "section": "03-monitor"
+    },
+    {
+      "start": 60.157,
+      "end": 61.948,
+      "text": "系统先用组串电流、",
+      "section": "03-monitor"
+    },
+    {
+      "start": 61.948,
+      "end": 65.528,
+      "text": "离散程度与参考值筛出值得复核的对象，",
+      "section": "03-monitor"
+    },
+    {
+      "start": 65.528,
+      "end": 68.114,
+      "text": "再把异常送入后续巡检流程。",
+      "section": "03-monitor"
+    },
+    {
+      "start": 68.114,
+      "end": 70.104,
+      "text": "它提供的是初筛线索，",
+      "section": "03-monitor"
+    },
+    {
+      "start": 70.104,
+      "end": 72.292,
+      "text": "是否存在真实组件缺陷，",
+      "section": "03-monitor"
+    },
+    {
+      "start": 72.292,
+      "end": 74.878,
+      "text": "仍要看现场影像和人工复核。",
+      "section": "03-monitor"
+    },
+    {
+      "start": 78.806,
+      "end": 80.72,
+      "text": "进入智能巡检决策后，",
+      "section": "04-strategy"
+    },
+    {
+      "start": 80.72,
+      "end": 83.973,
+      "text": "可以在同一任务条件下比较人工巡查、",
+      "section": "04-strategy"
+    },
+    {
+      "start": 83.973,
+      "end": 86.077,
+      "text": "无人机和分区协同方案。",
+      "section": "04-strategy"
+    },
+    {
+      "start": 86.077,
+      "end": 88.374,
+      "text": "系统把道路通行、可用设备、",
+      "section": "04-strategy"
+    },
+    {
+      "start": 88.374,
+      "end": 91.818,
+      "text": "影像质量、里程和预计耗时放在一起计算；",
+      "section": "04-strategy"
+    },
+    {
+      "start": 91.818,
+      "end": 95.071,
+      "text": "条件不满足时会标出不可行或不可比，",
+      "section": "04-strategy"
+    },
+    {
+      "start": 95.071,
+      "end": 98.133,
+      "text": "避免只挑一个看起来最便宜的数字。",
+      "section": "04-strategy"
+    },
+    {
+      "start": 98.133,
+      "end": 101.195,
+      "text": "当前成本和时长属于策略预演预算，",
+      "section": "04-strategy"
+    },
+    {
+      "start": 101.195,
+      "end": 105.213,
+      "text": "用来辅助比较，不代表实际节省或现场作业承诺。",
+      "section": "04-strategy"
+    },
+    {
+      "start": 108.036,
+      "end": 110.208,
+      "text": "再看零零七巡检指挥台。",
+      "section": "05-command"
+    },
+    {
+      "start": 110.208,
+      "end": 111.985,
+      "text": "这里可在遥感视图、",
+      "section": "05-command"
+    },
+    {
+      "start": 111.985,
+      "end": 115.934,
+      "text": "全场视图、跟机画面和可见光热成像之间切换，",
+      "section": "05-command"
+    },
+    {
+      "start": 115.934,
+      "end": 118.896,
+      "text": "也可以沿任务事件定位关键时刻。",
+      "section": "05-command"
+    },
+    {
+      "start": 118.896,
+      "end": 122.252,
+      "text": "主路封闭等环境变化会进入任务回放，",
+      "section": "05-command"
+    },
+    {
+      "start": 122.252,
+      "end": 125.017,
+      "text": "帮助解释路线选择和任务进度。",
+      "section": "05-command"
+    },
+    {
+      "start": 125.017,
+      "end": 128.966,
+      "text": "需要说明的是，这一页是只读仿真：遥感分区、",
+      "section": "05-command"
+    },
+    {
+      "start": 128.966,
+      "end": 132.125,
+      "text": "道路与机巢位置为估算或演示布局，",
+      "section": "05-command"
+    },
+    {
+      "start": 132.125,
+      "end": 134.692,
+      "text": "机载画面和热像为合成画面，",
+      "section": "05-command"
+    },
+    {
+      "start": 134.692,
+      "end": 136.666,
+      "text": "并非真实无人机直播。",
+      "section": "05-command"
+    },
+    {
+      "start": 139.264,
+      "end": 140.79,
+      "text": "任务到达方阵附近，",
+      "section": "06-coverage"
+    },
+    {
+      "start": 140.79,
+      "end": 143.334,
+      "text": "并不自动证明组件已经有效成像。",
+      "section": "06-coverage"
+    },
+    {
+      "start": 143.334,
+      "end": 145.538,
+      "text": "覆盖验收还要检查合格面积、",
+      "section": "06-coverage"
+    },
+    {
+      "start": 145.538,
+      "end": 147.234,
+      "text": "任务证据和验收阈值；",
+      "section": "06-coverage"
+    },
+    {
+      "start": 147.234,
+      "end": 149.438,
+      "text": "证据不足时，应保留待核状态。",
+      "section": "06-coverage"
+    },
+    {
+      "start": 149.438,
+      "end": 152.321,
+      "text": "这里看到的面积和编号来自演示输入，",
+      "section": "06-coverage"
+    },
+    {
+      "start": 152.321,
+      "end": 156.221,
+      "text": "系统目前不会根据真实相机足迹自动确认现场覆盖。",
+      "section": "06-coverage"
+    },
+    {
+      "start": 156.221,
+      "end": 159.951,
+      "text": "这个环节把“飞过了”和“证据合格”分开记录。",
+      "section": "06-coverage"
+    },
+    {
+      "start": 160.984,
+      "end": 163.496,
+      "text": "积灰清洗决策会把清洁电量、",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 163.496,
+      "end": 165.235,
+      "text": "有效电价、供水上限、",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 165.235,
+      "end": 169.099,
+      "text": "道路条件、天气和作业资源放到同一组假设里，",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 169.099,
+      "end": 171.225,
+      "text": "比较人工湿洗、机械湿洗、",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 171.225,
+      "end": 173.35,
+      "text": "机器人干洗或等待降雨。",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 173.35,
+      "end": 175.476,
+      "text": "选择可行的清洗方式后，",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 175.476,
+      "end": 177.215,
+      "text": "才会生成分区工单。",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 177.215,
+      "end": 180.886,
+      "text": "页面里的收益、用水和恢复电量是模型预测，",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 180.886,
+      "end": 183.398,
+      "text": "天气若标注 mock 或回放，",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 183.398,
+      "end": 185.33,
+      "text": "也不等同于现场观测。",
+      "section": "07-cleaning"
+    },
+    {
+      "start": 186.479,
+      "end": 188.677,
+      "text": "形成异常或清洗工单后，",
+      "section": "08-orders"
+    },
+    {
+      "start": 188.677,
+      "end": 190.476,
+      "text": "流程依次经过派发、",
+      "section": "08-orders"
+    },
+    {
+      "start": 190.476,
+      "end": 192.075,
+      "text": "接单、到达和处理。",
+      "section": "08-orders"
+    },
+    {
+      "start": 192.075,
+      "end": 195.672,
+      "text": "处理完成后，系统会安排无人机再次巡检；",
+      "section": "08-orders"
+    },
+    {
+      "start": 195.672,
+      "end": 197.671,
+      "text": "核验通过，工单才关闭。",
+      "section": "08-orders"
+    },
+    {
+      "start": 197.671,
+      "end": 200.868,
+      "text": "如果证据仍不足，任务就退回处理中。",
+      "section": "08-orders"
+    },
+    {
+      "start": 200.868,
+      "end": 202.267,
+      "text": "这样，告警、位置、",
+      "section": "08-orders"
+    },
+    {
+      "start": 202.267,
+      "end": 206.264,
+      "text": "处理意见和核验结果都能沿同一条记录追溯。",
+      "section": "08-orders"
+    },
+    {
+      "start": 206.264,
+      "end": 209.662,
+      "text": "下面展示的是演示流程中的业务状态，",
+      "section": "08-orders"
+    },
+    {
+      "start": 209.662,
+      "end": 212.06,
+      "text": "不代表现场班组已经执行。",
+      "section": "08-orders"
+    },
+    {
+      "start": 213.09,
+      "end": 214.776,
+      "text": "AI 诊断页把电气、",
+      "section": "09-ai"
+    },
+    {
+      "start": 214.776,
+      "end": 217.959,
+      "text": "气象和其他可用来源呈现为证据线索，",
+      "section": "09-ai"
+    },
+    {
+      "start": 217.959,
+      "end": 220.769,
+      "text": "并显示采集范围、时间与独立凭据。",
+      "section": "09-ai"
+    },
+    {
+      "start": 220.769,
+      "end": 223.203,
+      "text": "多个模块引用同一原始证据，",
+      "section": "09-ai"
+    },
+    {
+      "start": 223.203,
+      "end": 226.013,
+      "text": "不会因此重复算成多份独立确认；",
+      "section": "09-ai"
+    },
+    {
+      "start": 226.013,
+      "end": 228.073,
+      "text": "证据缺失或彼此矛盾时，",
+      "section": "09-ai"
+    },
+    {
+      "start": 228.073,
+      "end": 229.758,
+      "text": "系统会提示转人工。",
+      "section": "09-ai"
+    },
+    {
+      "start": 229.758,
+      "end": 233.504,
+      "text": "这里展示的是规则辅助下的诊断与留痕机制，",
+      "section": "09-ai"
+    },
+    {
+      "start": 233.504,
+      "end": 236.688,
+      "text": "不把提示包装成无需复核的确定结论。",
+      "section": "09-ai"
+    },
+    {
+      "start": 237.858,
+      "end": 239.74,
+      "text": "价值分析把预估预算、",
+      "section": "10-value"
+    },
+    {
+      "start": 239.74,
+      "end": 242.374,
+      "text": "现场记录和事后核验区分开来，",
+      "section": "10-value"
+    },
+    {
+      "start": 242.374,
+      "end": 245.949,
+      "text": "可以查看每个合格对象的成本与覆盖情况。",
+      "section": "10-value"
+    },
+    {
+      "start": 245.949,
+      "end": 248.771,
+      "text": "预测恢复电量不等于已实现发电，",
+      "section": "10-value"
+    },
+    {
+      "start": 248.771,
+      "end": 251.594,
+      "text": "模拟节省也不等于财务确认收益。",
+      "section": "10-value"
+    },
+    {
+      "start": 251.594,
+      "end": 253.475,
+      "text": "若缺少历史巡检记录，",
+      "section": "10-value"
+    },
+    {
+      "start": 253.475,
+      "end": 255.357,
+      "text": "系统会提示缺少证据，",
+      "section": "10-value"
+    },
+    {
+      "start": 255.357,
+      "end": 257.991,
+      "text": "而不是自行推断故障已经修复。",
+      "section": "10-value"
+    },
+    {
+      "start": 257.991,
+      "end": 261.002,
+      "text": "口径分开，后续才有可能复算和审计。",
+      "section": "10-value"
+    },
+    {
+      "start": 262.07,
+      "end": 264.164,
+      "text": "最后看 GIS 空间视图。",
+      "section": "11-gis"
+    },
+    {
+      "start": 264.164,
+      "end": 265.497,
+      "text": "方阵、告警、航线、",
+      "section": "11-gis"
+    },
+    {
+      "start": 265.497,
+      "end": 268.923,
+      "text": "道路和积灰图层可以在同一张图上查看，",
+      "section": "11-gis"
+    },
+    {
+      "start": 268.923,
+      "end": 271.778,
+      "text": "便于把业务记录和位置联系起来。",
+      "section": "11-gis"
+    },
+    {
+      "start": 271.778,
+      "end": 276.347,
+      "text": "现有演示坐标与机巢道路布局没有经过现场测绘校准",
+      "section": "11-gis"
+    },
+    {
+      "start": 276.347,
+      "end": 278.441,
+      "text": "，因此用于表达空间关系，",
+      "section": "11-gis"
+    },
+    {
+      "start": 278.441,
+      "end": 280.154,
+      "text": "不应用于实机导航、",
+      "section": "11-gis"
+    },
+    {
+      "start": 280.154,
+      "end": 282.058,
+      "text": "施工放样或成本结算。",
+      "section": "11-gis"
+    },
+    {
+      "start": 284.709,
+      "end": 286.746,
+      "text": "V4.9 展示的核心，",
+      "section": "12-closing"
+    },
+    {
+      "start": 286.746,
+      "end": 288.579,
+      "text": "是把监测、策略、任务、",
+      "section": "12-closing"
+    },
+    {
+      "start": 288.579,
+      "end": 293.06,
+      "text": "证据、工单和价值复核连成一条可追溯的业务路径。",
+      "section": "12-closing"
+    },
+    {
+      "start": 293.06,
+      "end": 296.726,
+      "text": "正式部署前，还需要导入并校准现场资产、",
+      "section": "12-closing"
+    },
+    {
+      "start": 296.726,
+      "end": 298.559,
+      "text": "边界坐标、设备编码、",
+      "section": "12-closing"
+    },
+    {
+      "start": 298.559,
+      "end": 303.244,
+      "text": "气象与运行数据，并按实际规程验证权限和作业流程",
+      "section": "12-closing"
+    },
+    {
+      "start": 303.244,
+      "end": 307.522,
+      "text": "。以上就是库布其光伏巡检 V4.9 的完整演示",
+      "section": "12-closing"
+    },
+    {
+      "start": 307.522,
+      "end": 308.54,
+      "text": "，谢谢观看。",
+      "section": "12-closing"
+    }
+  ]
+}

@@ -29,13 +29,13 @@ Windows x64 用户请完整解压，双击 **启动V4.9.bat**。使用包内运�
 TokenDance 接入只生成只读诊断说明，不会确认缺陷、派发巡检、创建工单或控制设备。页面先显示当前 fuse/dust 服务端证据快照和 SHA-256，操作员显式勾选确认后才会发送。prompt 和模型回复不写数据库或审计日志；模型回复只临时返回当前页面。余额不足时，服务端为完成支付后的一次重试最多缓存请求 30 分钟。
 
 1. EXE 固定归因 URL 为 `app://pvom-desktop`，授权回调固定使用 `http://127.0.0.1:8765/api/tokendance/callback`。授权时若本机 8765 端口被占用，启动授权会失败并提示释放端口；不会偷偷换 callback 地址。
-2. Web 部署需将相同稳定 HTTPS URL 同时配置为前端构建变量 `VITE_TOKENDANCE_APP_URL` 与服务端 `PVOM_TOKENDANCE_APP_URL`，并设置 HTTPS `PVOM_TOKENDANCE_CALLBACK_URL`。前端构建值与后端配置不一致时，授权/调用会被拒绝。
+2. Web 部署用 `PVOM_TOKENDANCE_APP_URL` 设置平台绑定的固定归因地址，用 `PVOM_TOKENDANCE_CALLBACK_URL` 设置部署站点的 HTTPS 回调。前端从服务端读取归因地址。Windows 源码版可通过 `启动V4.9.bat` 使用内置回环回调配置。
 3. Windows EXE 使用 Windows Credential Manager（`keyring`）。云端/无 keyring 环境必须配置至少 32 字符的 `PVOM_TOKENDANCE_ENCRYPTION_KEY` 并安装 `cryptography`；没有安全存储就拒绝保存 Key，不会退回明文。EXE 入口固定监听 loopback `127.0.0.1:8765` 回调；8765 被占用时 EXE 仍可启动，但 TokenDance 授权不可用。
 4. 模型调用由后端代理，每次带 `X-App-URL` 和 `Idempotency-Key`。流式模式关闭以支持安全支付恢复。余额不足时服务端短期缓存原始非流式请求，前端每 3 秒查询支付状态；只有平台返回 `paid` 才重试一次，充值 URL 不自动打开，支付宝只响应用户点击。
 
 接口：`POST /api/tokendance/auth-url`、`GET /api/tokendance/callback`、`GET /api/tokendance/status`、`POST /api/tokendance/chat`、`GET /api/tokendance/balance`、`POST /api/tokendance/payment/session`、`POST /api/tokendance/payment/status`、`POST /api/tokendance/chat/retry`、`POST /api/tokendance/forget`、`POST /api/tokendance/redeem`。授权和 Key 删除需要管理员；带 `pilot:replay` 权限的操作员可以研判/充值/重试；viewer 只能查看连接状态。余额查询和支付状态查询要求登录，不公开匿名访问。密钥、OAuth code、verifier、prompt 和模型回复不会写入日志。
 
-详细配置见 [.env.example](.env.example)。生产 Web 必须先配置正式 App URL 与 HTTPS callback 后再构建；EXE 和 Web 使用不同 App URL，调用时服务端按部署来源选择归因值。
+详细配置见 [.env.example](.env.example)。诊断复核与数据回放共用 TokenDance 面板。面板可查看最近一小时的最新用量记录，评委演示可使用独立的模拟充值流程。
 
 ## 工程档案与模型边界
 

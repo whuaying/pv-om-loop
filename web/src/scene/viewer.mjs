@@ -1,8 +1,11 @@
+import { stationKit } from './stationKit.js'
+import { buildField } from './field.js'
+
 /**
  * 三维查看器（不依赖 Vue）：three.js 本地 vendor 加载。
  *
  * mount(container, options) → api { update, dispose }
- * - options: { modelUrl, droneUrl, dark }
+ * - options: { modelUrl, site, dark }
  * - update(droneStates, routes)：droneStates 来自 scene/geometry.js（xyz=[E,U,−N]），
  *   routes 仅在首次传入时绘制航线虚线。
  * - WebGL 不可用或模型加载失败时抛错，由调用方回退二维。
@@ -39,37 +42,50 @@ export async function mount(container, options = {}) {
   renderer.domElement.style.maxWidth = '100%'
 
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(dark ? 0x0f172a : 0xcfe3ef)
-  scene.fog = new THREE.Fog(scene.background, 1200, 2600)
-
-  const camera = new THREE.PerspectiveCamera(55, width / height, 1, 4000)
-  camera.position.set(260, 370, 135)
-
+  scene.background = new THREE.Color(dark?0x93a5b2:0xc6d6df)
+  scene.fog = new THREE.FogExp2(scene.background,.0006)
+  renderer.toneMapping=THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.08
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.autoUpdate=false
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap
+  const camera = new THREE.PerspectiveCamera(43, width / height, .08, 8000)
   const controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.set(300, 0, -157)
-  controls.enableDamping = true
-  controls.maxPolarAngle = Math.PI / 2.05
-  controls.minDistance = 60
-  controls.maxDistance = 1600
-  controls.update()
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.15))
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6)
-  sun.position.set(-300, 500, 300)
-  scene.add(sun)
-
-  // 加载失败提示（保留画布与二维回退由调用方决定）
-  function loadModel(url) {
-    return new Promise((resolve, reject) => {
-      new GLTFLoader().load(url, gltf => resolve(gltf.scene), undefined, reject)
-    })
+  controls.enableDamping=true
+  controls.maxPolarAngle=Math.PI/2.12
+  controls.minDistance=1.25
+  controls.maxDistance=1400
+  const sun=new THREE.DirectionalLight(0xffedd3,2.48)
+  sun.castShadow=true
+  sun.shadow.mapSize.set(2048,2048)
+  Object.assign(sun.shadow.camera,{near:5,far:1650})
+  sun.shadow.normalBias=.025
+  sun.shadow.bias=-.000022
+  scene.add(new THREE.HemisphereLight(0xc4e2ff,0xd8ae86,1.21),sun,sun.target)
+  const kit=stationKit(THREE)
+  let site,sand
+  try {
+    const [gltf,map,industrial]=await Promise.all([
+      new GLTFLoader().loadAsync(options.modelUrl),
+      new THREE.TextureLoader().loadAsync('/vendor/models/sand03.jpg'),
+      new GLTFLoader().loadAsync('/vendor/models/industrial.glb')
+    ])
+    const yard=kit.industrial(industrial.scene)
+    yard.position.set(320,0,-404)
+    scene.add(yard)
+    site=gltf.scene
+    sand=map
+  } catch(err){
+    controls.dispose()
+    renderer.dispose()
+    renderer.domElement.remove()
+    throw err
   }
-
-  const site = await loadModel(options.modelUrl)
   scene.add(site)
-  // Use the same ENU extents as the map. Geometry here represents rows, not measured modules.
   const fields=options.site?.arrays || []
-
+  const elevation=buildField(THREE,kit,scene,site,fields,sand)
+  const labels=new THREE.Group()
+  scene.add(labels)
   function badge(text,color,w=38) {
     const canvas=document.createElement('canvas')
     canvas.width=192; canvas.height=72
@@ -81,49 +97,74 @@ export async function mount(container, options = {}) {
     tag.scale.set(w,w*.375,1);tag.renderOrder=5
     return tag
   }
-  if(fields.length){
-    site.traverse(o=>{if(o.material?.name==='panel'||o.material?.name==='frame')o.visible=false})
-    const rows=10,columns=24
-    const cv=document.createElement('canvas');cv.width=256;cv.height=192
-    const c=cv.getContext('2d');c.fillStyle='#153d68';c.fillRect(0,0,256,192)
-    c.strokeStyle='#7596af';c.lineWidth=2
-    for(let i=0;i<=12;i++){c.beginPath();c.moveTo(256*i/12,0);c.lineTo(256*i/12,192);c.stroke()}
-    for(let j=0;j<=8;j++){c.beginPath();c.moveTo(0,24*j);c.lineTo(256,24*j);c.stroke()}
-    c.strokeStyle='#c2d7df';c.lineWidth=5;c.strokeRect(0,0,256,192)
-    const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4
-    const panels=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({map,roughness:.5}),fields.length*rows*columns)
-    const feet=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x677986}),panels.count)
-    const obj=new THREE.Object3D();let n=0
-    for(const a of fields){
-      const [x,y,z]=a.center,[w,h]=a.sizeM
-      const tag=badge(a.id,'#113448dc',43);tag.position.set(x,z+12,-y);scene.add(tag)
-      for(let j=0;j<rows;j++)for(let i=0;i<columns;i++){
-        const east=x+((i+.5)/columns-.5)*w,north=y+((j+.5)/rows-.5)*h
-        obj.position.set(east,z+4.4,-north);obj.rotation.x=.48
-        obj.scale.set(w/columns*.976,.18,h/rows*.69);obj.updateMatrix();panels.setMatrixAt(n,obj.matrix)
-        obj.rotation.x=0;obj.position.y=z+1.3;obj.scale.set(.32,6,.32);obj.updateMatrix();feet.setMatrixAt(n++,obj.matrix)
+  for(const a of fields){
+    const [x,n]=a.center,tag=badge(a.id,'#102e40df',37)
+    tag.position.set(x,elevation(x,n)+10,-n)
+    labels.add(tag)
+  }
+  const fleet=new Map()
+  for (const {id,dock:[x,n,z]} of options.site?.fleet||[]) {
+    const second=id==='U02', bay=kit.dock(false,second), rig=kit.aircraft(second)
+    const tag=badge(id,second?'#a34718':'#135899',32)
+    labels.add(tag)
+    bay.root.position.set(x,elevation(x,n),-n)
+    scene.add(bay.root,rig.root)
+    fleet.set(id,{bay,rig,tag,home:[x,z,-n],heading:second?Math.PI:.12})
+  }
+  let mode='all',dirty=true,resetCamera=true,animationTime=0
+  controls.addEventListener('change',()=>{dirty=true})
+  function setView(view){
+    mode=view
+    resetCamera=true
+    dirty=true
+  }
+  function frame(flying){
+    const all=mode==='all',follow=fleet.get(mode)
+    labels.visible=all&&controls.getDistance()>115
+    routeGroup.visible=all
+    if(resetCamera){
+      controls.enableDamping=false
+      controls.update()
+      controls.enableDamping=true
+      controls.enablePan=!follow
+      if(all){
+        const distance=Math.max(596,370/(camera.aspect*Math.tan(camera.fov*Math.PI/360))+134)
+        controls.target.set(300,0,-185)
+        camera.position.copy(controls.target).add(new THREE.Vector3(-.175,.845,.55).normalize().multiplyScalar(distance))
+      }else if(mode==='yard'){
+        controls.target.set(320,2,-404)
+        const distance=Math.max(187,284/camera.aspect)
+        camera.position.copy(controls.target).add(new THREE.Vector3(-.32,.67,1).normalize().multiplyScalar(distance))
+      }else if(follow){
+        controls.target.copy(follow.rig.root.position)
+        camera.position.copy(controls.target).add(new THREE.Vector3(1.66,1.06,1.7))
+      }else{
+        const [x,n]=(fields.find(a=>a.id==='A03')||fields[0]).center
+        controls.target.set(x-7,elevation(x-7,n-45)+2.15,-n+45)
+        camera.position.copy(controls.target).add(new THREE.Vector3(-6.6,1.69,5.3))
       }
+    }else if(follow){
+      const delta=follow.rig.root.position.clone().sub(controls.target)
+      camera.position.add(delta)
+      controls.target.add(delta)
     }
-    scene.add(panels,feet)
-  }
-  function fit(){
-    const distance=Math.max(468,365/(camera.aspect*Math.tan(camera.fov*Math.PI/360))+144)
-    camera.position.copy(controls.target).add(new THREE.Vector3(-.16,.84,.6).normalize().multiplyScalar(distance))
     controls.update()
-  }
-  fit()
-
-  const droneTemplate = await loadModel(options.droneUrl)
-  const drones = new Map()
-  for (const id of ['U01', 'U02']) {
-    const d = droneTemplate.clone(true)
-    d.name = id
-    d.scale.setScalar(9)
-    const tag=badge(id,id==='U01'?'#145cb8':'#aa4617',4.2)
-    tag.position.y=2.15;d.add(tag)
-    d.visible = false
-    scene.add(d)
-    drones.set(id, d)
+    const range=controls.getDistance()
+    labels.visible=all&&range>115
+    const span=mode==='yard'&&range<340&&range>65?135:range>180?435:range>35?155:range>6?43:12
+    if(resetCamera||flying||span!==sun.shadow.camera.right||sun.target.position.distanceTo(controls.target)>span*.24){
+      sun.target.position.copy(controls.target)
+      sun.position.copy(controls.target).add(new THREE.Vector3(-441,542,337))
+      Object.assign(sun.shadow.camera,{left:-span,right:span,bottom:-span,top:span})
+      sun.shadow.camera.updateProjectionMatrix()
+      renderer.shadowMap.needsUpdate=true
+      dirty=true
+    }
+    resetCamera=false
+    if(dirty||flying){
+      renderer.render(scene,camera)
+      dirty=false
+    }
   }
 
   const routeGroup = new THREE.Group()
@@ -132,6 +173,7 @@ export async function mount(container, options = {}) {
   function drawRoutes(routes) {
     routeGroup.children.forEach(line=>{line.geometry.dispose();line.material.dispose()})
     routeGroup.clear()
+    dirty=true
     for (const r of routes || []) {
       const pts = r.points.map(p => new THREE.Vector3(p.enu[0], p.enu[2], -p.enu[1]))
       const line = new THREE.Line(
@@ -147,37 +189,48 @@ export async function mount(container, options = {}) {
     }
   }
 
-  /** 无人机位置：states = scene/geometry.js droneStates() 的输出 */
-  function update(states) {
-    for (const d of drones.values()) d.visible=false
-    for (const s of [...(states || [])].sort((a,b)=>Number(a.active)-Number(b.active))) {
-      const d = drones.get(s.droneId)
-      if (!d) continue
-      d.visible = true
-      d.position.set(s.xyz[0], s.xyz[1], s.xyz[2])
-      // 机头朝向：与移动方向一致的近似——直接面向下一采样点，演示足够
-      if (s.active) d.rotation.y = Math.atan2(-(s.enu[1] - (s.prevN ?? s.enu[1])) || 0.0001, s.enu[0] - (s.prevE ?? s.enu[0]))
-
+  let latest=[], raf=0, disposed=false, lastTime=performance.now()
+  function update(states,time) {
+    latest=states||[]
+    animationTime=time
+  }
+  function loop(now){
+    if(disposed)return
+    raf=requestAnimationFrame(loop)
+    if(document.hidden)return
+    const dt=Math.min(.12,(now-lastTime)/1000)
+    lastTime=now
+    let flying=false
+    for(const [id,drone] of fleet){
+      const {rig,bay,tag,home}=drone
+      const state=latest.find(s=>s.droneId===id&&s.active)
+      const [x,y,z]=state?.xyz||home
+      const agl=Math.max(0,y-home[1])
+      const airborne=agl>.02
+      const u=THREE.MathUtils.smoothstep(agl,0,6)
+      const visualY=y+(bay.level+bay.root.position.y-home[1])*(1-u)
+      const pos=rig.root.position
+      if(pos.x!==x||pos.y!==visualY||pos.z!==z)dirty=true
+      const dx=x-(state?.prevE??pos.x),dn=-z-(state?.prevN??-pos.z)
+      const moving=airborne&&Math.hypot(dx,dn)>.0001
+      if(moving)drone.yaw=Math.atan2(dn,dx)
+      const turn=(drone.yaw??drone.heading)-drone.heading
+      drone.heading+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-8*dt))
+      pos.set(x,visualY,z)
+      tag.position.set(x,visualY+14,z)
+      rig.root.scale.setScalar(mode==='all'?1+u*9:1)
+      const t=state?.t??animationTime??now/1000
+      rig.animate(t,drone.heading,airborne,moving?1:0,Math.sin(turn)*.14)
+      flying ||= airborne
     }
+    frame(flying)
   }
-
-  let raf = 0
-  let disposed = false
-  function loop() {
-    if (disposed) return
-    raf = requestAnimationFrame(() => {
-      if (disposed) return
-      if (!document.hidden) {
-        controls.update()
-        renderer.render(scene, camera)
-      }
-      loop()
-    })
-  }
-  loop()
+  raf=requestAnimationFrame(loop)
 
   function onResize() {
     if (disposed) return
+    dirty=true
+    if(mode==='all'||mode==='yard')resetCamera=true
     const w = container.clientWidth || width
     const h = container.clientHeight || height
     renderer.setSize(w, h)
@@ -190,6 +243,7 @@ export async function mount(container, options = {}) {
   return {
     update,
     drawRoutes,
+    setView,
     resize: onResize,
     dispose() {
       disposed = true

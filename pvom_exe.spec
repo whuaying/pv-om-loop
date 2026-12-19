@@ -62,9 +62,7 @@ datas += [
      "deliverables/012_online_sim_coverage/assets"),
     (str(ROOT / "deliverables" / "010_kubuqi_airground" / "results" / "layers_008.json"),
      "deliverables/010_kubuqi_airground/results"),
-    (str(ROOT / "data" / "weather-ec.json"), "data"),
     (str(ROOT / "data" / "remote" / "ndvi-latest.json"), "data/remote"),
-    (str(ROOT / "backend" / "fixtures" / "evidence_dataset_registry.json"), "backend/fixtures"),
 ]
 
 excludes = BACKEND_MODULES + ["teamkit", "pv_inspection_sim", "tkinter", "unittest", "pydoc",

@@ -3,7 +3,7 @@
 程序化生成演示场地 GLB（纯标准库，无 Blender / numpy）。
 
 - 场地 site.glb：沙丘地面（terrain.provider 高程网格双线性细分 + 确定性沙纹）、
-  6 个倾斜方阵（节点名 ARRAY_A01…A06）、2 个机巢（DOCK_U01/U02）、检修道路带。
+  6 个分排倾斜方阵（节点名 ARRAY_A01…A06）、2 个机巢（DOCK_U01/U02）、检修道路带。
 - 无人机 drone.glb：机身 + 四臂 + 旋翼十字（节点 DRONE）。
 - 坐标系：glTF Y-up，xyz = [E, U, -N]（teamkit 02-合同网页三维约定）。
 - 确定性输出：同参数生成字节一致，便于回归测试。
@@ -33,7 +33,7 @@ ARRAYS = [("A01", 100, 100), ("A02", 300, 100), ("A03", 500, 100),
           ("A04", 100, 260), ("A05", 300, 260), ("A06", 500, 260)]
 ARRAY_SIZE = (150.0, 100.0)
 DOCKS = [("U01", 0.0, 0.0), ("U02", 600.0, 0.0)]
-TILT_DEG = -20.0              # 方阵面倾角（朝南，视觉示意）
+TILT_DEG = 27.0              # 方阵面倾角（朝南，视觉示意）
 
 MATERIALS = [
     {"name": "sand",   "baseColorFactor": [0.85, 0.76, 0.58, 1.0], "roughnessFactor": 1.0},
@@ -42,7 +42,12 @@ MATERIALS = [
     {"name": "road",   "baseColorFactor": [0.62, 0.57, 0.47, 1.0], "roughnessFactor": 1.0},
     {"name": "dock",   "baseColorFactor": [0.13, 0.62, 0.58, 1.0], "roughnessFactor": 0.6},
     {"name": "drone",  "baseColorFactor": [0.15, 0.18, 0.22, 1.0], "roughnessFactor": 0.5},
-    {"name": "rotor",  "baseColorFactor": [0.85, 0.70, 0.20, 1.0], "roughnessFactor": 0.5},
+    {"name": "rotor", "baseColorFactor": [0.85, 0.70, 0.20, 1.0]},
+    {"name": "enamel", "baseColorFactor": [0.73, 0.76, 0.72, 1.0], "roughnessFactor": 0.5},
+    {"name": "yard-pad", "baseColorFactor": [0.49,0.48,0.44,1]},
+    {"name": "yard-steel", "baseColorFactor": [0.102,0.13,0.16,1]},
+    {"name": "yard-wall", "baseColorFactor": [0.81,0.82,0.8,1]},
+    {"name": "yard-blue", "baseColorFactor": [0.02,0.13,0.42,1]},
 ]
 
 
@@ -57,7 +62,14 @@ def terrain_height(e: float, n: float, heights, origin, step) -> float:
     h00, h10 = heights[y0][x0], heights[y0][x0 + 1]
     h01, h11 = heights[y0 + 1][x0], heights[y0 + 1][x0 + 1]
     h = (h00 * (1 - fx) * (1 - fy) + h10 * fx * (1 - fy) + h01 * (1 - fx) * fy + h11 * fx * fy)
-    h += 1.4 * math.sin(e / 37.0) * math.cos(n / 41.0) + 0.6 * math.sin((e + n) / 23.0)
+    # Level the service yard, preserve the planning grid and add low peripheral dunes.
+    edge = max(0, abs(e - 300) - 330, abs(n - 180) - 210)
+    ramp = min(1, edge / 175)
+    undulation = math.sin(e / 37) * math.cos(n / 41) + 0.42 * math.sin((e + n) / 23)
+    h += (0.36 + 6.5 * ramp) * undulation
+    h *= min(1, max(0, (n - 10) / 30))
+    if 210 <= e <= 430 and 340 <= n <= 470:
+        h = 0
     return h
 
 
@@ -230,7 +242,7 @@ def build_glb(builder: MeshBuilder, node_specs) -> bytes:
                     "metallicFactor": m.get("metallicFactor", 0.0),
                 },
             }
-            for m in MATERIALS
+            for m in MATERIALS[:max(8, 1+max(p["mat"] for p in mesh_prims))]
         ],
         "accessors": accessors,
         "bufferViews": views,
@@ -261,21 +273,77 @@ def build_site() -> bytes:
         b.material_verts[m] = []
         b.material_tris[m] = []
     SAND, PANEL, ROAD, DOCK = 0, 1, 3, 4
-    b.add_grid(SAND, origin, step, heights)
-    specs = []
-    for (name, cx, cy) in ARRAYS:
-        w, h = ARRAY_SIZE
-        ground = terrain_height(cx, cy, heights, origin, step)
-        # 倾斜方阵板：中心架在 ground + 2.2 m
-        b.add_box(PANEL, (cx, ground + 2.2, -cy), (w, 1.0, h), rx_deg=TILT_DEG)
-        specs.append((f"ARRAY_{name}", 0, (0.0, 0.0, 0.0)))
-    for (name, dx, dy) in DOCKS:
-        ground = terrain_height(dx, dy, heights, origin, step)
-        b.add_box(DOCK, (dx, ground + 1.5, -dy), (14.0, 3.0, 10.0))
-        specs.append((f"DOCK_{name}", 0, (0.0, 0.0, 0.0)))
-    # 检修道路带：沿 RD1（[0,0]→[600,0]）
-    b.add_box(ROAD, (300.0, 0.15, 0.0), (640.0, 0.3, 8.0))
-    specs.append(("ROAD_MAIN", 0, (0.0, 0.0, 0.0)))
+    def y(x, n):
+        return terrain_height(x, n, heights, origin, step)
+
+    # The centre has 10 m spacing for support foot placement. Coarsen at the horizon.
+    def axis(length):
+        return [-3000, -1500, -800, -500, -300, -175, -100, -75] + list(
+            range(-50, length+51, 10)) + [length+k for k in (75, 100, 175, 300, 500, 800, 1500, 3000)]
+
+    east, north = axis(600), axis(400)
+    verts, tris = b.material_verts[SAND], b.material_tris[SAND]
+    for j, n in enumerate(north):
+        for i, x in enumerate(east):
+            a = len(verts)
+            verts.append((x, y(x, n), -n))
+            if i and j:
+                c = a - len(east)
+                tris.extend([(c-1, c, a), (c-1, a, a-1)])
+    _compute_normals(verts, tris, 0)
+    specs = [("Terrain", 0, (0, 0, 0))]
+    for name, cx, cy in ARRAYS:
+        specs.append((f"ARRAY_{name}", 0, (cx, y(cx, cy), -cy)))
+        # Lightweight rows for standalone GLB consumers. The viewer replaces them with racks.
+        for j in range(10):
+            n = cy + (j-4.5)*10
+            for i in (-1, 1):
+                x = cx + i*37
+                b.add_box(PANEL, (x, y(x, n)+2.2, -n), (72, .055, 4.58), rx_deg=TILT_DEG)
+        for x in (cx-42, cx, cx+42):
+            n = cy-54
+            pad = y(x,n)
+            b.add_box(2, (x,pad+.1,-n), (6,.46,2.6))
+            b.add_box(7, (x,pad+1.45,-n), (5.4,2.28,2.15))
+            b.add_box(5, (x,pad+2.65,-n), (5.65,.13,2.32))
+            for i in range(5):
+                b.add_box(2, (x-1.4,pad+1.12+.19*i,-n+1.09), (1.58,.115,.04))
+            b.add_box(5, (x+1,pad+1.45,-n+1.096), (.027,2.17,.05))
+    for name, dx, dy in DOCKS:
+        b.add_box(DOCK, (dx,.35,-dy), (2.1,.7,1.85))
+        specs.append((f"DOCK_{name}", 0, (dx,0,-dy)))
+    specs.append(("ROAD_MAIN", 0, (300,0,0)))
+    b.add_box(ROAD, (300,-.04,0), (640,.12,7))
+    # Simplified standalone representation of industrial.glb, on the north service road.
+    # The viewer hides this material group after loading the detailed compound.
+    x0,n0 = 320,404
+    specs.append(("IndustrialYard", 0, (x0,0,-n0)))
+    def block(m,x,n,z,w,d,h):
+        b.add_box(m,(x0+x,z,-n0-n),(w,h,d))
+    block(8,0,0,-.36,184,112,.72)
+    block(9,0,0,.025,10,112,.05)
+    block(9,0,1,.035,174,7,.07)
+    for x,n,w,d,h in [(-40,-16,45,16,11),(-72,-22,15,28,7.65),
+                      (-11,-51,7,5,3.4),(-62,31,36,24,8.4),(-24,33,28,19,6.8),(46,39,67,12,6.6)]:
+        block(10,x,n,h/2,w,d,h)
+        block(11 if x in (-40,-24,-11) else 8,x,n,h+.25,w+1,d+1,.5)
+        for row in range(3 if x==-40 else 2 if x==-72 else 1):
+            block(9,x,n-d/2,2.4+row*3.55,w*.87,.22,1.45)
+    for n in (9,17,25):
+        for i in range(8):
+            x=15+i*8.7
+            block(10,x,n,1.8,6.3,2.7,3.6)
+            block(9,x-2,n,3.65,1.8,1.2,.14)
+    for x in (15,29,43):
+        block(9,x,-15,2.6,8,6,5.2)
+        for t in (-2,0,2):
+            block(9,x+t,-16,6,.52,.52,2.3)
+    for n in (-25,-39):
+        for x in (12,29,46,63,80):
+            block(9,x,n,5.5,.66,.66,11)
+        block(9,46,n,11.4,69,.57,.9)
+    for x in range(16,80,5):
+        block(9,x,-32,2.62,.69,1.6,5.24)
     return build_glb(b, specs)
 
 

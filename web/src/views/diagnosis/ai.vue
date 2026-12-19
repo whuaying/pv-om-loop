@@ -8,6 +8,7 @@
       </template>
     </pv-page-header>
 
+    <TokenDancePanel />
     <FusionPanel />
     <div v-if="d" class="pv-grid">
       <pv-panel-card class="pv-col-8" :title="d.type" :tag="d.location">
@@ -95,6 +96,7 @@
 <script setup name="Ai">
 import FlightStrip from '@/components/FlightStrip.vue'
 import FusionPanel from '@/components/FusionPanel.vue'
+import TokenDancePanel from '@/components/TokenDancePanel.vue'
 import useStationStore from '@/store/modules/station'
 import useUserStore from '@/store/modules/user'
 import { useChartTheme } from '@/utils/chartTheme'
