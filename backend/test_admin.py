@@ -108,8 +108,16 @@ class PlatformAdminTest(unittest.TestCase):
         self.call("/api/state", expected=401)
         self.call("/api/system/users", expected=401)
 
-    def test_tokendance_permissions_and_read_only_review(self):
+    def test_dataset_samples_require_login_and_viewer_remains_read_only(self):
+        self.assertEqual(self.call("/api/evidence-datasets")["data"][0]["id"], "raptor_infrared")
+        self.call("/api/evidence-datasets/status", expected=401)
+        self.call("/api/evidence-datasets/samples?dataset_id=raptor_infrared", expected=401)
         viewer = self.basic("viewer")
+        status = self.call("/api/evidence-datasets/status", auth=viewer, expected=200)
+        self.assertNotIn("raw_manifest", json.dumps(status))
+        self.assertNotIn("normalized_manifest", json.dumps(status))
+        self.call("/api/evidence-datasets/prepare", {"dataset_id": "dm_pv", "source_path": "missing"},
+                  auth=viewer, expected=403)
         self.call("/api/tokendance/auth-url", {}, auth=self.basic("operator"), expected=403)
         self.call("/api/tokendance/auth-url", {}, auth=self.basic("admin"), expected=400)
         # 兑换码属于管理员能力：operator/viewer 即使能做研判也不能调用。

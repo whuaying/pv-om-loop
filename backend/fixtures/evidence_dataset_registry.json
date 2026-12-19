@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "datasets": [
+    {
+      "id": "raptor_infrared",
+      "title": "Raptor Maps InfraredSolarModules",
+      "version": "2020-02-14",
+      "license": "MIT",
+      "source_url": "https://github.com/RaptorMaps/InfraredSolarModules",
+      "download_url": "https://raw.githubusercontent.com/RaptorMaps/InfraredSolarModules/master/2020-02-14_InfraredSolarModules.zip",
+      "archive_name": "2020-02-14_InfraredSolarModules.zip",
+      "adapter": "raptor_infrared",
+      "modality": "thermal_rgb_render",
+      "asset_granularity": "module_crop",
+      "citation": "Raptor Maps, InfraredSolarModules, ICLR 2020 AI for Earth Sciences workshop; see source README.",
+      "limitations": ["20,000 24x40 image crops; not radiometric temperature or geolocated imagery", "Soiling class is rare (205 samples in published table); report per-class recall", "Dataset class labels are not an electrical root-cause mapping"]
+    },
+    {
+      "id": "dm_pv",
+      "title": "DM-PV dual-modal UAV dataset",
+      "version": "repository-main-2026-05",
+      "license": "NOASSERTION",
+      "source_url": "https://github.com/Lanpangzihzn/DM-PV-dataset",
+      "download_url": null,
+      "adapter": "dm_pv",
+      "modality": "visible_thermal_dual_modal",
+      "asset_granularity": "module_or_array_bbox",
+      "citation": "DM-PV dataset repository and Remote Sensing 18(15), 2607 (2026).",
+      "limitations": ["Repository has no SPDX license field; do not redistribute until author license is confirmed", "Git LFS pointer blobs are not image data; require actual media and annotation files", "Repository classes currently list single hotspot, large-area hotspot, diode short circuit, bird droppings, weed occlusion, sunlight reflection"]
+    },
+    {
+      "id": "deepsolareye",
+      "title": "DeepSolarEye Solar Panel Soiling Image Dataset",
+      "version": "project-page-current",
+      "license": "CC-BY-NC-SA-2.0",
+      "source_url": "https://deep-solar-eye.github.io/",
+      "download_url": "https://drive.google.com/open?id=1qB5dPWZMi2-12sLHDykHb9i6GibbJ46l",
+      "archive_name": "deepsolareye.zip",
+      "adapter": "deepsolareye",
+      "modality": "visible_rgb_plus_environment",
+      "asset_granularity": "panel_frame",
+      "citation": "Mehta et al., DeepSolarEye, IEEE WACV 2018, DOI 10.1109/WACV.2018.00043.",
+      "limitations": ["Non-commercial share-alike; local research only unless separate permission obtained", "45,754 near-contiguous images from one experimental setup; group by collection period/session to avoid leakage", "Power loss is relative to a reference panel, not a transferable field loss curve"]
+    },
+    {
+      "id": "tecnalia_fdd",
+      "title": "TECNALIA photovoltaic FDD benchmark",
+      "version": "Zenodo-18306410",
+      "license": "CC-BY-4.0",
+      "source_url": "https://zenodo.org/records/18306410",
+      "download_url": "https://zenodo.org/api/records/18306410/files/TECNALIA.rar/content",
+      "file_name": "TECNALIA.rar",
+      "adapter": "tecnalia_fdd",
+      "modality": "MPP_IV_environment",
+      "asset_granularity": "module",
+      "citation": "Santos et al., A photovoltaic performance dataset for the benchmarking of failure detection and diagnosis algorithms, Zenodo, DOI 10.5281/zenodo.18306410.",
+      "limitations": ["Seven monitored modules, not a full utility-scale string plant", "Includes MPP every minute, IV every five minutes and environmental channels; labels are characterized module failure modes", "Extract RAR locally before normalization"]
+    },
+    {
+      "id": "reunion_shading",
+      "title": "La Reunion rooftop PV healthy/shading timeseries",
+      "version": "Zenodo-7157425",
+      "license": "CC-BY-4.0",
+      "source_url": "https://zenodo.org/records/7157425",
+      "download_url": null,
+      "adapter": "reunion_shading",
+      "modality": "AC_DC_power_weather",
+      "asset_granularity": "plant_inverter",
+      "citation": "Graillet et al., Zenodo, DOI 10.5281/zenodo.7157425.",
+      "limitations": ["One 4 kW domestic rooftop system in La Reunion; shading labels and tropical environment do not represent Kubuqi", "CSV files total more than 1.6 GB; download individual files manually to local raw storage", "Use as a counterexample/transfer evaluation set, not a Kubuqi training split"]
+    },
+    {
+      "id": "elpv",
+      "title": "ELPV defective solar-cell electroluminescence dataset",
+      "version": "repository-master-current",
+      "license": "CC-BY-NC-SA-4.0",
+      "source_url": "https://github.com/zae-bayern/elpv-dataset",
+      "download_url": null,
+      "adapter": "elpv",
+      "modality": "electroluminescence_grayscale",
+      "asset_granularity": "solar_cell_crop",
+      "citation": "Buerhop-Lutz et al., EU PVSEC 2018, DOI 10.4229/35thEUPVSEC20182018-5CV.3.15; Deutsch et al., Machine Vision and Applications 32(4), DOI 10.1007/s00138-021-01191-9.",
+      "limitations": ["CC BY-NC-SA 4.0: local non-commercial research only unless permission obtained", "2,624 grayscale 300x300 cell crops from 44 modules; probability labels are not plant-level fault causes", "Keep distinct from RGB/thermal evidence and split by module/source group"]
+    }
+  ]
+}

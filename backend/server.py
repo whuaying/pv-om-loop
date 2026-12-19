@@ -2466,6 +2466,31 @@ class Handler(BaseHTTPRequestHandler):
                 # 未配置 Key 时不联网；仅已配置 Key 且显式 refresh=1 时尝试在线拉取
                 data = cn_services_mod.summary(allow_fetch=refresh, force=refresh)
                 return self._json({"code": 0, "data": data})
+            if path == "/api/evidence-datasets":
+                import evidence_datasets
+                try:
+                    return self._json({"code": 0, "data": evidence_datasets.list_sources()})
+                except Exception as exc:
+                    DB.audit("evidence_dataset_error", f"list: {exc!r}")
+                    return self._json({"code": 500, "message": "数据集目录不可用"}, 500)
+            if path == "/api/evidence-datasets/status":
+                import evidence_datasets
+                try:
+                    data = evidence_datasets.inventory()
+                    return self._json({"code": 0, "data": data})
+                except Exception as exc:
+                    DB.audit("evidence_dataset_error", f"status: {exc!r}")
+                    return self._json({"code": 500, "message": "数据集状态读取失败"}, 500)
+            if path == "/api/evidence-datasets/samples":
+                import evidence_datasets
+                query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                try:
+                    result = evidence_datasets.preview(
+                        query.get("dataset_id", ""), limit=query.get("limit", 50),
+                        split=query.get("split"))
+                    return self._json({"code": 0, "data": result})
+                except (ValueError, OSError) as exc:
+                    return self._json({"code": 400, "message": str(exc)}, 400)
             if path == "/api/sim/online-south/session":
                 try:
                     return self._json(south_simulation_service().get())
@@ -2615,6 +2640,42 @@ class Handler(BaseHTTPRequestHandler):
                         recovery = getattr(exc,"recovery_action",None)
                         DB.audit("tokendance_error", f"{path.rsplit('/',1)[-1]} failed; sensitive content redacted")
                         return self._json({"code":status,"message":str(exc),"recovery_action":recovery},status)
+                if path.startswith("/api/evidence-datasets/"):
+                    import evidence_datasets
+                    action = path.rsplit("/", 1)[-1]
+                    try:
+                        if action == "prepare":
+                            result = evidence_datasets.prepare_raw(
+                                payload.get("dataset_id", ""),
+                                source_path=payload.get("source_path"),
+                                download=payload.get("download") is True,
+                                accepted_license=payload.get("accepted_license"))
+                            self.audit("evidence_dataset_import", f"prepared {result.get('dataset_id')} sha256_files={len(result.get('files', []))}")
+                            return self._json({"code": 0, "data": result})
+                        if action == "normalize":
+                            result = evidence_datasets.normalize_dataset(
+                                payload.get("dataset_id", ""),
+                                source_path=payload.get("source_path"),
+                                allow_noncommercial=payload.get("allow_noncommercial") is True,
+                                accept_unverified_license=payload.get("accept_unverified_license") is True)
+                            self.audit("evidence_dataset_import", f"normalized {result.get('dataset_id')} samples={result.get('sample_count')}")
+                            return self._json({"code": 0, "data": result})
+                        if action == "replay":
+                            result = evidence_datasets.replay_samples(
+                                payload.get("dataset_id", ""), split=payload.get("split", "test"))
+                            self.audit("evidence_dataset_import", f"replay {result.get('dataset_id')} split={result.get('split')}")
+                            return self._json({"code": 0, "data": result})
+                        if action == "evaluate-pilot":
+                            result = evidence_datasets.evaluate_dataset(
+                                payload.get("dataset_id", ""), split=payload.get("split", "test"))
+                            self.audit("evidence_dataset_import", f"evaluate {result.get('dataset_id')} split={result.get('split')}")
+                            return self._json({"code": 0, "data": result})
+                        return self._json({"code": 404, "message": "接口不存在"}, 404)
+                    except (ValueError, OSError, KeyError) as exc:
+                        return self._json({"code": 400, "message": str(exc)}, 400)
+                    except Exception as exc:
+                        DB.audit("evidence_dataset_error", repr(exc))
+                        return self._json({"code": 500, "message": "数据集处理失败"}, 500)
                 if path == "/api/sim/online-south/session":
                     try:
                         result = south_simulation_service().create(payload)

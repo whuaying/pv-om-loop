@@ -44,3 +44,14 @@
 - **生态环境部碳足迹因子、内蒙古电力代理购电价格表**：仅作为官方资料来源登记与人工复核对象，版权归原发布机构；资料表记录来源 URL、生效期、页面/文件哈希与复核状态，不改变原文件权属。
 
 第三方数据来源与署名见 [DATA_SOURCES.md](DATA_SOURCES.md)。
+
+## 可选外部光伏评估数据
+
+以下数据不随仓库、生产前端或 Windows EXE 分发。用户如有权使用，可按 [DATA_SOURCES.md](DATA_SOURCES.md) 的本地导入流程登记原始文件和哈希；归一化文件仅保存在被 Git 忽略的本地目录。
+
+- RaptorMaps InfraredSolarModules：仓库声明 MIT；数据 ZIP 的图像与标签仍需按作者说明和引用使用。
+- DeepSolarEye：项目页声明 CC BY-NC-SA 2.0，仅用于已获授权的非商业研究和相同方式共享成果。
+- TECNALIA FDD：Zenodo `10.5281/zenodo.18306410` 元数据显示 CC BY 4.0，使用时保留作者、DOI 和数据集来源。
+- 留尼汪屋顶遮挡数据：Zenodo `10.5281/zenodo.7157425` 元数据显示 CC BY 4.0，使用时保留作者、DOI 和数据集来源。
+- ELPV：REUSE 元数据将图片/标签标为 CC BY-NC-SA 4.0，代码标为 Apache-2.0；图片与标签只允许按其非商业、相同方式共享条件使用。
+- DM-PV：当前 GitHub 仓库没有 SPDX license metadata；在作者明确授权前，系统拒绝自动下载和评估，Git-LFS 指针文件也不会被当作图片。

@@ -101,11 +101,12 @@ ACTION_TITLES = {
     "login": "登录", "logout": "退出", "password": "修改密码", "api_error": "接口异常",
     "simulation_error": "模拟线程异常", "webhook_unauthorized": "Webhook 鉴权失败",
     "weather_inject": "气象过程", "log_clear": "清空操作日志",
-    "reference_review": "官方资料复核",
+    "reference_review": "官方资料复核", "evidence_dataset_import": "诊断数据集导入",
     "planner_environment": "规划环境校验",
+    "evidence_dataset_error": "诊断数据集处理异常",
     "planner_plan": "规划方案提交", "planner_replan": "规划方案重算", "planner_error": "规划接口异常",
 }
-ERROR_ACTIONS = {"api_error", "simulation_error", "webhook_unauthorized", "planner_error"}
+ERROR_ACTIONS = {"api_error", "simulation_error", "webhook_unauthorized", "planner_error", "evidence_dataset_error"}
 
 USERS_KEY = "platform:users"
 NOTICES_KEY = "platform:notices"
@@ -113,7 +114,8 @@ SETTINGS_KEY = "platform:settings"
 PLATFORM_PREFIX = "platform:"
 
 # 免登录可访问的接口；MANAGED_* 仅 admin / local 可用
-PUBLIC_GET = ("/api/auth/info", "/api/auth/captcha", "/api/sim/online-south/session")
+PUBLIC_GET = ("/api/auth/info", "/api/auth/captcha", "/api/sim/online-south/session",
+              "/api/evidence-datasets")
 PUBLIC_POST = ("/api/auth/login", "/api/sim/online-south/session")
 MANAGED_GET = ("/api/system/users", "/api/system/roles", "/api/system/logs", "/api/system/configs")
 MANAGED_POST = ("/api/system/users", "/api/system/logs/clear", "/api/system/configs")
@@ -520,10 +522,14 @@ def change_password(session, old_password, new_password, token=None):
 # 所有已登录角色都可调用的自助写接口，包括退出本人的当前会话。
 SELF_SERVICE_POST = ("/api/auth/logout", "/api/auth/password", "/api/v1/fusion/preview")
 PILOT_REPLAY_POST = (
+    "/api/evidence-datasets/prepare", "/api/evidence-datasets/normalize",
+    "/api/evidence-datasets/replay", "/api/evidence-datasets/evaluate-pilot",
     "/api/tokendance/chat", "/api/tokendance/payment/session", "/api/tokendance/payment/status",
     "/api/tokendance/chat/retry",
 )
 MANAGE_ONLY_POST = ("/api/tokendance/auth-url", "/api/tokendance/forget", "/api/tokendance/redeem")
+PILOT_DATASET_POST = ("/api/evidence-datasets/prepare", "/api/evidence-datasets/normalize",
+                      "/api/evidence-datasets/replay", "/api/evidence-datasets/evaluate-pilot")
 
 
 def can_write(role, path):
@@ -534,6 +540,8 @@ def can_write(role, path):
         return role in MANAGE_ROLES or (role == "operator" and "pilot:replay" in PERMISSIONS.get(role, []))
     if path in MANAGE_ONLY_POST:
         return role in MANAGE_ROLES
+    if path in PILOT_DATASET_POST:
+        return role in MANAGE_ROLES or (role == "operator" and "pilot:replay" in PERMISSIONS.get(role, []))
     if role in MANAGE_ROLES:
         return True
     if role == "viewer":

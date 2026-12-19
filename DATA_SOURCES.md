@@ -46,3 +46,29 @@
 ## 3. 现场落地前置条件
 
 导入业主合法红线与设备台账、完成空域与飞行合规审批、替换真实影像与运行数据接口之前，本仓库所有场区布局、缺陷与收益均只能作为原型演示与算法验证材料。
+
+## 4. 外部光伏故障/污染评估数据（可选、本地输入）
+
+仓库不随 EXE 或 Git 复制第三方原始图片、时序和压缩包。统一目录与导入命令是 `backend/evidence_datasets.py`：
+
+```powershell
+python -B -m backend.evidence_datasets list
+python -B -m backend.evidence_datasets prepare raptor_infrared --download
+python -B -m backend.evidence_datasets normalize raptor_infrared
+python -B -m backend.evidence_datasets replay raptor_infrared --split test
+```
+
+导入流程为：登记来源和许可 → 将原始数据放入被 Git 忽略的 `data/evidence-datasets/<id>/` → 记录每个源文件大小/SHA-256 → 校验文件是否为真实媒体而非 Git-LFS 指针 → 归一化为 `data/normalized-evidence/<id>/samples.jsonl` → 按模块/采集批次/设备分组切分 train/validation/test → 输出只读标签回放或规则评估摘要。归一化样本保留 `dataset_id`、来源 URL、许可、原始文件哈希、模态、资产粒度、组 ID、时间和原始字段；派单接口不读取这些评估结果。
+
+| 数据集 | 当前登记许可 | 自动下载 | 接入内容 | 约束 |
+|---|---|---:|---|---|
+| RaptorMaps InfraredSolarModules | MIT | 可以 | ZIP 中 `module_metadata.json` + 热红外裁片/12 类标签 | 24×40 裁片不是辐射温度；Soiling 类单独报告 |
+| DM-PV | `NOASSERTION` | 禁止 | 仅在用户提供完整授权媒体和 annotation CSV 后导入 | Git-LFS 指针直接拒绝；未获作者许可不进入评估 |
+| DeepSolarEye | CC BY-NC-SA 2.0 | 禁止 | 本地 CSV + RGB 图像；功率损失与采集批次 | 仅研究用途；按试验批次切分防止相邻帧泄漏 |
+| TECNALIA FDD | CC BY 4.0 | 可在人工下载后导入 | 解压后的 MPP/IV/环境 CSV | 七块组件不能直接代表库布其整串阈值 |
+| 留尼汪遮挡数据 | CC BY 4.0 | 建议人工下载大文件 | CSV 中 AC/DC/气象/遮挡标签 | 4 kW 屋顶站，只作遮挡反例和迁移评估 |
+| ELPV | CC BY-NC-SA 4.0（图片/标签） | 禁止 | EL 图像 + 概率/组件类型 CSV | 研究用途；与 RGB/红外故障分类分库 |
+
+主站 API：`GET /api/evidence-datasets`、`GET /api/evidence-datasets/status`、`GET /api/evidence-datasets/samples?dataset_id=...`；数据处理接口需要管理员或带 `pilot:replay` 权限的操作员：`POST /api/evidence-datasets/prepare`、`normalize`、`replay`、`evaluate-pilot`。所有响应标记 `benchmark_only` / `not_for_dispatch` 或对应限制；“积灰、遮挡、热点、二极管、隐裂”标签不能直接映射成主站 `fuse` / `dust` 根因。
+
+TECNALIA 和留尼汪时序只在提供字段映射后进入保守的同组基线规则：辐照不足、缺电流/同组中位数或异常间隔均返回人工复核；低电流同时可能由积污、遮挡、传感器漂移或电气故障造成时，不自动生成清洗/检修工单。图像数据目前只做分组标签回放和类别计数，生产视觉模型需经过独立站点验证、许可证复核和人工证据验收后才能接入诊断。
