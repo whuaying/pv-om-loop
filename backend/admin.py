@@ -111,8 +111,8 @@ SETTINGS_KEY = "platform:settings"
 PLATFORM_PREFIX = "platform:"
 
 # 免登录可访问的接口；MANAGED_* 仅 admin / local 可用
-PUBLIC_GET = ("/api/auth/info", "/api/auth/captcha")
-PUBLIC_POST = ("/api/auth/login",)
+PUBLIC_GET = ("/api/auth/info", "/api/auth/captcha", "/api/sim/online-south/session")
+PUBLIC_POST = ("/api/auth/login", "/api/sim/online-south/session")
 MANAGED_GET = ("/api/system/users", "/api/system/roles", "/api/system/logs", "/api/system/configs")
 MANAGED_POST = ("/api/system/users", "/api/system/logs/clear", "/api/system/configs")
 

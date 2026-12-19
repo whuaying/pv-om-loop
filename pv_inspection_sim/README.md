@@ -4,6 +4,35 @@
 
 > 全部为合成任务级仿真与公开遥感估算布局，不是现场测量、AI 检出率或企业收益。热红外视图全程带 `SIMULATED THERMAL` 水印。
 
+## 算法现状、依据与可用边界
+
+本项目是工程演示规划器，不宣称某个算法在所有场景“最优”或已达到实机准确度。当前算法按以下方式组合：
+
+| 环节 | 当前实现 | 性质与限制 |
+|---|---|---|
+| 区域覆盖航带 | 多边形扫描线生成蛇形条带；S4 对条带顺序做多起点最近邻与有界 2-opt | 2-opt 是局部改进，不保证全局最优；条带宽度仍取自配置 FOV、海拔和重叠率 |
+| 避障转场 | 规则栅格 A*、地形坡度软惩罚、边/障碍碰撞采样、视线拉直 | 图上可行不等于飞控可执行；目前未建模转弯半径、姿态动力学和定位不确定度 |
+| UAV 指派与调度 | S2 按优先级的贪心分配；S4 路由感知贪心、多起点车辆路线和局部 relocate/swap | 启发式；资源、返航能量和模拟时窗按场景配置评估，不给全局最优保证 |
+| 事件重规划 | 离散事件边界上重规划未完成任务 | 假定活动飞行器已返回基地；不复原真实在途状态 |
+| 覆盖验收 | 相机视锥与确定性网格采样，分开计算几何覆盖和有效观察覆盖 | 相机、遮挡、GSD/角度阈值仍需标定；采样覆盖不是像素级测绘误差或缺陷召回率 |
+| 012a MILP/ALNS | 独立的 8 个目标、2 个基地指派实验 | MILP 只解容量约束指派子问题；ALNS-like 实验比较不等价于正式多机路径调度器 |
+| 空地车队 | 多起点贪心建路，加 2-opt、relocate、swap；显式模拟道路、机巢、时限和资源约束 | 路线时长/飞行时长仍含配置代理量；须用实测车速、部署/回收时长、航迹和电池数据校准 |
+
+### 本次落地的改进
+
+S4 航带顺序此前只从无人机当前位置做单次最近邻，再做有界 2-opt。现在增加蛇形路线、逆序及多个边缘起点生成候选，分别进行有界 2-opt，按完整转场加巡检段距离选最短候选。蛇形基线也参与比较，因此在同一成本口径下，新启发式不会返回比原蛇形顺序更长的方案。该性质只针对当前几何长度代理，不等价于能耗、风险或真实飞行时间最优。
+
+### 文献依据
+
+- Hart, P. E., Nilsson, N. J., & Raphael, B. (1968). “A Formal Basis for the Heuristic Determination of Minimum Cost Paths.” *IEEE Transactions on Systems Science and Cybernetics*, 4(2), 100–107. [DOI: 10.1109/TSSC.1968.300136](https://doi.org/10.1109/TSSC.1968.300136)。支持 A* 最短路径启发式的理论基础；这里仅在离散栅格和当前代价定义下使用。
+- Galceran, E. & Carreras, M. (2013). “A survey on coverage path planning for robotics.” *Robotics and Autonomous Systems*, 61(12), 1258–1276. [DOI: 10.1016/j.robot.2013.09.004](https://doi.org/10.1016/j.robot.2013.09.004)。综述覆盖路径的分解、条带和评价方法，支持采用扫描线覆盖并明确覆盖度量口径。
+- Cabreira, T., Brisolara, L. & Ferreira Jr., P. R. (2019). “Survey on Coverage Path Planning with Unmanned Aerial Vehicles.” *Drones*, 3(1), 4. [DOI: 10.3390/drones3010004](https://doi.org/10.3390/drones3010004)。UAV 覆盖规划综述，讨论几何、栅格、分解方法和任务评价；说明任务几何和评价指标必须结合具体场景。
+- Xu, A., Viriyasuthee, C. & Rekleitis, I. (2011). “Optimal complete terrain coverage using an Unmanned Aerial Vehicle.” *2011 IEEE ICRA*, 2513–2519. [DOI: 10.1109/ICRA.2011.5979707](https://doi.org/10.1109/ICRA.2011.5979707)。展示特定建模条件下的完整地形覆盖优化；其“optimal”结论不自动适用于本项目不同的车辆、相机、风场和约束。
+- Di Franco, C. & Buttazzo, G. (2015). “Energy-Aware Coverage Path Planning of UAVs.” *2015 IEEE International Conference on Autonomous Robot Systems and Competitions*, 111–117. [DOI: 10.1109/ICARSC.2015.17](https://doi.org/10.1109/ICARSC.2015.17)。支持在覆盖路径规划中显式计入能量约束；本项目的功率/电池参数仍属示意，需要实测校准。
+- Ropke, S. & Pisinger, D. (2006). “An Adaptive Large Neighborhood Search Heuristic for the Pickup and Delivery Problem with Time Windows.” *Transportation Science*, 40(4), 455–472. [DOI: 10.1287/trsc.1050.0135](https://doi.org/10.1287/trsc.1050.0135)。在大量标准基准上验证 ALNS 用于带时窗取送问题；本项目 ALNS-like 小实验只作子问题对照，尚未实现这篇论文的算子自适应框架，也未覆盖完整航迹问题。
+
+论文证明的是各自假设和基准条件下的方法性质与实验结果，不证明本项目数据准确，也不构成现场飞行许可。若要应用更强的动力学规划（如 Dubins/kinodynamic A*）、可靠能耗优化或遥感缺陷识别，需先取得平台转弯/爬升性能、校准相机及 GSD、风场、实飞能耗与带标签影像，再用独立实测集评估；不应把合成实验的改善描述成现场精度提升。
+
 ## 目录
 
 | 路径 | 内容 |

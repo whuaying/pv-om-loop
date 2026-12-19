@@ -35,4 +35,28 @@ class OnlineSimTests(unittest.TestCase):
         result=multiwaypoint_coverage(panel,waypoints,CameraModel(60,45,1920,2))
         self.assertIn("overlap_rate",result); self.assertIn("re_shoot_tasks",result); self.assertGreater(result["geometric_coverage"],0)
 
+    def test_completed_task_stays_frozen_after_later_event(self):
+        sim=OnlineSimulation(self.scenario); initial=sim.start()
+        completed=initial["missions"][0]["task_ids"][0]
+        sim.apply_event({"type":"road_closure","timestamp_s":10,"completed_task_ids":[completed],
+                         "zone":{"type":"polygon","polygon_xy_m":[[0,0],[30,0],[30,30],[0,30]]}})
+        second=sim.apply_event({"type":"wind_shift","timestamp_s":20,"wind_speed_mps":4})
+        assigned={task_id for mission in second["missions"] for task_id in mission["task_ids"]}
+        self.assertNotIn(completed,assigned)
+        self.assertEqual(second["completed_task_ids"],[completed])
+        self.assertEqual(len(sim.frozen_missions),1)
+
+    def test_rejects_duplicate_and_out_of_order_completion_events(self):
+        sim=OnlineSimulation(self.scenario); plan=sim.start()
+        completed=plan["missions"][0]["task_ids"][0]
+        with self.assertRaisesRegex(ValueError,"duplicates"):
+            sim.apply_event({"type":"wind_shift","timestamp_s":10,"wind_speed_mps":4,
+                             "completed_task_ids":[completed,completed]})
+        with self.assertRaisesRegex(ValueError,"backwards"):
+            sim.apply_event({"type":"wind_shift","timestamp_s":-1,"wind_speed_mps":4})
+        with self.assertRaisesRegex(ValueError,"unknown task"):
+            sim.apply_event({"type":"wind_shift","timestamp_s":10,"wind_speed_mps":4,
+                             "completed_task_ids":["UNKNOWN"]})
+        self.assertEqual(sim.clock.timestamp_s,0)
+
 if __name__ == '__main__': unittest.main()

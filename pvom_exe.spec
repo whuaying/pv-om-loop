@@ -60,6 +60,8 @@ datas += [
      "deliverables/012_online_sim_coverage"),
     (str(ROOT / "deliverables" / "012_online_sim_coverage" / "assets" / "KUBUSH-PV-01_stageC.glb"),
      "deliverables/012_online_sim_coverage/assets"),
+    (str(ROOT / "deliverables" / "010_kubuqi_airground" / "results" / "layers_008.json"),
+     "deliverables/010_kubuqi_airground/results"),
     (str(ROOT / "data" / "weather-ec.json"), "data"),
     (str(ROOT / "data" / "remote" / "ndvi-latest.json"), "data/remote"),
 ]

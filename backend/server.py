@@ -279,6 +279,9 @@ class Database:
                 CREATE TABLE IF NOT EXISTS planner_results(
                     id TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_ts TEXT
                 );
+                CREATE TABLE IF NOT EXISTS south_online_sessions(
+                    id TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_ts TEXT
+                );
                 """
             )
 
@@ -317,6 +320,18 @@ class Database:
 
     def count_documents(self, table: str) -> int:
         return int(self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+
+    def load_south_session(self):
+        row = self.conn.execute("SELECT payload FROM south_online_sessions WHERE id='current'").fetchone()
+        return json.loads(row["payload"]) if row else None
+
+    def save_south_session(self, state):
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO south_online_sessions(id,payload,updated_ts) VALUES('current',?,?) "
+                "ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,updated_ts=excluded.updated_ts",
+                (json.dumps(state, ensure_ascii=False, allow_nan=False), ts()),
+            )
 
     def audit(self, action: str, detail: str = ""):
         with self.conn:
@@ -2025,6 +2040,31 @@ SIM_012_TRACKED_DOCK_BRIDGE = r"""
 })();
 </script>
 """
+SIM_012_CONTROL_BRIDGE = r"""
+<script>
+(()=>{
+  if(window.parent===window||!/^https?:$/.test(location.protocol))return;
+  let pausedByParent=false, pausedAt=null, oldPause=null, oldPlay=null;
+  const install=()=>{
+    if(typeof pauseAt!=='function'||typeof play!=='function')return false;
+    if(!oldPause){oldPause=pauseAt;oldPlay=play;
+      pauseAt=function(t){pausedAt=Number(t)||0;return oldPause(pausedAt)};
+      play=function(){if(pausedByParent)return;return oldPlay()};
+    }
+    return true;
+  };
+  const timer=setInterval(()=>{if(install())clearInterval(timer)},100);
+  addEventListener('message',event=>{
+    if(event.origin!==location.origin||event.source!==window.parent)return;
+    const msg=event.data;
+    if(msg?.schema!==1||msg.sceneId!=='008'||msg.kind!=='simulation-control')return;
+    if(msg.command==='pause'){install();pausedByParent=true;pauseAt(msg.timestamp_s??current)}
+    if(msg.command==='resume'){install();pausedByParent=false;play()}
+    if(msg.command==='seek'){install();pauseAt(msg.timestamp_s??0)}
+  });
+})();
+</script>
+"""
 LEGACY_FILES = {name: "application/javascript; charset=utf-8" for name in
                 ("/app.js", "/cleaning.js", "/decision.js", "/lab.js", "/assets.js", "/pilot.js", "/sw.js")}
 LEGACY_FILES["/styles.css"] = "text/css; charset=utf-8"
@@ -2049,6 +2089,18 @@ def planner_service():
         import planner_store
         PLANNER = planner_store.PersistentPlannerAPI(DB)
     return PLANNER
+
+
+SOUTH_SIM_API = None
+
+def south_simulation_service():
+    """Lazily load the simulation-only South online coverage and replan service."""
+    global SOUTH_SIM_API
+    if SOUTH_SIM_API is None:
+        from pv_inspection_sim.south_online import PersistentSouthSimulationAPI
+        layers_path = ASSET_DIR / "deliverables" / "010_kubuqi_airground" / "results" / "layers_008.json"
+        SOUTH_SIM_API = PersistentSouthSimulationAPI(DB, layers_path)
+    return SOUTH_SIM_API
 
 
 def web_asset(path: str):
@@ -2141,7 +2193,7 @@ class Handler(BaseHTTPRequestHandler):
         if marker not in body:
             self.send_error(500, "south simulation console cannot accept the parent bridge")
             return
-        bridges = SIM_008_PARENT_BRIDGE + SIM_012_TRACKED_DOCK_BRIDGE
+        bridges = SIM_008_PARENT_BRIDGE + SIM_012_TRACKED_DOCK_BRIDGE + SIM_012_CONTROL_BRIDGE
         body = body.replace(marker, bridges.encode("utf-8") + marker, 1)
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -2161,7 +2213,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             # 页面与静态资源公开访问（登录页本身不能被登录拦住），仅 /api/ 需要身份
             if path.startswith("/api/"):
-                if path in admin.PUBLIC_GET:
+                if path == "/api/sim/online-south/session" or path.startswith("/api/sim/online-south/session/"):
+                    self.resolve()
+                elif path in admin.PUBLIC_GET:
                     self.resolve()
                 elif not self.allowed(path): return
             if path == "/api/planner" or path.startswith("/api/planner/"):
@@ -2265,6 +2319,12 @@ class Handler(BaseHTTPRequestHandler):
                 # 未配置 Key 时不联网；仅已配置 Key 且显式 refresh=1 时尝试在线拉取
                 data = cn_services_mod.summary(allow_fetch=refresh, force=refresh)
                 return self._json({"code": 0, "data": data})
+            if path == "/api/sim/online-south/session":
+                try:
+                    return self._json(south_simulation_service().get())
+                except Exception as exc:
+                    DB.audit("south_sim_error", f"GET session: {exc!r}")
+                    return self._json({"error": "south_sim_unavailable", "detail": str(exc)}, 503)
             if path == "/api/state":
                 with LOCK:
                     STATE["station"]["airQuality"] = air_quality_mod.summary()
@@ -2349,7 +2409,9 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0") or 0)
             if not 0<=length<=5_000_000: raise ValueError("请求大小超限")
             raw = self.rfile.read(length) if length else b"{}"
-            if path in admin.PUBLIC_POST:
+            if path == "/api/sim/online-south/session" or path.startswith("/api/sim/online-south/session/"):
+                self.resolve()
+            elif path in admin.PUBLIC_POST:
                 self.resolve()
             elif not self.allowed(path,True): return
             payload = json.loads(raw.decode("utf-8") or "{}")
@@ -2357,6 +2419,45 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if path not in admin.PUBLIC_POST:
                     admin.audit("request","",{**self.identity,"method":"POST","path":path})
+                if path == "/api/sim/online-south/session":
+                    try:
+                        result = south_simulation_service().create(payload)
+                        self.audit("south_sim_reset", f"session={result.get('session_id','')} strategy={result.get('strategy','')}")
+                        return self._json(result)
+                    except Exception as exc:
+                        return self._json({"error": "south_sim_request_failed", "detail": str(exc)}, 400)
+                if path.startswith("/api/sim/online-south/session/"):
+                    suffix = path[len("/api/sim/online-south/session/"):].strip("/").split("/")
+                    if len(suffix) != 2:
+                        return self._json({"error": "route_not_found"}, 404)
+                    session_id, action = suffix
+                    if payload.get("session_id", session_id) != session_id:
+                        return self._json({"error": "session_id mismatch"}, 409)
+                    payload["session_id"] = session_id
+                    try:
+                        service = south_simulation_service()
+                        if action == "event":
+                            # UI command name is low_battery; engine event name is energy_shortage.
+                            if payload.get("type") == "low_battery":
+                                payload["type"] = "energy_shortage"
+                            result = service.event(payload)
+                            self.audit("south_sim_event", f"session={session_id} type={payload.get('type')} revision={result.get('revision')}")
+                            result["controls_paused"] = bool(result.get("plan", {}).get("safe_degradation", {}).get("active"))
+                            return self._json(result)
+                        if action == "coverage":
+                            result = service.coverage(payload)
+                            self.audit("south_sim_coverage", f"session={session_id} asset={payload.get('asset_id')} revision={result.get('revision')}")
+                            return self._json(result)
+                        if action == "reshoot":
+                            result = service.reshoot(payload)
+                            self.audit("south_sim_reshoot", f"session={session_id} asset={payload.get('asset_id')} task={payload.get('task_id')}")
+                            return self._json(result)
+                        return self._json({"error": "route_not_found"}, 404)
+                    except ValueError as exc:
+                        return self._json({"error": "south_sim_request_failed", "detail": str(exc)}, 400)
+                    except Exception as exc:
+                        DB.audit("south_sim_error", f"{action}: {exc!r}")
+                        return self._json({"error": "south_sim_unavailable", "detail": str(exc)}, 503)
                 if path == "/api/planner" or path.startswith("/api/planner/"):
                     try:
                         service = planner_service()

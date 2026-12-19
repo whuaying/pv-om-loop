@@ -149,6 +149,18 @@ class SimulatorP0Test(unittest.TestCase):
         self.assertTrue(all(p._line_clear(a,b) for a,b in zip(route,route[1:])))
         self.assertGreater(len(route),2)
 
+    def test_s4_multistart_coverage_route_is_not_worse_than_snake_baseline(self):
+        scenario=self.small(array_cols=1,asset_width_m=110,asset_height_m=80,
+                            width_m=150,height_m=110,obstacles=False)
+        asset=scenario["assets"][0]
+        start=tuple(scenario["bases"][0]["position_m"][:2])
+        snake=Planner(scenario,"S2").coverage_path(asset,start)
+        improved=Planner(scenario,"S4").coverage_path(asset,start)
+        self.assertIsNotNone(snake[0]);self.assertIsNotNone(improved[0])
+        self.assertLessEqual(improved[3]+improved[4],snake[3]+snake[4]+1e-9)
+        checker=Planner(scenario,"S4")
+        self.assertTrue(all(checker._line_clear(a,b) for a,b in zip(improved[0],improved[0][1:])))
+
     def test_polygon_obstacle_blocks_and_splits_scanline(self):
         s=self.small(array_cols=1)
         s["obstacles"]=[{"obstacle_id":"poly","type":"polygon","polygon_xy_m":[[25,20],[35,20],[35,40],[25,40]],"height_m":10}]

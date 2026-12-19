@@ -2,12 +2,15 @@
   "name": "pv-om-audit",
   "private": true,
   "description": "Offline Playwright audits for the pv_inspection_sim console HTML deliverables",
+  "type": "module",
   "scripts": {
     "audit:real-station": "node audit_real_station.cjs",
     "audit:round2": "node audit_round2.cjs",
-    "audit:baseline": "node audit.cjs"
+    "audit:baseline": "node audit.cjs",
+    "test:ci": "node ci_smoke.mjs"
   },
   "dependencies": {
-    "playwright-core": "^1.56.1"
+    "playwright-core": "^1.56.1",
+    "@playwright/test": "1.56.1"
   }
 }

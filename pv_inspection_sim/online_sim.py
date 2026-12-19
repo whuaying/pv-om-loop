@@ -7,10 +7,12 @@ and safe degradation result for online mode.
 from __future__ import annotations
 
 import copy
+import math
 from dataclasses import dataclass, field
 
 from .core import Planner, replan
-from .environment.coverage import CameraModel, CameraPose, evaluate_coverage, frustum_ground_polygon
+from .environment.coverage import (CameraModel, CameraPose, _validate_polygon,
+                                   evaluate_coverage, frustum_ground_polygon)
 
 
 def _point_in_polygon(point, polygon):
@@ -51,20 +53,49 @@ class OnlineSimulation:
         if self.plan is None:
             self.start()
         event = copy.deepcopy(event)
-        event["timestamp_s"] = float(event.get("timestamp_s", self.clock.timestamp_s))
-        self.clock.advance_to(event["timestamp_s"])
-        completed = list(event.get("completed_task_ids", []))
+        try:
+            event["timestamp_s"] = float(event.get("timestamp_s", self.clock.timestamp_s))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("event timestamp_s must be finite") from exc
+        if not math.isfinite(event["timestamp_s"]):
+            raise ValueError("event timestamp_s must be finite")
+        if event["timestamp_s"] < self.clock.timestamp_s:
+            raise ValueError("simulation clock cannot move backwards")
+        raw_completed = event.get("completed_task_ids", [])
+        if not isinstance(raw_completed, (list, tuple)):
+            raise ValueError("completed_task_ids must be a list")
+        completed = list(raw_completed)
+        if len(completed) != len(set(completed)):
+            raise ValueError("completed_task_ids must not contain duplicates")
         previously_completed = set(self.completed_task_ids)
-        self.frozen_missions.extend(copy.deepcopy(m) for m in self.plan.get("missions", [])
-                                     if set(m.get("task_ids", [])) & set(completed))
+        newly_completed = sorted(set(completed) - previously_completed)
+        if not set(completed).issubset({task["task_id"] for task in self.scenario.get("tasks", [])} |
+                                      {event.get("task_id")}):
+            raise ValueError("completed_task_ids contains unknown task")
+        if self.plan is None:
+            raise ValueError("simulation plan is unavailable")
+        assigned_before = {tid for mission in self.plan.get("missions", []) for tid in mission.get("task_ids", [])}
+        assigned_before.update(previously_completed)
+        if not set(newly_completed).issubset(assigned_before):
+            raise ValueError("completed_task_ids must reference a task assigned in the current simulation")
         original_type = event.get("type")
         normalized = self._normalize_event(event)
-        next_plan = replan(self.scenario, self.plan, normalized, self.strategy)
+        self.clock.advance_to(event["timestamp_s"])
+        completed = newly_completed
+        self.frozen_missions.extend(copy.deepcopy(m) for m in self.plan.get("missions", [])
+                                     if set(m.get("task_ids", [])) & (set(completed) - previously_completed))
+        active_scenario = copy.deepcopy(self.scenario)
+        active_scenario["tasks"] = [task for task in active_scenario.get("tasks", [])
+                                     if task["task_id"] not in previously_completed]
+        next_plan = replan(active_scenario, self.plan, normalized, self.strategy)
         next_plan["mode"] = "online_sim"
+        all_completed = sorted(previously_completed | set(completed))
+        next_plan["completed_task_ids"] = all_completed
         next_plan["frozen_history"] = copy.deepcopy(self.frozen_missions)
         assigned_after = {tid for mission in next_plan.get("missions", [])
                           for tid in mission.get("task_ids", [])}
-        known_after = {task.get("task_id") for task in self.scenario.get("tasks", [])}
+        known_after = {task.get("task_id") for task in self.scenario.get("tasks", [])
+                       if task.get("task_id") not in set(all_completed)}
         if original_type == "urgent_task" and event.get("task_id"):
             known_after.add(event["task_id"])
         # The planner does not expose a return reserve in every strategy. Keep
@@ -87,15 +118,15 @@ class OnlineSimulation:
         margin = float(margin or 0.0)
         task_status = {tid: "frozen" for tid in previously_completed}
         task_status.update({tid: "completed" for tid in completed})
-        task_status.update({tid: "replanned" for tid in assigned_after if tid not in completed and tid not in previously_completed})
+        task_status.update({tid: "replanned" for tid in assigned_after if tid not in all_completed})
         task_status.update({tid: "deferred" for tid in known_after
-                            if tid not in completed and tid not in previously_completed and tid not in assigned_after})
+                            if tid not in assigned_after})
         next_plan["event_diff"] = {
             "plan_version": next_plan["plan_version"],
             "path": "replanned_suffix_only",
             "energy_margin_wh": margin,
             "task_status": task_status,
-            "frozen_task_ids": sorted(completed),
+            "frozen_task_ids": all_completed,
             "change_reason": original_type,
         }
         low_energy = (original_type == "energy_shortage" and
@@ -110,7 +141,7 @@ class OnlineSimulation:
                                                            "planner_infeasible"),
                                                 "human_review_required": True}
         self.plan = next_plan
-        self.completed_task_ids = sorted(previously_completed | set(completed))
+        self.completed_task_ids = all_completed
         self.events.append({"event": event, "plan_version": next_plan["plan_version"]})
         return copy.deepcopy(next_plan)
 
@@ -136,11 +167,22 @@ def multiwaypoint_coverage(panel_polygon, waypoints, camera: CameraModel, *, gri
     The grid gives a reproducible overlap estimate without claiming pixel-level
     photogrammetry. Waypoints are ENU x/y/z where z is panel-relative height.
     """
+    if isinstance(grid, bool) or not isinstance(grid, int) or grid < 1:
+        raise ValueError("grid must be a positive integer")
+    if isinstance(max_reshoot_tasks, bool) or not isinstance(max_reshoot_tasks, int) or max_reshoot_tasks < 0:
+        raise ValueError("max_reshoot_tasks must be a non-negative integer")
+    if not math.isfinite(float(occluded_fraction)) or not 0 <= occluded_fraction <= 1:
+        raise ValueError("occluded_fraction must be between 0 and 1")
+    _validate_polygon(panel_polygon)
     if not waypoints:
         return {"geometric_coverage": 0.0, "effective_observation_coverage": 0.0,
-                "overlap_rate": 0.0, "missed_or_low_quality_zones": 1.0, "re_shoot_tasks": ["RESHOOT-EMPTY"]}
+                "overlap_rate": 0.0, "missed_or_low_quality_zones": 1.0,
+                "grid_samples": 0,
+                "re_shoot_tasks": (["RESHOOT-EMPTY"] if max_reshoot_tasks else [])}
     xs=[p[0] for p in panel_polygon]; ys=[p[1] for p in panel_polygon]
     minx,maxx,miny,maxy=min(xs),max(xs),min(ys),max(ys)
+    if maxx - minx <= 0 or maxy - miny <= 0 or grid < 2:
+        raise ValueError("panel_polygon and grid must produce interior coverage samples")
     points=[]
     for iy in range(grid):
         for ix in range(grid):
@@ -151,8 +193,10 @@ def multiwaypoint_coverage(panel_polygon, waypoints, camera: CameraModel, *, gri
         pose=(CameraPose(wp["x_m"],wp["y_m"],wp["z_m"],wp.get("yaw_deg",0),
                          wp.get("pitch_from_nadir_deg",0),wp.get("roll_deg",0))
               if isinstance(wp,dict) else CameraPose(wp[0],wp[1],wp[2]))
+        result = evaluate_coverage(panel_polygon, camera, pose, occluded_fraction=occluded_fraction)
+        quality_factor = result["quality_factor"]
         frustums.append((frustum_ground_polygon(camera,pose),
-                         max(0.0,1.0-float(occluded_fraction))))
+                          quality_factor))
     hits=[]; quality=[]; uncovered=[]
     for x,y in points:
         count=0; best=0.0
@@ -160,16 +204,19 @@ def multiwaypoint_coverage(panel_polygon, waypoints, camera: CameraModel, *, gri
             if footprint and _point_in_polygon((x,y),footprint): count+=1; best=max(best,quality_factor)
         hits.append(count); quality.append(best)
         if best < .98: uncovered.append((x,y,best))
-    total=len(points); covered=sum(h>0 for h in hits); effective=sum(q>=.98 for q in quality)
+    total=len(points)
+    if not total:
+        raise ValueError("panel_polygon and grid must produce interior coverage samples")
+    covered=sum(h>0 for h in hits); effective=sum(q>=.98 for q in quality)
     overlap=sum(max(0,h-1) for h in hits)/max(1,sum(h for h in hits))
-    missed=1-covered/max(1,total)
+    missed=1-effective/max(1,total)
     out={"geometric_coverage":covered/max(1,total),"effective_observation_coverage":effective/max(1,total),
          "overlap_rate":overlap,"missed_or_low_quality_zones":missed,
          "waypoint_count":len(waypoints),"grid_samples":total,
          "simulation_assumption":not camera.calibrated}
     # Group missed grid points into a small number of deterministic directional
     # reshoot targets. Coordinates are local ENU metres and remain simulation-only.
-    if uncovered:
+    if uncovered and max_reshoot_tasks:
         cells={}
         cell_w=max((maxx-minx)/8,1.0); cell_h=max((maxy-miny)/8,1.0)
         for x,y,q in uncovered:

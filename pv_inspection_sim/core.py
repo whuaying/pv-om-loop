@@ -440,15 +440,9 @@ class Planner:
             strips.extend([((a,yy),(b,yy)) for a,b in spans])
         if not strips: return None,0.0,_area(poly),0.0,0.0
         if self.strategy=="S4":
-            # Nearest-neighbour strip ordering followed by bounded 2-opt over
-            # strip indices. Each strip may be flown in either direction.
-            remaining=set(range(len(strips))); order=[]; orientations=[]; cursor=start
-            while remaining:
-                choice=min((( _distance(cursor,endpoint),idx,rev,endpoint)
-                            for idx in remaining for rev,endpoint in enumerate(strips[idx])),
-                           key=lambda x:(x[0],x[1],x[2]))
-                _,idx,rev,endpoint=choice; order.append(idx);orientations.append(rev);remaining.remove(idx)
-                cursor=strips[idx][1-rev]
+            # Multi-start nearest-neighbour plus bounded 2-opt. Keep the
+            # boustrophedon scanline order as a candidate so the heuristic can
+            # never discard that simple, predictable baseline on cost alone.
             def tour_cost(sequence):
                 pos=start; total=0.0; dirs=[]
                 for idx in sequence:
@@ -457,42 +451,63 @@ class Planner:
                     _,rev,entry=min(opts,key=lambda x:(x[0],x[1])); total+=_distance(pos,entry)+_distance(*strips[idx]);
                     pos=strips[idx][1-rev];dirs.append(rev)
                 return total,dirs
-            if len(order)<=28:
-                improved=True;passes=0
-                while improved and passes<3:
-                    improved=False;passes+=1;best,_=tour_cost(order)
-                    for i in range(len(order)-1):
-                        for j in range(i+1,len(order)):
-                            candidate=order[:i]+list(reversed(order[i:j+1]))+order[j+1:]
-                            cost,_=tour_cost(candidate)
-                            if cost+1e-9<best: order,best,improved=candidate,cost,True
-            else:
-                # Bounded-window 2-opt for large km-scale arrays (>28 strips) to avoid O(N^3) blowup
-                # while preserving exact greedy+2-opt tour improvement.
-                s0=[st[0] for st in strips]; s1=[st[1] for st in strips]
-                def _transit_cost(seq):
-                    px,py=start; tot=0.0
-                    for idx in seq:
-                        a0=s0[idx]; a1=s1[idx]
-                        d0=math.hypot(px-a0[0],py-a0[1]); d1=math.hypot(px-a1[0],py-a1[1])
-                        if d0<=d1:
-                            tot+=d0; px,py=a1
-                        else:
-                            tot+=d1; px,py=a0
-                    return tot
-                improved=True;passes=0;win=16
-                best_t=_transit_cost(order)
-                while improved and passes<2:
-                    improved=False;passes+=1
-                    n_ord=len(order)
-                    for i in range(n_ord-1):
-                        j_hi=min(n_ord,i+win)
-                        for j in range(i+1,j_hi):
-                            cand=order[:i]+order[i:j+1][::-1]+order[j+1:]
-                            c_t=_transit_cost(cand)
-                            if c_t+1e-9<best_t:
-                                order,best_t,improved=cand,c_t,True
-            _,orientations=tour_cost(order)
+            def nearest_order(initial_cursor):
+                remaining=set(range(len(strips))); sequence=[]; cursor=initial_cursor
+                while remaining:
+                    _,idx,rev,endpoint=min(
+                        ((_distance(cursor,endpoint),idx,rev,endpoint)
+                         for idx in remaining for rev,endpoint in enumerate(strips[idx])),
+                        key=lambda item:(item[0],item[1],item[2]))
+                    sequence.append(idx); remaining.remove(idx); cursor=strips[idx][1-rev]
+                return sequence
+
+            snake=list(range(len(strips)))
+            seeds=[snake, list(reversed(snake)), nearest_order(start)]
+            # Starting the greedy tour at each of the four outermost strip
+            # endpoints reduces dependence on a single arbitrary start choice.
+            endpoint_seeds=sorted(
+                ((endpoint,idx) for idx,strip in enumerate(strips) for endpoint in strip),
+                key=lambda item:(item[0][1],item[0][0],item[1]))
+            for endpoint,_ in (endpoint_seeds[0],endpoint_seeds[-1],
+                               min(endpoint_seeds,key=lambda item:item[0][0]),
+                               max(endpoint_seeds,key=lambda item:item[0][0])):
+                candidate=nearest_order(endpoint)
+                if candidate not in seeds: seeds.append(candidate)
+
+            candidates=[]
+            for seed_order in seeds:
+                order=list(seed_order)
+                if len(order)<=28:
+                    improved=True;passes=0
+                    while improved and passes<3:
+                        improved=False;passes+=1;best,_=tour_cost(order)
+                        for i in range(len(order)-1):
+                            for j in range(i+1,len(order)):
+                                candidate=order[:i]+list(reversed(order[i:j+1]))+order[j+1:]
+                                cost,_=tour_cost(candidate)
+                                if cost+1e-9<best: order,best,improved=candidate,cost,True
+                else:
+                    # Bounded-window 2-opt keeps kilometre-scale plans tractable.
+                    s0=[st[0] for st in strips]; s1=[st[1] for st in strips]
+                    def transit_cost(sequence):
+                        px,py=start; total=0.0
+                        for idx in sequence:
+                            a0=s0[idx];a1=s1[idx]
+                            d0=math.hypot(px-a0[0],py-a0[1]);d1=math.hypot(px-a1[0],py-a1[1])
+                            if d0<=d1: total+=d0;px,py=a1
+                            else: total+=d1;px,py=a0
+                        return total
+                    improved=True;passes=0;window=16;best_t=transit_cost(order)
+                    while improved and passes<2:
+                        improved=False;passes+=1
+                        for i in range(len(order)-1):
+                            for j in range(i+1,min(len(order),i+window)):
+                                candidate=order[:i]+order[i:j+1][::-1]+order[j+1:]
+                                cost=transit_cost(candidate)
+                                if cost+1e-9<best_t: order,best_t,improved=candidate,cost,True
+                cost,orientations=tour_cost(order)
+                candidates.append((cost,tuple(order),orientations))
+            _,order,orientations=min(candidates,key=lambda item:(item[0],item[1]))
             strips=[(strips[idx][0],strips[idx][1]) if rev==0 else (strips[idx][1],strips[idx][0])
                     for idx,rev in zip(order,orientations)]
         else:

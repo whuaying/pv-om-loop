@@ -72,14 +72,37 @@ class CameraPose:
     roll_deg: float = 0.0
 
 
+def _validate_camera_and_pose(camera: CameraModel, pose: CameraPose):
+    if not 0 < float(camera.horizontal_fov_deg) < 180 or not 0 < float(camera.vertical_fov_deg) < 180:
+        raise ValueError("camera FOV angles must be between 0 and 180 degrees")
+    if not math.isfinite(float(camera.gsd_cm_px)) or float(camera.gsd_cm_px) <= 0:
+        raise ValueError("camera gsd_cm_px must be finite and positive")
+    if not math.isfinite(float(camera.max_view_angle_deg)) or not 0 <= float(camera.max_view_angle_deg) <= 90:
+        raise ValueError("max_view_angle_deg must be finite and between 0 and 90")
+    if isinstance(camera.pixels_x, bool) or not isinstance(camera.pixels_x, int) or camera.pixels_x <= 0:
+        raise ValueError("camera pixels_x must be a positive integer")
+    pose_values = (pose.x_m, pose.y_m, pose.height_above_surface_m, pose.yaw_deg,
+                   pose.pitch_from_nadir_deg, pose.roll_deg)
+    if not all(math.isfinite(float(value)) for value in pose_values):
+        raise ValueError("camera pose values must be finite")
+    if pose.height_above_surface_m <= 0:
+        raise ValueError("height_above_surface_m must be positive")
+
+
+def _validate_polygon(poly):
+    if len(poly) < 3 or any(len(point) != 2 or not all(math.isfinite(float(v)) for v in point) for point in poly):
+        raise ValueError("panel_polygon must contain at least three finite 2D points")
+    if _area(poly) <= 1e-12:
+        raise ValueError("panel_polygon must have positive area")
+
+
 def frustum_ground_polygon(camera: CameraModel, pose: CameraPose):
     """Intersect four camera rays with the PV surface plane.
 
     Pitch is measured away from nadir. A ray that cannot meet the surface returns
     no polygon, which produces a safe missed-region result.
     """
-    if pose.height_above_surface_m <= 0:
-        raise ValueError("height_above_surface_m must be positive")
+    _validate_camera_and_pose(camera, pose)
     yaw, pitch, roll = map(math.radians, (pose.yaw_deg, pose.pitch_from_nadir_deg, pose.roll_deg))
     # Ground-forward, right and camera-up basis. Roll rotates right/up around view axis.
     forward = [math.sin(pitch) * math.cos(yaw), math.sin(pitch) * math.sin(yaw), -math.cos(pitch)]
@@ -100,7 +123,9 @@ def frustum_ground_polygon(camera: CameraModel, pose: CameraPose):
 
 
 def evaluate_coverage(panel_polygon, camera: CameraModel, pose: CameraPose, *, occluded_fraction=0.0):
-    if not 0 <= occluded_fraction <= 1:
+    _validate_polygon(panel_polygon)
+    _validate_camera_and_pose(camera, pose)
+    if not math.isfinite(float(occluded_fraction)) or not 0 <= occluded_fraction <= 1:
         raise ValueError("occluded_fraction must be between 0 and 1")
     panel_area = _area(panel_polygon)
     frustum = frustum_ground_polygon(camera, pose)
@@ -108,7 +133,7 @@ def evaluate_coverage(panel_polygon, camera: CameraModel, pose: CameraPose, *, o
     geometric = observed / panel_area if panel_area else 0.0
     angle = abs(float(pose.pitch_from_nadir_deg)) + abs(float(pose.roll_deg))
     quality = max(0.0, 1.0 - occluded_fraction)
-    if camera.gsd_cm_px > 0 and camera.gsd_cm_px > 10.0:
+    if camera.gsd_cm_px > 10.0:
         quality *= 10.0 / camera.gsd_cm_px
     if angle > camera.max_view_angle_deg:
         quality = 0.0

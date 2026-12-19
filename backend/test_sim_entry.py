@@ -4,6 +4,7 @@ import os
 import tempfile
 import threading
 import unittest
+import json
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -30,6 +31,17 @@ class SimConsoleEntryTest(unittest.TestCase):
     def _get(self, path):
         with urlopen(self.base + path, timeout=30) as resp:
             return resp.status, resp.headers.get("Content-Type", ""), resp.read()
+
+    def _post(self, path, payload):
+        body = json.dumps(payload).encode("utf-8")
+        request = __import__("urllib.request", fromlist=["Request"]).Request(
+            self.base + path, data=body, method="POST",
+            headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(request, timeout=60) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except HTTPError as exc:
+            return exc.code, json.loads(exc.read().decode("utf-8"))
 
     def test_real_station_console_is_served_publicly(self):
         status, ctype, body = self._get("/sim/real-station")
@@ -84,6 +96,7 @@ class SimConsoleEntryTest(unittest.TestCase):
         self.assertIn(b"KUBUSH-PV-01_stageC", body)
         self.assertIn(b"sliding roof panel", body)
         self.assertIn(b"SIMULATED DOCK CAM", body)
+        self.assertIn(b"simulation-control", body)
 
     def test_012_south_simulation_control_center_is_served(self):
         status, ctype, body = self._get("/sim/online-south-control")
@@ -116,6 +129,45 @@ class SimConsoleEntryTest(unittest.TestCase):
         with self.assertRaises(HTTPError) as ctx:
             self._get("/sim/not-a-console.html")
         self.assertEqual(ctx.exception.code, 404)
+
+    def test_012_online_session_replans_and_recomputes_coverage(self):
+        status, created = self._post("/api/sim/online-south/session", {"strategy": "S2"})
+        self.assertEqual(status, 200)
+        self.assertTrue(created["simulation_only"])
+        session_id, revision = created["session_id"], created["revision"]
+        event_status, event = self._post(
+            f"/api/sim/online-south/session/{session_id}/event",
+            {"session_id": session_id, "revision": revision,
+             "type": "low_battery", "remaining_energy_wh": 80})
+        self.assertEqual(event_status, 200)
+        self.assertTrue(event["controls_paused"])
+        self.assertTrue(event["plan"]["safe_degradation"]["active"])
+        coverage_status, coverage = self._post(
+            f"/api/sim/online-south/session/{session_id}/coverage",
+            {"session_id": session_id, "revision": event["revision"],
+             "asset_id": created["assets"][0]["asset_id"], "observations": []})
+        self.assertEqual(coverage_status, 200)
+        item = coverage["coverage"]
+        self.assertGreater(item["target_area_m2"], 0)
+        self.assertEqual(item["observation_count"], 0)
+        self.assertTrue(item["simulation_only"])
+        task = item["re_shoot_tasks"][0]
+        reshoot_status, reshoot = self._post(
+            f"/api/sim/online-south/session/{session_id}/reshoot",
+            {"session_id": session_id, "revision": coverage["revision"],
+             "asset_id": created["assets"][0]["asset_id"], "task_id": task["task_id"]})
+        self.assertEqual(reshoot_status, 200)
+        self.assertEqual(reshoot["coverage"]["observation_count"], 1)
+        self.assertEqual(reshoot["reshoot"]["source"], "simulated_reshoot_footprint")
+
+    def test_012_online_session_rejects_stale_revision(self):
+        _, created = self._post("/api/sim/online-south/session", {"strategy": "S2"})
+        status, payload = self._post(
+            f"/api/sim/online-south/session/{created['session_id']}/event",
+            {"session_id": created["session_id"], "revision": 0,
+             "type": "road_closure", "zone": {"type": "polygon", "polygon_xy_m": [[1, 1], [2, 1], [2, 2]]}})
+        self.assertEqual(status, 400)
+        self.assertIn("stale_revision", payload["detail"])
 
 
 if __name__ == "__main__":
