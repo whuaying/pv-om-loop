@@ -15,9 +15,21 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def dump_log(label, path, limit=40):
+    """失败时把 exe 自身的输出打回 CI 日志，便于定位启动崩溃。"""
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError as exc:
+        print(f"--- {label}: unreadable ({exc}) ---")
+        return
+    print(f"--- {label}: last {min(len(lines), limit)} of {len(lines)} lines ---")
+    for line in lines[-limit:]:
+        print(line)
+
+
 def main():
     root = pathlib.Path(__file__).resolve().parents[1]
-    with tempfile.TemporaryDirectory(prefix="pvom-ci-exe-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="pvom-ci-exe-", ignore_cleanup_errors=True) as tmp:
         temp = pathlib.Path(tmp)
         work = temp / "run"
         work.mkdir()
@@ -34,7 +46,10 @@ def main():
         exe = temp / "dist" / "PVOM-Demo-V4.9.exe"
         if not exe.is_file():
             raise RuntimeError(f"PyInstaller output missing: {exe}")
-        proc = subprocess.Popen([str(exe)], cwd=work, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        out_log = temp / "exe-stdout.log"
+        err_log = temp / "exe-stderr.log"
+        with open(out_log, "wb") as out, open(err_log, "wb") as err:
+            proc = subprocess.Popen([str(exe)], cwd=work, env=env, stdout=out, stderr=err)
         try:
             deadline = time.monotonic() + 90
             base = None
@@ -70,6 +85,10 @@ def main():
             if status != 200 or headers.get_content_type() != "model/gltf-binary" or model[:4] != b"glTF":
                 raise AssertionError("EXE tracked GLB asset smoke check failed")
             print("PASS: frozen EXE served control page, south simulation, and tracked GLB")
+        except BaseException:
+            dump_log("EXE stdout", out_log)
+            dump_log("EXE stderr", err_log)
+            raise
         finally:
             if proc.poll() is None:
                 proc.terminate()

@@ -8,7 +8,8 @@ on:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # ubuntu-26.04 上 playwright 1.56 的 chromium 预编译包尚不支持，固定到 24.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
